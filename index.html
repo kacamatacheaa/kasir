@@ -22,6 +22,11 @@ button.del{color:var(--warn)}
 input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
 select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%;font:inherit;color:inherit}
 input[type=checkbox]{width:auto}
+.kbar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.kbar::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;padding:6px 12px;border-radius:999px;font-size:13px;flex:0 0 auto}
+.katHead{margin:14px 0 2px;font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-right:6px}
 .eg{display:grid;grid-template-columns:26px repeat(4,1fr);gap:5px;align-items:center}
 .eg input{padding:7px 2px;text-align:center;min-width:0}
 .eg small{text-align:center;color:var(--mut)}
@@ -81,7 +86,8 @@ h3{margin:18px 0 6px}
         <div id="cart"></div>
         <div class="row" style="margin-top:6px"><span>Total</span><span class="tot" id="total" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout" onclick="openCheckout()" disabled>Bayar</button></div>
       </div>
-      <input id="q" placeholder="Cari produk…" oninput="renderList()">
+      <input id="q" placeholder="Cari produk (semua kategori)…" oninput="renderList()">
+      <div id="kbar" class="kbar" style="margin-top:8px"></div>
       <div id="list"></div>
     </section>
 
@@ -90,6 +96,8 @@ h3{margin:18px 0 6px}
       <h3>Tambah / ubah produk</h3>
       <input type="hidden" id="f_id">
       <p><input id="f_nama" placeholder="Nama produk"></p>
+      <p><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
+      <datalist id="katList"></datalist>
       <div class="grid">
         <input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual">
         <input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)">
@@ -104,7 +112,12 @@ h3{margin:18px 0 6px}
       </div>
       </div>
       <h3>Daftar stok</h3>
-      <input id="sq" placeholder="Cari produk / varian…" oninput="renderStok()" style="margin-bottom:6px">
+      <input id="sq" placeholder="Cari produk / varian / kategori…" oninput="renderStok()" style="margin-bottom:6px">
+      <div id="skbar" class="kbar"></div>
+      <div id="bulkBar" class="hide item" style="display:block">
+        <div class="row" style="justify-content:space-between"><b><span id="bulkN">0</span> produk dicentang</b><span class="row"><button onclick="bulkPilihSemua()">Pilih semua yang tampil</button><button onclick="bulkBatal()">Kosongkan</button></span></div>
+        <div class="row" style="margin-top:6px"><input id="bulkKat" list="katList" maxlength="30" autocomplete="off" placeholder="Pindahkan ke kategori…"><button class="pri" onclick="bulkTerapkan()">Terapkan</button></div>
+      </div>
       <div id="stokList"></div>
     </section>
 
@@ -287,7 +300,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());renderList();renderCart();renderStok();renderHist();renderCust();$('#navV').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(!validKat(katAktif))katAktif='__semua';if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();$('#navV').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -297,14 +310,64 @@ const vh=(p,v)=>v&&Number(v.h)>0?Number(v.h):Number(p.harga);
 const priceOf=(p,vr)=>vh(p,vr?(p.varian||[]).find(y=>y.n===vr):null);
 function rng(p){const vs=p.varian||[];if(!vs.length)return rp(p.harga);const a=vs.map(v=>vh(p,v)),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?rp(lo):rp(lo)+' – '+rp(hi)}
 function avail(p,vr){if(!p)return 0;if(vr){const v=(p.varian||[]).find(y=>y.n===vr);return v?v.s:0}return p.stok}
+const KAT_PREF=['frame','lensa','sunglasses','softlens','aksesoris'];
+const KAT_DEF=['Frame','Lensa','Sunglasses','Softlens','Aksesoris'];
+const KAT_NONE='Tanpa kategori';
+let katAktif='__semua',katStok='__semua',stokSel=new Set();
+const katOf=p=>(p.kategori&&String(p.kategori).trim())||'';
+function katList(){
+  const m=new Map();D.produk.forEach(p=>{const k=katOf(p);if(k&&!m.has(k.toLowerCase()))m.set(k.toLowerCase(),k)});
+  const k=[...m.values()];
+  k.sort((a,b)=>{const x=KAT_PREF.indexOf(a.toLowerCase()),y=KAT_PREF.indexOf(b.toLowerCase());if(x>=0&&y>=0)return x-y;if(x>=0)return -1;if(y>=0)return 1;return a.localeCompare(b)});
+  return k;
+}
+const sameKat=(p,k)=>katOf(p).toLowerCase()===String(k).toLowerCase();
+const matchKat=(p,k)=>k==='__semua'||(k==='__none'?!katOf(p):sameKat(p,k));
+const validKat=k=>k==='__semua'||(k==='__none'&&D.produk.some(p=>!katOf(p)))||katList().some(x=>x.toLowerCase()===String(k).toLowerCase());
+function cocok(p,q){
+  q=q.trim().toLowerCase();if(!q)return true;
+  return String(p.nama).toLowerCase().includes(q)||katOf(p).toLowerCase().includes(q)||(p.varian||[]).some(v=>String(v.n).toLowerCase().includes(q));
+}
+function chipsHtml(active,fn){
+  const ks=katList(),none=D.produk.filter(p=>!katOf(p)).length;
+  let h=`<button class="chip ${active==='__semua'?'on':''}" onclick="${fn}('__semua')">Semua (${D.produk.length})</button>`;
+  ks.forEach(k=>{h+=`<button class="chip ${active===k?'on':''}" onclick="${fn}('${enc(k)}')">${esc(k)} (${D.produk.filter(p=>sameKat(p,k)).length})</button>`});
+  if(none&&ks.length)h+=`<button class="chip ${active==='__none'?'on':''}" onclick="${fn}('__none')">${KAT_NONE} (${none})</button>`;
+  return h;
+}
+function pilihKat(e){katAktif=decodeURIComponent(e);$('#q').value='';renderList()}
+function pilihKatS(e){katStok=decodeURIComponent(e);$('#sq').value='';renderStok()}
+function updKatList(){
+  const seen=new Set(),o=[];
+  katList().concat(KAT_DEF).forEach(k=>{const l=k.toLowerCase();if(!seen.has(l)){seen.add(l);o.push(k)}});
+  $('#katList').innerHTML=o.map(k=>`<option value="${esc(k)}">`).join('');
+}
+function itemHtml(p,tag){
+  const vs=p.varian||[],t=tag&&katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:'';
+  if(!vs.length)return `<div class="item"><div>${esc(p.nama)}<small>${t}${rp(p.harga)} · stok <span class="${p.stok<=p.min?'low':''}">${p.stok}</span></small></div><button onclick="add('${p.id}','')" ${p.stok<1?'disabled':''}>Tambah</button></div>`;
+  return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${t}${rng(p)} · total stok ${p.stok}</small></div><div class="chips">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1?'disabled':''}>${esc(v.n)} · ${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${v.s})</span></button>`).join('')}</div></div>`;
+}
 function renderList(){
-  const q=$('#q').value.toLowerCase();
-  const l=D.produk.filter(p=>String(p.nama).toLowerCase().includes(q));
-  $('#list').innerHTML=l.length?l.map(p=>{
-    const vs=p.varian||[];
-    if(!vs.length)return `<div class="item"><div>${esc(p.nama)}<small>${rp(p.harga)} · stok <span class="${p.stok<=p.min?'low':''}">${p.stok}</span></small></div><button onclick="add('${p.id}','')" ${p.stok<1?'disabled':''}>Tambah</button></div>`;
-    return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${rng(p)} · total stok ${p.stok}</small></div><div class="chips">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1?'disabled':''}>${esc(v.n)} · ${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${v.s})</span></button>`).join('')}</div></div>`;
-  }).join(''):'<p style="color:var(--mut)">Belum ada produk. Tambahkan di tab Stok.</p>';
+  const q=$('#q').value.trim();
+  $('#kbar').innerHTML=chipsHtml(q?null:katAktif,'pilihKat');
+  let h;
+  if(!D.produk.length)h='<p style="color:var(--mut)">Belum ada produk. Tambahkan di tab Stok.</p>';
+  else if(q){
+    // pencarian selalu menampilkan hasil dari semua kategori, langsung di bagian depan
+    const l=D.produk.filter(p=>cocok(p,q));
+    h=l.length?`<div class="katHead" style="margin-top:2px">Hasil pencarian · semua kategori (${l.length})</div>`+l.map(p=>itemHtml(p,true)).join(''):'<p style="color:var(--mut)">Tidak ada produk yang cocok.</p>';
+  }else if(katAktif==='__semua'){
+    const ks=katList();
+    if(!ks.length)h=D.produk.map(p=>itemHtml(p,false)).join('');
+    else h=ks.concat(D.produk.some(p=>!katOf(p))?['']:[]).map(k=>{
+      const l=D.produk.filter(p=>k?sameKat(p,k):!katOf(p));
+      return l.length?`<div class="katHead">${esc(k||KAT_NONE)} (${l.length})</div>`+l.map(p=>itemHtml(p,false)).join(''):'';
+    }).join('');
+  }else{
+    const l=D.produk.filter(p=>matchKat(p,katAktif));
+    h=l.map(p=>itemHtml(p,false)).join('')||'<p style="color:var(--mut)">Tidak ada produk di kategori ini.</p>';
+  }
+  $('#list').innerHTML=h;
 }
 function add(id,e){
   const vr=decodeURIComponent(e),k=ck(id,vr);
@@ -449,8 +512,8 @@ function renderVForm(){
 }
 function renderVProd(){
   const q=$('#v_pq').value.trim().toLowerCase();
-  const l=D.produk.filter(p=>!q||String(p.nama).toLowerCase().includes(q));
-  $('#v_prod').innerHTML=l.map(p=>`<label class="item" style="margin:3px 0;cursor:pointer"><span>${esc(p.nama)}</span><input type="checkbox" ${vSel.has(p.id)?'checked':''} onchange="togProd('${p.id}',this.checked)"></label>`).join('')||'<small style="color:var(--mut)">Tidak ada produk.</small>';
+  const l=D.produk.filter(p=>cocok(p,q));
+  $('#v_prod').innerHTML=l.map(p=>`<label class="item" style="margin:3px 0;cursor:pointer"><span>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${esc(p.nama)}</span><input type="checkbox" ${vSel.has(p.id)?'checked':''} onchange="togProd('${p.id}',this.checked)"></label>`).join('')||'<small style="color:var(--mut)">Tidak ada produk.</small>';
   $('#v_selCount').textContent=vSel.size?'('+vSel.size+' dipilih)':'';
 }
 function togProd(id,on){on?vSel.add(id):vSel.delete(id);$('#v_selCount').textContent=vSel.size?'('+vSel.size+' dipilih)':''}
@@ -654,13 +717,28 @@ function showNota(t){
 }
 function closeNota(){$('#modal').classList.add('hide')}
 
+function daftarStok(){
+  const sq=$('#sq').value.trim();
+  return D.produk.filter(p=>sq?cocok(p,sq):matchKat(p,katStok));
+}
+function togStok(id,on){on?stokSel.add(id):stokSel.delete(id);$('#bulkN').textContent=stokSel.size}
+function bulkPilihSemua(){daftarStok().forEach(p=>stokSel.add(p.id));renderStok()}
+function bulkBatal(){stokSel=new Set();renderStok()}
+async function bulkTerapkan(){
+  if(!stokSel.size)return alert('Centang dulu produk yang ingin dipindahkan');
+  const kat=$('#bulkKat').value.trim();
+  if(!kat&&!confirm('Kategori dikosongkan: produk yang dicentang menjadi tanpa kategori. Lanjutkan?'))return;
+  if(await act({action:'setKategori',ids:[...stokSel],kategori:kat})){stokSel=new Set();$('#bulkKat').value='';renderStok()}
+}
 function renderStok(){
   const sq=$('#sq').value.trim().toLowerCase();
-  const daftar=D.produk.filter(p=>!sq||String(p.nama).toLowerCase().includes(sq)||(p.varian||[]).some(v=>String(v.n).toLowerCase().includes(sq)));
+  $('#skbar').innerHTML=chipsHtml(sq?null:katStok,'pilihKatS');
+  const daftar=daftarStok();
+  $('#bulkN').textContent=stokSel.size;
   $('#stokList').innerHTML=daftar.map(p=>{
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
     const det=vs.length?vs.map(v=>`${esc(v.n)}: ${rp(vh(p,v))}, stok <span class="${v.s<=p.min?'low':''}">${v.s}</span>${isM()&&v.m!=null?' (modal '+rp(v.m)+')':''}`).join(' · '):`stok <span class="${low?'low':''}">${p.stok}</span>${low?' (menipis)':''}`;
-    return `<div class="item"><div>${esc(p.nama)}<small>${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div>${isM()?`<div class="row"><button onclick="edit('${p.id}')">Ubah</button><button class="del" onclick="del('${p.id}')">Hapus</button></div>`:''}</div>`;
+    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1">${esc(p.nama)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div>${isM()?`<div class="row"><button onclick="edit('${p.id}')">Ubah</button><button class="del" onclick="del('${p.id}')">Hapus</button></div>`:''}</div>`;
   }).join('')||`<p style="color:var(--mut)">${D.produk.length?'Tidak ada produk yang cocok.':'Belum ada produk.'}</p>`;
 }
 function updStok(){const h=!!document.querySelector('.vrow');$('#f_stok').classList.toggle('hide',h);$('#f_modal').classList.toggle('hide',h);$('#f_harga').classList.toggle('hide',h)}
@@ -671,10 +749,10 @@ function addVar(n,st,m,h){
   d.querySelector('button').onclick=()=>{d.remove();updStok()};
   $('#vars').appendChild(d);updStok();
 }
-function resetForm(){['f_id','f_nama','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#vars').innerHTML='';updStok()}
+function resetForm(){['f_id','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
-  $('#f_id').value=p.id;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';
+  $('#f_id').value=p.id;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';
   (p.varian||[]).forEach(v=>addVar(v.n,v.s,v.m!=null?v.m:p.modal,v.h!=null?v.h:p.harga));updStok();
   scrollTo({top:0,behavior:'smooth'});
 }
@@ -683,7 +761,7 @@ async function saveProduct(){
   const varian=[...document.querySelectorAll('.vrow')].map(r=>({n:r.querySelector('.vn').value.trim(),s:+r.querySelector('.vs').value||0,m:+r.querySelector('.vm').value||0,h:+r.querySelector('.vh').value||0})).filter(x=>x.n);
   if(new Set(varian.map(x=>x.n.toLowerCase())).size<varian.length)return alert('Nama varian tidak boleh kembar');
   if(varian.some(x=>!x.h))return alert('Isi harga jual untuk setiap varian');
-  const produk={id:$('#f_id').value||'P'+Date.now().toString(36),nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,varian};
+  const produk={id:$('#f_id').value||'P'+Date.now().toString(36),nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian};
   if(await act({action:'saveProduct',produk}))resetForm();
 }
 function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id})}
