@@ -98,6 +98,7 @@ h3{margin:18px 0 6px}
       </div>
       </div>
       <h3>Daftar stok</h3>
+      <input id="sq" placeholder="Cari produk / varian…" oninput="renderStok()" style="margin-bottom:6px">
       <div id="stokList"></div>
     </section>
 
@@ -128,7 +129,8 @@ h3{margin:18px 0 6px}
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="window.print()" style="flex:1">Cetak</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="window.print()" style="flex:1">Cetak</button><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
+  <div class="row" style="margin-top:8px"><button id="btnBatal" class="del hide" onclick="batalNota()" style="flex:1">Batalkan nota</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
 </div></div>
 
 <div id="checkout" class="hide"><div>
@@ -423,25 +425,64 @@ function notaBayar(t){
   let h=ps.map(x=>`<div class="r"><span>${tg(x.waktu)} ${esc(mtxt(x))}</span><span>${rp(x.jumlah)}</span></div>`).join('');
   const kb=ps.reduce((s,x)=>s+Number(x.kembali||0),0);
   if(kb>0)h+=`<div class="r"><span>Uang diterima</span><span>${rp(ps.reduce((s,x)=>s+Number(x.diterima||0),0))}</span></div><div class="r"><span>Kembali</span><span>${rp(kb)}</span></div>`;
-  h+=Number(t.sisa)>0?`<hr><div class="r"><b>SISA TAGIHAN</b><b>${rp(t.sisa)}</b></div>`:`<hr><div style="text-align:center"><b>LUNAS</b></div>`;
+  h+=t.status==='Dibatalkan'?'':Number(t.sisa)>0?`<hr><div class="r"><b>SISA TAGIHAN</b><b>${rp(t.sisa)}</b></div>`:`<hr><div style="text-align:center"><b>LUNAS</b></div>`;
   return h;
 }
 
+let notaT=null;
+const tglPendek=ms=>new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'});
+function notaText(t){
+  const L=['*'+(cfg.toko||'Toko')+'*','Nota '+t.id,new Date(Number(t.waktu)).toLocaleString('id-ID')];
+  if(t.pelanggan)L.push('Pelanggan: '+t.pelanggan);
+  if(t.status==='Dibatalkan')L.push('*** NOTA DIBATALKAN ***');
+  L.push('');
+  t.items.forEach(i=>{L.push(dn(i));L.push('  '+i.qty+' x '+rp(i.harga)+' = '+rp(i.qty*i.harga))});
+  L.push('','*Total: '+rp(t.total)+'*');
+  const ps=t.pembayaran||[];
+  if(ps.length){
+    ps.forEach(x=>L.push(tglPendek(x.waktu)+' '+mtxt(x)+': '+rp(x.jumlah)));
+    const kb=ps.reduce((s,x)=>s+Number(x.kembali||0),0);if(kb>0)L.push('Kembali: '+rp(kb));
+  }else if(t.metode)L.push('Metode: '+mtxt(t));
+  if(Number(t.sisa)>0)L.push('*Sisa tagihan: '+rp(t.sisa)+'*');else if(t.status!=='Dibatalkan')L.push('LUNAS');
+  L.push('','Terima kasih 🙏');
+  return L.join('\n');
+}
+function kirimWA(){
+  const t=notaT;if(!t)return;
+  let wa=t.wa||'';
+  if(!wa){
+    const x=prompt('Nomor WhatsApp tujuan (mis. 0812…):','');if(x===null)return;
+    wa=normWa(x);if(wa.length<9||wa.length>15)return alert('Nomor WhatsApp tidak valid');
+  }
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(notaText(t)),'_blank');
+}
+async function batalNota(){
+  const t=notaT;if(!t||!isM())return;
+  const a=prompt('Batalkan nota ini? Stok akan dikembalikan dan pembayaran dicatat sebagai pengembalian.\n\nTulis alasan pembatalan (mis. tukar barang):','');
+  if(a===null)return;
+  if(!a.trim())return alert('Alasan pembatalan wajib diisi');
+  const j=await act({action:'void',id:t.id,alasan:a.trim()});
+  if(j&&j.last)showNota(j.last);
+}
 function showNota(t){
+  notaT=t;
   const d=new Date(Number(t.waktu));
-  $('#nota').innerHTML=`<div style="text-align:center"><b>${esc(cfg.toko||'Toko')}</b><br>${d.toLocaleString('id-ID')}<br>${esc(t.id)}${t.kasir?' · '+esc(t.kasir):''}</div>${t.pelanggan?`<div>Pelanggan: ${esc(t.pelanggan)}</div>`:''}<hr>`
+  $('#nota').innerHTML=`<div style="text-align:center"><b>${esc(cfg.toko||'Toko')}</b><br>${d.toLocaleString('id-ID')}<br>${esc(t.id)}${t.kasir?' · '+esc(t.kasir):''}</div>${t.pelanggan?`<div>Pelanggan: ${esc(t.pelanggan)}</div>`:''}<hr>${t.status==='Dibatalkan'?`<div style="text-align:center"><b>*** DIBATALKAN ***</b></div><div>${esc(t.batal||'')}</div><hr>`:''}`
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>`).join('')
    +`<hr><div class="r"><b>Total</b><b>${rp(t.total)}</b></div>${notaBayar(t)}<hr><div style="text-align:center">Terima kasih</div>`;
+  $('#btnBatal').classList.toggle('hide',!(isM()&&t.status!=='Dibatalkan'));
   $('#modal').classList.remove('hide');
 }
 function closeNota(){$('#modal').classList.add('hide')}
 
 function renderStok(){
-  $('#stokList').innerHTML=D.produk.map(p=>{
+  const sq=$('#sq').value.trim().toLowerCase();
+  const daftar=D.produk.filter(p=>!sq||String(p.nama).toLowerCase().includes(sq)||(p.varian||[]).some(v=>String(v.n).toLowerCase().includes(sq)));
+  $('#stokList').innerHTML=daftar.map(p=>{
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
     const det=vs.length?vs.map(v=>`${esc(v.n)}: ${rp(vh(p,v))}, stok <span class="${v.s<=p.min?'low':''}">${v.s}</span>${isM()&&v.m!=null?' (modal '+rp(v.m)+')':''}`).join(' · '):`stok <span class="${low?'low':''}">${p.stok}</span>${low?' (menipis)':''}`;
     return `<div class="item"><div>${esc(p.nama)}<small>${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div>${isM()?`<div class="row"><button onclick="edit('${p.id}')">Ubah</button><button class="del" onclick="del('${p.id}')">Hapus</button></div>`:''}</div>`;
-  }).join('')||'<p style="color:var(--mut)">Belum ada produk.</p>';
+  }).join('')||`<p style="color:var(--mut)">${D.produk.length?'Tidak ada produk yang cocok.':'Belum ada produk.'}</p>`;
 }
 function updStok(){const h=!!document.querySelector('.vrow');$('#f_stok').classList.toggle('hide',h);$('#f_modal').classList.toggle('hide',h);$('#f_harga').classList.toggle('hide',h)}
 function addVar(n,st,m,h){
@@ -470,7 +511,7 @@ function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id}
 
 function renderHist(){
   const today=new Date().toDateString(),isT=ms=>new Date(Number(ms)).toDateString()===today;
-  const hr=D.transaksi.filter(t=>isT(t.waktu));
+  const hr=D.transaksi.filter(t=>isT(t.waktu)&&t.status!=='Dibatalkan');
   $('#hari').textContent=rp(hr.reduce((s,t)=>s+Number(t.total),0));
   const pm={};(D.pembayaran||[]).filter(x=>isT(x.waktu)).forEach(x=>{pm[x.metode]=(pm[x.metode]||0)+Number(x.jumlah)});
   const masuk=Object.values(pm).reduce((s,v)=>s+v,0);
@@ -481,7 +522,7 @@ function renderHist(){
   $('#tagihWrap').classList.toggle('hide',!tg.length);
   $('#tagihTotal').textContent=tg.length?'· total '+rp(tg.reduce((s,t)=>s+Number(t.sisa),0)):'';
   $('#tagih').innerHTML=tg.map(t=>`<div class="item"><div>${esc(t.pelanggan||'(tanpa nama)')}<small>${new Date(Number(t.waktu)).toLocaleDateString('id-ID')} · total ${rp(t.total)} · <span class="low">sisa ${rp(t.sisa)}</span></small></div><div class="row"><button class="pri" onclick="openPay('${t.id}')">Bayar</button>${t.wa?`<button onclick="waTagih('${t.id}')">WA</button>`:''}<button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('');
-  $('#hist').innerHTML=D.transaksi.map(t=>`<div class="item"><div>${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.metode?' · '+esc(mtxt(t)):''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small></div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('')||'<p style="color:var(--mut)">Belum ada transaksi.</p>';
+  $('#hist').innerHTML=D.transaksi.map(t=>`<div class="item"><div>${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small></div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('')||'<p style="color:var(--mut)">Belum ada transaksi.</p>';
 }
 
 cfg.url&&cfg.user&&cfg.key?start():showSetup();
