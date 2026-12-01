@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasir</title>
-<script>try{var _t=localStorage.getItem('tema');if(_t)document.documentElement.dataset.tema=_t}catch(e){}</script>
+<script>try{var _t=null;try{_t=localStorage.getItem('tema')}catch(e){}if(!_t){var _m=document.cookie.match(/(?:^|; )tema=([a-z]+)/);if(_m)_t=_m[1]}if(_t)document.documentElement.dataset.tema=_t}catch(e){}</script>
 <style>
 :root{--bg:#f6f7f4;--card:#fff;--ink:#1d2421;--mut:#69736e;--line:#dde2dc;--acc:#1f6f54;--accT:#fff;--warn:#b3402a}
 @media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#e8ede9;--mut:#9aa6a0;--line:#2d3833;--acc:#4fb88f;--accT:#0c1411;--warn:#ef8a73}}
@@ -477,9 +477,10 @@ async function act(body){
 
 // ---------- Tema warna ----------
 const TEMA=[['','Ikuti perangkat','#1f6f54','#f6f7f4'],['campur','Warna Cheaa','#fde3ec','#a9d4f5','#dcf26b'],['pink','Pastel pink','#f7b6cc','#fff6f9'],['biru','Baby blue','#a9d4f5','#f3f9fe'],['lime','Lime yellow','#dcf26b','#fcfeea'],['putih','Putih bersih','#262626','#f5f5f5']];
-function temaNow(){try{return localStorage.getItem('tema')||''}catch(e){return ''}}
+function temaNow(){return document.documentElement.dataset.tema||''}
 function setTema(t){
   try{t?localStorage.setItem('tema',t):localStorage.removeItem('tema')}catch(e){}
+  try{document.cookie='tema='+t+'; max-age='+(t?31536000:0)+'; path=/; SameSite=Lax'}catch(e){}   // cadangan jika penyimpanan browser dibersihkan
   if(t)document.documentElement.dataset.tema=t;else delete document.documentElement.dataset.tema;
   renderTema();
 }
