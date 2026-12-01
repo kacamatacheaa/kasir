@@ -816,7 +816,7 @@ function renderBulan(){
     +baris('Barang lebih (ketemu)',u(s.lebihUnit)+' pcs')+baris('&nbsp;&nbsp;nilai modal',selTxt(s.lebihModal))+baris('&nbsp;&nbsp;nilai harga jual',selTxt(s.lebihJual))
     +`</div><div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">`
     +baris('<b>Total selisih</b>','<b>'+u(s.unit)+' pcs</b>')+baris('<b>Nilai modal</b>','<b>'+selTxt(s.modal)+'</b>')+baris('<b>Nilai harga jual</b>','<b>'+selTxt(s.jual)+'</b>')+`</div></div>`;
-  if(r.alasan.length)h+='<h3>Menurut alasan</h3>'+r.alasan.map(a=>`<div class="item"><div>${esc(a.alasan)}<small>${a.n} koreksi · ${u(a.unit)} pcs</small></div><div style="text-align:right">${selTxt(a.modal)}<small>jual ${selTxt(a.jual)}</small></div></div>`).join('');
+  if(r.alasan.length)h+='<h3>Menurut alasan</h3>'+r.alasan.map(a=>`<div class="item"><div>${esc(a.alasan||'Tanpa alasan')}<small>${a.n} koreksi · ${u(a.unit)} pcs</small></div><div style="text-align:right">${selTxt(a.modal)}<small>jual ${selTxt(a.jual)}</small></div></div>`).join('');
   if(r.barang.length)h+=`<h3>Menurut barang</h3>`+r.barang.map(b=>`<div class="item"><div style="min-width:0">${esc(b.nama)}${b.vr?' - '+esc(b.vr):''}<small>${b.n} koreksi · ${u(b.unit)} pcs</small></div><div style="text-align:right">${selTxt(b.modal)}<small>jual ${selTxt(b.jual)}</small></div></div>`).join('')+`<button onclick="unduhBulan()" style="width:100%;margin-top:6px">Unduh rincian (CSV)</button>`;
   else h+='<p style="color:var(--mut)">Tidak ada koreksi yang disetujui pada bulan ini.</p>';
   el.innerHTML=h;
@@ -834,7 +834,7 @@ function gantiCek(){RES.opn=null;renderCek();loadView()}
 function cekHariIni(){$('#o_tgl').value=hariWIB();$('#o_tgl').dataset.auto='1';RES.opn=null;renderCek();loadView()}
 function cekStatusTxt(i){
   const c=i.cek;
-  const hasil=c?(c.hasil==='OK'?'Stok oke':'Koreksi '+c.sistem+' → '+c.fisik+' ('+esc(c.alasan)+')'):'';
+  const hasil=c?(c.hasil==='OK'?'Stok oke':'Koreksi '+c.sistem+' → '+c.fisik+' ('+esc(c.alasan||'tanpa alasan')+')'):'';
   if(i.status==='belum')return '<span class="low">Belum dicek</span>';
   if(i.status==='menunggu')return '<span class="low">⏳ Menunggu persetujuan master</span>'+(i.terjualLagi?'<br><span class="low">Terjual lagi setelah diajukan, cek ulang</span>':'');
   const info=c?' · '+jamWIB(c.waktu)+' · '+esc(c.kasir)+' · '+hasil:'';
@@ -857,7 +857,7 @@ function renderCek(){
     +(!s.terjual?'<div style="margin-top:6px;color:var(--mut)">Belum ada barang terjual pada tanggal ini.</div>':'');
   const pn=r.pending||[];
   $('#cekPendWrap').classList.toggle('hide',!pn.length);
-  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><b>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan)}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${isM()?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`:''}</div>`).join('');
+  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><b>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${isM()?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`:''}</div>`).join('');
   $('#cekBulanWrap').classList.toggle('hide',!isM());
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
@@ -866,7 +866,7 @@ function renderCek(){
   $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
   $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
     const stt=e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
-    const d=e.hasil==='OK'?'Stok oke ('+e.fisik+')':`Koreksi ${e.sistem} → <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan)}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}${stt}`;
+    const d=e.hasil==='OK'?'Stok oke ('+e.fisik+')':`Koreksi ${e.sistem} → <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}${stt}`;
     return `<div class="item"><div>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}<small>${jamWIB(e.waktu)} · ${esc(e.kasir)}</small><small class="${e.hasil==='OK'||e.status==='Disetujui'||e.status==='Digantikan'?'':'low'}">${d}</small></div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada hasil cek pada tanggal ini.</p>';
 }
@@ -907,8 +907,8 @@ function cmIn(i){
   bx.classList.remove('hide');
   if(sel.dataset.sg!==String(sg)){
     sel.dataset.sg=String(sg);
-    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu (terselip)','Lainnya'];
-    sel.innerHTML='<option value="">— pilih alasan —</option>'+ops.map(o=>`<option>${o}</option>`).join('');
+    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu','Barang Masuk','Lainnya'];
+    sel.innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(o=>`<option>${o}</option>`).join('');
   }
   cmSum();
 }
@@ -965,8 +965,8 @@ function renderCk(){
   wrap.classList.remove('hide');
   if(sg!==ckSign){
     ckSign=sg;
-    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu (terselip)','Lainnya'];
-    $('#ckAlasan').innerHTML='<option value="">— pilih alasan —</option>'+ops.map(x=>`<option>${x}</option>`).join('');
+    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu','Barang Masuk','Lainnya'];
+    $('#ckAlasan').innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(x=>`<option>${x}</option>`).join('');
   }
 }
 async function saveCkMulti(){
@@ -977,14 +977,14 @@ async function saveCkMulti(){
     if(!Number.isInteger(+f)||+f<0)return alert(nm+': isi bilangan bulat 0 atau lebih');
     if(+f===x.s){baris.push({vr:x.n,lihat:x.s,hasil:'ok'});continue}
     const al=r.querySelector('.cma').value;
-    if(!al)return alert(nm+': pilih alasan selisih');
+    if(!al&&!isM())return alert(nm+': pilih alasan selisih');
     if(al==='Lainnya')lainnya=true;
     baris.push({vr:x.n,lihat:x.s,hasil:'koreksi',fisik:+f,alasan:al,ket,_s:x.s});adaBeda++;
   }
   if(!baris.length)return alert('Isi jumlah barang yang sebenarnya minimal untuk satu varian');
   if(lainnya&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
   if(adaBeda){
-    const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+' ('+b.alasan+')').join('\n');
+    const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+(b.alasan?' ('+b.alasan+')':'')).join('\n');
     if(!confirm((isM()?'Stok '+ckS.nama+' diubah:\n':'Kirim koreksi '+ckS.nama+' ke master? Stok baru berubah setelah master menyetujui:\n')+ringkas+'\n\nLanjutkan?'))return;
     const fb=baris.find(b=>b.hasil==='koreksi');if(ckFotoData)fb.foto=ckFotoData;
   }
@@ -1002,9 +1002,9 @@ async function saveCk(){
   if(+f===c.s)body.hasil='ok';
   else{
     const al=$('#ckAlasan').value,ket=$('#ckKet').value.trim();
-    if(!al)return alert('Pilih alasan selisih');
+    if(!al&&!isM())return alert('Pilih alasan selisih');
     if(al==='Lainnya'&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
-    if(!confirm(isM()?'Stok '+ckS.nama+(c.vr?' - '+c.vr:'')+' diubah dari '+c.s+' menjadi '+(+f)+' ('+al+'). Lanjutkan?':'Kirim koreksi '+ckS.nama+(c.vr?' - '+c.vr:'')+': '+c.s+' → '+(+f)+' ('+al+') ke master? Stok di aplikasi baru berubah setelah master menyetujui.'))return;
+    if(!confirm(isM()?'Stok '+ckS.nama+(c.vr?' - '+c.vr:'')+' diubah dari '+c.s+' menjadi '+(+f)+(al?' ('+al+')':'')+'. Lanjutkan?':'Kirim koreksi '+ckS.nama+(c.vr?' - '+c.vr:'')+': '+c.s+' → '+(+f)+(al?' ('+al+')':'')+' ke master? Stok di aplikasi baru berubah setelah master menyetujui.'))return;
     Object.assign(body,{hasil:'koreksi',fisik:+f,alasan:al,ket});
     if(ckFotoData)body.foto=ckFotoData;
   }
