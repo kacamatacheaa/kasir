@@ -4,12 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasir</title>
+<script>try{var _t=localStorage.getItem('tema');if(_t)document.documentElement.dataset.tema=_t}catch(e){}</script>
 <style>
 :root{--bg:#f6f7f4;--card:#fff;--ink:#1d2421;--mut:#69736e;--line:#dde2dc;--acc:#1f6f54;--accT:#fff;--warn:#b3402a}
 @media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#e8ede9;--mut:#9aa6a0;--line:#2d3833;--acc:#4fb88f;--accT:#0c1411;--warn:#ef8a73}}
+/* Tema warna (dipilih lewat tombol 🎨). Tanpa pilihan = mengikuti tema perangkat. */
+:root[data-tema]{color-scheme:light}
+:root[data-tema=pink]{--bg:#fff6f9;--card:#fff;--ink:#3a2530;--mut:#8a6b77;--line:#f3d6e1;--acc:#f7b6cc;--accT:#4a1d30;--accD:#b0365f;--warn:#b3402a}
+:root[data-tema=biru]{--bg:#f3f9fe;--card:#fff;--ink:#1b2a38;--mut:#62788a;--line:#d3e6f5;--acc:#a9d4f5;--accT:#123a5c;--accD:#1f6aa5;--warn:#b3402a}
+:root[data-tema=lime]{--bg:#fcfeea;--card:#fff;--ink:#2a2e10;--mut:#77803f;--line:#e6ecae;--acc:#dcf26b;--accT:#363f00;--accD:#5f7000;--warn:#b3402a}
+:root[data-tema=putih]{--bg:#f5f5f5;--card:#fff;--ink:#1f1f1f;--mut:#707070;--line:#e4e4e4;--acc:#262626;--accT:#fff;--accD:#262626;--warn:#b3402a}
+:root[data-tema=campur]{--bg:#fff;--card:#fff;--hdr:#fde3ec;--ink:#2d2a33;--mut:#7d7585;--line:#ecdfe6;--acc:#a9d4f5;--accT:#123a5c;--accD:#1f6aa5;--pri:#dcf26b;--priT:#363f00;--warn:#b3402a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--hdr,var(--card));border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header b{font-size:17px}
 #st{font-size:12px;color:var(--mut)}
 nav{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
@@ -18,7 +26,8 @@ nav button{flex:1 0 auto;padding:9px 12px;font-size:14px;font-weight:700}
 main{padding:0 14px 90px;max-width:760px;margin:auto}
 button,input{font:inherit;color:inherit}
 button{padding:9px 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
-button.on,button.pri{background:var(--acc);color:var(--accT);border-color:var(--acc)}
+button.on{background:var(--acc);color:var(--accT);border-color:var(--accD,var(--acc))}
+button.pri{background:var(--pri,var(--acc));color:var(--priT,var(--accT));border-color:var(--pri,var(--acc))}
 button.del{color:var(--warn)}
 input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
 select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%;font:inherit;color:inherit}
@@ -39,7 +48,7 @@ button:disabled{opacity:.5;cursor:default}
 #cart{max-height:30vh;overflow-y:auto}
 .item.citem{padding:5px 10px;margin:4px 0}
 .citem .row{flex-shrink:0}
-.dk{color:var(--acc)}
+.dk{color:var(--accD,var(--acc))}
 .citem button{padding:3px 12px}
 .row{display:flex;gap:8px;align-items:center}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0}
@@ -53,9 +62,9 @@ button:disabled{opacity:.5;cursor:default}
 h3{margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hide{display:none!important}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -75,7 +84,7 @@ h3{margin:18px 0 6px}
 </div>
 
 <div id="app" class="hide">
-  <header><b id="tk">Kasir</b><span><span id="st">…</span> <button onclick="showSetup()" style="padding:4px 8px">Atur</button></span></header>
+  <header><b id="tk">Kasir</b><span><span id="st">…</span> <button onclick="openTema()" style="padding:4px 8px" aria-label="Tema warna">🎨</button> <button onclick="showSetup()" style="padding:4px 8px">Atur</button></span></header>
   <div id="err" class="hide"></div>
   <nav>
     <button data-t="kasir" class="on">Kasir</button>
@@ -272,7 +281,7 @@ h3{margin:18px 0 6px}
       </div>
     </div>
   </div>
-  <div id="gratisInfo" class="hide" style="margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--acc)">Total Rp0 (diskon 100%). Nota ini dicatat sebagai <b>gratis</b>, tanpa pembayaran.</div>
+  <div id="gratisInfo" class="hide" style="margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--accD,var(--acc))">Total Rp0 (diskon 100%). Nota ini dicatat sebagai <b>gratis</b>, tanpa pembayaran.</div>
   <div id="payBox">
   <div style="margin-top:10px"><small style="color:var(--mut)">Metode pembayaran</small>
         <select id="metode" onchange="renderMetode()"><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
@@ -340,6 +349,12 @@ h3{margin:18px 0 6px}
       <img id="ckFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
+</div></div>
+
+<div id="thModal" class="hide"><div>
+  <b>Tema warna</b>
+  <div id="thList" style="margin-top:10px;display:grid;gap:8px"></div>
+  <div class="row" style="margin-top:12px"><button onclick="closeTema()" style="flex:1">Tutup</button></div>
 </div></div>
 
 <div id="coModal" class="hide"><div>
@@ -460,6 +475,20 @@ async function act(body){
   finally{busy=false;gen++}
 }
 
+// ---------- Tema warna ----------
+const TEMA=[['','Ikuti perangkat','#1f6f54','#f6f7f4'],['campur','Campuran toko (pink · biru · lime)','#fde3ec','#a9d4f5','#dcf26b'],['pink','Pastel pink','#f7b6cc','#fff6f9'],['biru','Baby blue','#a9d4f5','#f3f9fe'],['lime','Lime yellow','#dcf26b','#fcfeea'],['putih','Putih bersih','#262626','#f5f5f5']];
+function temaNow(){try{return localStorage.getItem('tema')||''}catch(e){return ''}}
+function setTema(t){
+  try{t?localStorage.setItem('tema',t):localStorage.removeItem('tema')}catch(e){}
+  if(t)document.documentElement.dataset.tema=t;else delete document.documentElement.dataset.tema;
+  renderTema();
+}
+function renderTema(){
+  const cur=temaNow();
+  $('#thList').innerHTML=TEMA.map(t=>`<button onclick="setTema('${t[0]}')" class="${t[0]===cur?'on':''}" style="display:flex;align-items:center;gap:10px;text-align:left"><span style="display:flex;flex:0 0 auto">${t.slice(2).map(c=>`<i style="width:18px;height:18px;border-radius:50%;background:${c};border:1px solid #0002;margin-right:-4px"></i>`).join('')}</span><span style="margin-left:6px">${t[1]}</span></button>`).join('');
+}
+function openTema(){renderTema();$('#thModal').classList.remove('hide')}
+function closeTema(){$('#thModal').classList.add('hide')}
 function showSetup(){
   clearInterval(timer);
   $('#app').classList.add('hide');$('#setup').classList.remove('hide');
@@ -720,7 +749,7 @@ function renderKas(){
   }
   const nm={awal:'Kas awal',keluar:'Pengeluaran',masuk:'Pemasukan lain',tutup:'Tutup kas'};
   $('#kasList').innerHTML=r.items.map(i=>{
-    const jml=i.jenis==='keluar'?'<b class="low">−'+rp(i.jumlah)+'</b>':i.jenis==='masuk'?'<b style="color:var(--acc)">+'+rp(i.jumlah)+'</b>':'<b>'+rp(i.jumlah)+'</b>';
+    const jml=i.jenis==='keluar'?'<b class="low">−'+rp(i.jumlah)+'</b>':i.jenis==='masuk'?'<b style="color:var(--accD,var(--acc))">+'+rp(i.jumlah)+'</b>':'<b>'+rp(i.jumlah)+'</b>';
     const ex=i.jenis==='tutup'?`<small>Perkiraan ${rp(i.perkiraan)} · ${selTxt(i.selisih)}</small>`:'';
     return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${jamWIB(i.waktu)} · ${esc(i.kasir)}</small>${ex}</div><div class="row">${jml}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada catatan kas pada tanggal ini.</p>';
@@ -800,7 +829,7 @@ function cekStatusTxt(i){
   const info=c?' · '+jamWIB(c.waktu)+' · '+esc(c.kasir)+' · '+hasil:'';
   if(i.status==='ditolak')return '<span class="low">Koreksi ditolak master'+(c&&c.ketMaster?': '+esc(c.ketMaster):'')+'. Hitung ulang.</span>';
   if(i.status==='ulang')return '<span class="low">Terjual lagi setelah dicek, cek ulang</span><br>Cek terakhir'+info;
-  return '<span style="color:var(--acc)">✓ Sudah dicek</span>'+info;
+  return '<span style="color:var(--accD,var(--acc))">✓ Sudah dicek</span>'+info;
 }
 function fotoTxt(e){return e.foto?(isM()&&e.fotoUrl?' · <a href="'+esc(e.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto</a>':' · 📷 foto terlampir'):''}
 function renderCek(){
@@ -813,7 +842,7 @@ function renderCek(){
     +baris('Hasil cek: stok oke / koreksi disetujui',s.cocok+' / '+s.koreksi)+(s.ditolak?baris('Koreksi ditolak',s.ditolak):'')
     +(s.koreksi?baris('Selisih jumlah barang',(s.selisihUnit>0?'+':'')+s.selisihUnit):'')
     +(isM()&&s.nilai!=null&&s.koreksi?baris('Nilai selisih (modal)',selTxt(s.nilai))+baris('Nilai selisih (harga jual)',selTxt(s.nilaiJual||0)):'')
-    +(s.terjual&&!s.belum&&!s.menunggu?'<div style="margin-top:6px;color:var(--acc)">✓ Semua barang yang terjual sudah dicek.</div>':'')
+    +(s.terjual&&!s.belum&&!s.menunggu?'<div style="margin-top:6px;color:var(--accD,var(--acc))">✓ Semua barang yang terjual sudah dicek.</div>':'')
     +(!s.terjual?'<div style="margin-top:6px;color:var(--mut)">Belum ada barang terjual pada tanggal ini.</div>':'');
   const pn=r.pending||[];
   $('#cekPendWrap').classList.toggle('hide',!pn.length);
@@ -1084,7 +1113,7 @@ let vch=null;
 const grossTotal=()=>cartItems().reduce((s,i)=>s+i.harga*i.qty-i.pot,0);   // setelah diskon barang, sebelum voucher
 const netTotal=()=>grossTotal()-(vch?vch.diskon:0);
 function renderCheckoutTotals(){const t=netTotal(),g=cartItems().length>0&&t===0;$('#total2').textContent=rp(t);$('#payBox').classList.toggle('hide',g);$('#gratisInfo').classList.toggle('hide',!g);renderChange()}
-function vMsg(h,bad){$('#vInfo').innerHTML=h?`<span style="color:${bad?'var(--warn)':'var(--acc)'}">${h}</span>`:''}
+function vMsg(h,bad){$('#vInfo').innerHTML=h?`<span style="color:${bad?'var(--warn)':'var(--accD,var(--acc))'}">${h}</span>`:''}
 function vOk(){vMsg('Voucher '+esc(vch.kode)+': potongan '+rp(vch.diskon)+' (dari '+rp(grossTotal())+')',false)}
 async function cekV(kode){return (await api({action:'cekVoucher',kode,items:cartItems()})).voucher}
 async function pakaiVoucher(){
