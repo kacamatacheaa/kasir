@@ -344,6 +344,11 @@ h3{margin:18px 0 6px}
   <b id="ckTitle"></b>
   <div id="ckInfo" style="color:var(--mut);margin:4px 0 10px"></div>
   <select id="ckVar" class="hide" onchange="renderCk()"></select>
+  <div id="ckMulti" class="hide">
+    <small style="color:var(--mut)">Isi jumlah sebenarnya tiap varian yang Anda hitung. Varian yang dikosongkan tidak dicatat.</small>
+    <div style="margin:6px 0"><button type="button" onclick="cmSama()" style="padding:5px 10px;font-size:13px">Isi kosong dengan stok aplikasi (semua oke)</button></div>
+    <div id="cmList" style="max-height:42vh;overflow-y:auto;border-top:1px solid var(--line)"></div>
+  </div>
   <input id="ckFisik" type="number" inputmode="numeric" placeholder="Jumlah barang yang sebenarnya" oninput="renderCk()" style="margin-top:6px">
   <div id="ckPrev" style="margin-top:8px;min-height:24px"></div>
   <div id="ckAlasanWrap" class="hide">
@@ -875,7 +880,43 @@ function cekBeda(b){const i=cekItem(b);if(i)openCk({id:i.id,nama:i.nama,vars:nul
 function openCkProd(id){
   const p=findP(id);if(!p)return;
   const vs=(p.varian||[]).map(x=>({n:x.n,s:x.s}));
-  openCk({id:p.id,nama:p.nama,vars:vs.length?vs:null,vr:vs.length?vs[0].n:'',stok:p.stok});
+  if(vs.length){openCkMulti(p,vs);return}
+  openCk({id:p.id,nama:p.nama,vars:null,vr:'',stok:p.stok});
+}
+// Cek semua varian sekaligus
+function openCkMulti(p,vs){
+  const l=vs.filter(x=>x.s<TAK);
+  if(!l.length)return alert('Semua varian bertanda stok tak terhingga, tidak perlu dicek stok');
+  ckS={id:p.id,nama:p.nama,multi:l};ckSign=0;
+  $('#ckTitle').textContent='Cek stok: '+p.nama;$('#ckInfo').textContent=l.length+' varian';
+  $('#ckVar').classList.add('hide');$('#ckFisik').classList.add('hide');$('#ckPrev').innerHTML='';$('#ckMulti').classList.remove('hide');
+  $('#cmList').innerHTML=l.map((x,i)=>`<div class="cm" data-i="${i}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.n)||'(tanpa nama)'}<small style="display:block;color:var(--mut)">stok aplikasi ${x.s}</small></span><input class="cmf" type="number" inputmode="numeric" min="0" oninput="cmIn(${i})" style="width:90px;flex:0 0 90px"></div><div class="cmx hide" style="margin-top:4px"><div class="cmt" style="font-size:13px;margin-bottom:4px"></div><select class="cma"></select></div></div>`).join('');
+  $('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');
+  $('#ckAlasanWrap').classList.add('hide');$('#ckAlasan').classList.add('hide');
+  $('#ckModal').classList.remove('hide');cmSum();
+}
+function cmRow(i){return document.querySelector('#cmList .cm[data-i="'+i+'"]')}
+function cmSama(){
+  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf');if(f.value==='')f.value=x.s;cmIn(i)});
+}
+function cmIn(i){
+  const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value,bx=r.querySelector('.cmx'),sel=r.querySelector('.cma'),t=r.querySelector('.cmt');
+  if(f===''||!Number.isInteger(+f)||+f<0||+f===x.s){bx.classList.add('hide');sel.dataset.sg='0';cmSum();return}
+  const d=+f-x.s,sg=d>0?1:-1;
+  t.innerHTML=`Selisih <b class="${d<0?'low':''}">${d>0?'+':''}${d}</b> · stok menjadi <b>${+f}</b>`;
+  bx.classList.remove('hide');
+  if(sel.dataset.sg!==String(sg)){
+    sel.dataset.sg=String(sg);
+    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu (terselip)','Lainnya'];
+    sel.innerHTML='<option value="">— pilih alasan —</option>'+ops.map(o=>`<option>${o}</option>`).join('');
+  }
+  cmSum();
+}
+function cmSum(){
+  let ok=0,beda=0;
+  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf').value;if(f===''||!Number.isInteger(+f)||+f<0)return;+f===x.s?ok++:beda++});
+  $('#ckPrev').innerHTML=`<small style="color:var(--mut)">${ok} oke · ${beda} selisih</small>`;
+  const b=beda>0;$('#ckAlasanWrap').classList.toggle('hide',!b);$('#ckAlasan').classList.add('hide');
 }
 let ckS=null,ckSign=0,ckFotoData='';
 function ckFotoPilih(){
@@ -900,6 +941,7 @@ async function kpTolak(k){
 }
 function openCk(o){
   ckS=o;ckSign=0;
+  $('#ckMulti').classList.add('hide');$('#ckFisik').classList.remove('hide');$('#ckAlasan').classList.remove('hide');
   $('#ckTitle').textContent='Cek stok: '+o.nama+(o.vars?'':(o.vr?' - '+o.vr:''));
   const sel=$('#ckVar');sel.classList.toggle('hide',!o.vars);
   if(o.vars)sel.innerHTML=o.vars.map(x=>`<option value="${esc(x.n)}">${esc(x.n)}</option>`).join('');
@@ -927,7 +969,32 @@ function renderCk(){
     $('#ckAlasan').innerHTML='<option value="">— pilih alasan —</option>'+ops.map(x=>`<option>${x}</option>`).join('');
   }
 }
+async function saveCkMulti(){
+  const baris=[],ket=$('#ckKet').value.trim();let adaBeda=0,lainnya=false;
+  for(let i=0;i<ckS.multi.length;i++){
+    const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value;if(f==='')continue;
+    const nm=(x.n||'(tanpa nama)');
+    if(!Number.isInteger(+f)||+f<0)return alert(nm+': isi bilangan bulat 0 atau lebih');
+    if(+f===x.s){baris.push({vr:x.n,lihat:x.s,hasil:'ok'});continue}
+    const al=r.querySelector('.cma').value;
+    if(!al)return alert(nm+': pilih alasan selisih');
+    if(al==='Lainnya')lainnya=true;
+    baris.push({vr:x.n,lihat:x.s,hasil:'koreksi',fisik:+f,alasan:al,ket,_s:x.s});adaBeda++;
+  }
+  if(!baris.length)return alert('Isi jumlah barang yang sebenarnya minimal untuk satu varian');
+  if(lainnya&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
+  if(adaBeda){
+    const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+' ('+b.alasan+')').join('\n');
+    if(!confirm((isM()?'Stok '+ckS.nama+' diubah:\n':'Kirim koreksi '+ckS.nama+' ke master? Stok baru berubah setelah master menyetujui:\n')+ringkas+'\n\nLanjutkan?'))return;
+    const fb=baris.find(b=>b.hasil==='koreksi');if(ckFotoData)fb.foto=ckFotoData;
+  }
+  baris.forEach(b=>delete b._s);
+  const ok=await act({action:'opname',id:ckS.id,baris});
+  closeCk();
+  if(!ok)sync();
+}
 async function saveCk(){
+  if(ckS&&ckS.multi)return saveCkMulti();
   const c=ckCur();if(!c)return;
   const f=$('#ckFisik').value;
   if(f===''||!Number.isInteger(+f)||+f<0)return alert('Isi jumlah barang yang sebenarnya (bilangan bulat, 0 atau lebih)');
