@@ -384,36 +384,42 @@ function applyData(j,vk){
   for(const k in j)if(!['hasilProduk','hasilCust','pk','vk'].includes(k))D[k]=j[k];
   (j.pk||[]).forEach(p=>{PC[p.id]=p});
   if(j.hasilProduk)j.hasilProduk.items.forEach(p=>{PC[p.id]=p});
-  if(j.vk===undefined||j.vk!==vk)return;          // jawaban lama (pencarian sudah berubah): jangan dipakai
+  if(j.vk===undefined||j.vk!==vk||j.vk!==viewObj().vk)return;   // jawaban lama (pencarian sudah berubah saat jawaban datang): jangan dipakai
   const [ps,cs]=j.vk.split('|');
   if(j.hasilProduk&&ps!=='-')RES[ps]=j.hasilProduk;
   if(j.hasilCust&&cs!=='-')RES[cs]=j.hasilCust;
   if(j.hasilKas)RES.kas=j.hasilKas;
   if(j.hasilOpname)RES.opn=j.hasilOpname;
 }
+let inflight=0,viewSeq=0,gen=0;
 async function sync(){
-  if(busy)return;
-  try{const v=viewObj(),j=await api(null,qsOf(v));applyData(j,v.vk);err('');$('#st').textContent=(D.me?D.me.nama+' ('+D.me.peran+') · ':'')+'Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
+  if(busy||inflight)return;          // jangan menumpuk permintaan saat pencarian masih berjalan
+  inflight++;const g=gen;
+  try{const v=viewObj(),j=await api(null,qsOf(v));if(g!==gen)return;applyData(j,v.vk);err('');$('#st').textContent=(D.me?D.me.nama+' ('+D.me.peran+') · ':'')+'Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
   catch(e){err('Gagal sinkron: '+e.message);$('#st').textContent='Offline'}
+  finally{inflight--}
 }
 // muat ulang hanya hasil pencarian (ringan, tanpa riwayat transaksi)
 async function loadView(){
   const v=viewObj();
   if(v.pq===undefined&&v.cq===undefined&&!v.pid&&!v.ks&&!v.os)return;
-  try{const j=await api(null,'ringan=1&'+qsOf(v));applyData(j,v.vk);renderAll()}
+  const my=++viewSeq;inflight++;
+  try{const j=await api(null,'ringan=1&'+qsOf(v));if(my!==viewSeq)return;applyData(j,v.vk);renderAll()}
   catch(e){err('Gagal memuat: '+e.message)}
+  finally{inflight--}
 }
 function cari(sc){
   LIM[sc]={kasir:40,stok:40,vpick:30,cust:5,cpick:3}[sc];
+  if(sc==='cust'||sc==='cpick')RES[sc]=null;      // jangan tampilkan daftar lama selagi hasil pencarian dimuat
   ({kasir:renderList,stok:renderStok,vpick:renderVProd,cust:renderCust,cpick:renderCPick})[sc]();
-  clearTimeout(dbT);dbT=setTimeout(loadView,250);
+  clearTimeout(dbT);dbT=setTimeout(loadView,sc==='cust'||sc==='cpick'?450:300);
 }
 function lebih(sc){LIM[sc]+=(sc==='cust'?10:40);loadView()}
 async function act(body){
-  busy=true;
+  busy=true;gen++;
   try{const v=viewObj(),j=await api({...body,view:v});applyData(j,v.vk);err('');renderAll();return j}
   catch(e){alert(e.message);return null}
-  finally{busy=false}
+  finally{busy=false;gen++}
 }
 
 function showSetup(){
