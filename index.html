@@ -206,7 +206,9 @@ h3{margin:18px 0 6px}
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="window.print()" style="flex:1">Cetak</button><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak ke printer (RawBT)</button></div>
+  <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
+  <div class="row" style="margin-top:8px"><button onclick="window.print()" style="flex:1">Cetak biasa</button><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
   <div class="row" style="margin-top:8px"><button id="btnBatal" class="del hide" onclick="batalNota()" style="flex:1">Batalkan nota</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
 </div></div>
 
@@ -909,6 +911,69 @@ function kirimWA(){
   }
   window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(notaText(t)),'_blank');
 }
+
+// ---------- Cetak langsung ke printer thermal lewat aplikasi RawBT (Android) ----------
+const kertasCols=()=>{let v=32;try{v=Number(localStorage.getItem('posKertas'))||32}catch(e){}return v===48?48:32};
+function setKertas(){try{localStorage.setItem('posKertas',$('#kertas').value)}catch(e){}}
+function asciiP(x){
+  return String(x==null?'':x).replace(/[×]/g,'x').replace(/[–—−]/g,'-').replace(/[·•]/g,'-').replace(/…/g,'...').replace(/[‘’]/g,"'").replace(/[“”]/g,'"')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'?');
+}
+function wrapP(str,w){
+  const out=[];let cur='';
+  asciiP(str).split(/\s+/).filter(Boolean).forEach(word=>{
+    while(word.length>w){if(cur){out.push(cur);cur=''}out.push(word.slice(0,w));word=word.slice(w)}
+    if(!cur)cur=word;else if((cur+' '+word).length<=w)cur+=' '+word;else{out.push(cur);cur=word}
+  });
+  if(cur)out.push(cur);
+  return out.length?out:[''];
+}
+// Susun perintah ESC/POS (teks biasa, tanpa gambar) dari data nota
+function escposNota(t,w){
+  w=w||kertasCols();
+  const B=[],raw=(...a)=>{B.push(...a)};
+  const ln=(x='')=>{asciiP(x).split('').forEach(c=>B.push(c.charCodeAt(0)));B.push(10)};
+  const bold=on=>raw(0x1b,0x45,on?1:0),align=n=>raw(0x1b,0x61,n);
+  const wl=x=>wrapP(x,w).forEach(ln);
+  const kv=(l,r)=>{l=asciiP(l);r=asciiP(r);const room=w-r.length-1;
+    if(l.length>room){const parts=wrapP(l,Math.max(8,w-1));parts.slice(0,-1).forEach(ln);l=parts[parts.length-1]}
+    if(l.length+r.length+1>w){ln(l);ln(' '.repeat(Math.max(0,w-r.length))+r)}else ln(l+' '.repeat(w-l.length-r.length)+r)};
+  const sep=()=>ln('-'.repeat(w));
+  const ctr=(x,b)=>{align(1);if(b)bold(1);wl(x);if(b)bold(0);align(0)};
+  raw(0x1b,0x40);
+  ctr(cfg.toko||'Toko',true);
+  sep();
+  wl('Nota '+t.id);ln(new Date(Number(t.waktu)).toLocaleString('id-ID'));
+  if(t.kasir)ln('Kasir: '+t.kasir);
+  if(t.pelanggan)wl('Pelanggan: '+t.pelanggan);
+  if(t.status==='Dibatalkan')ctr('*** NOTA DIBATALKAN ***',true);
+  sep();
+  t.items.forEach(i=>{wl(dn(i));kv('  '+i.qty+' x '+rp(i.harga),rp(i.qty*i.harga));if(i.pot>0)kv('  Diskon '+dkLabel(i.disk),'-'+rp(i.pot))});
+  sep();
+  if(t.diskon>0||t.potongan>0){kv('Subtotal',rp(t.total+(t.diskon||0)+(t.potongan||0)));if(t.potongan>0)kv('Diskon barang','-'+rp(t.potongan));if(t.diskon>0)kv('Voucher '+t.voucher,'-'+rp(t.diskon))}
+  bold(1);kv('TOTAL',rp(t.total));bold(0);
+  const ps=t.pembayaran||[];
+  if(Number(t.total)===0){if(t.status!=='Dibatalkan')ctr('GRATIS',true)}
+  else if(ps.length){
+    ps.forEach(x=>kv(tglPendek(x.waktu)+' '+mtxt(x),rp(x.jumlah)));
+    const kb=ps.reduce((a,x)=>a+Number(x.kembali||0),0);if(kb>0)kv('Kembali',rp(kb));
+  }else if(t.metode)kv('Metode',mtxt(t));
+  if(Number(t.total)!==0){
+    if(Number(t.sisa)>0){bold(1);kv('SISA TAGIHAN',rp(t.sisa));bold(0)}
+    else if(t.status!=='Dibatalkan')ctr('LUNAS',true);
+  }
+  sep();
+  ctr('Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.');
+  ln();ctr('Salam Sehat dan Sukses Selalu Sobat Cheaa');
+  raw(0x1b,0x64,4);                       // dorong kertas
+  return B;
+}
+function cetakBT(){
+  const t=notaT;if(!t)return;
+  if(!/Android/i.test(navigator.userAgent))return alert('Tombol ini untuk HP/tablet Android yang memakai aplikasi RawBT. Di perangkat lain, gunakan tombol "Cetak biasa".');
+  let b='';escposNota(t,kertasCols()).forEach(x=>{b+=String.fromCharCode(x)});
+  location.href='intent:base64,'+btoa(b)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+}
 async function batalNota(){
   const t=notaT;if(!t||!isM())return;
   const a=prompt('Batalkan nota ini? Stok akan dikembalikan dan pembayaran dicatat sebagai pengembalian.\n\nTulis alasan pembatalan (mis. tukar barang):','');
@@ -918,7 +983,7 @@ async function batalNota(){
   if(j&&j.last)showNota(j.last);
 }
 function showNota(t){
-  notaT=t;
+  notaT=t;try{$('#kertas').value=String(kertasCols())}catch(e){}
   const d=new Date(Number(t.waktu));
   $('#nota').innerHTML=`<div style="text-align:center"><b>${esc(cfg.toko||'Toko')}</b><br>${d.toLocaleString('id-ID')}<br>${esc(t.id)}${t.kasir?' · '+esc(t.kasir):''}</div>${t.pelanggan?`<div>Pelanggan: ${esc(t.pelanggan)}</div>`:''}<hr>${t.status==='Dibatalkan'?`<div style="text-align:center"><b>*** DIBATALKAN ***</b></div><div>${esc(t.batal||'')}</div><hr>`:''}`
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>${i.pot>0?`<div class="r"><span>&nbsp; Diskon ${dkLabel(i.disk)}</span><span>-${rp(i.pot)}</span></div>`:''}`).join('')
