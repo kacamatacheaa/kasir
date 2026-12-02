@@ -78,6 +78,11 @@ button.ditekan{animation:tekan .35s ease-out}
 /* tombol tab "Cek stok" menyala merah: master = ada koreksi menunggu persetujuan; karyawan = ada barang terjual yang belum dicek */
 nav button.menyala,nav button.menyala.on,nav button.menyala.act{background:#d93025;border-color:#d93025;color:#fff;animation:nyala 1.6s ease-in-out infinite}
 @keyframes nyala{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 6px rgba(217,48,37,0)}}
+#hist .rb{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:13px}
+#hist .bi{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+#hist .bi span:first-child{min-width:0;overflow-wrap:anywhere}
+#hist .bi span:last-child{white-space:nowrap}
+#hist .rb.bt{text-decoration:line-through;opacity:.55}
 button.bz{position:relative;pointer-events:none;opacity:.65;padding-right:32px}
 button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
@@ -946,6 +951,15 @@ function lapCsv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laporan-penjualan-'+r.bulan+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 }
 
+// Rincian singkat barang di tiap nota (Riwayat): nama, jumlah, dan harga jual setelah diskon barang + bagian voucher
+function barisBarang(t){
+  const it=t.items||[];if(!it.length)return'';
+  const net=it.map(x=>Math.max(0,(Number(x.harga)||0)*(Number(x.qty)||0)-(Number(x.pot)||0))),sn=net.reduce((a,b)=>a+b,0),vd=Number(t.diskon)||0;
+  const ln=net.map(n=>Math.round(n-(sn>0?vd*n/sn:0)));
+  const beda=(Number(t.total)||0)-ln.reduce((a,b)=>a+b,0);          // sisa pembulatan masuk ke baris terbesar supaya jumlahnya sama dengan total nota
+  if(beda&&Math.abs(beda)<=it.length)ln[ln.indexOf(Math.max(...ln))]+=beda;
+  return `<div class="rb${t.status==='Dibatalkan'?' bt':''}">${it.map((x,i)=>`<div class="bi"><span>${esc(x.nama||'')}${x.vr?' - '+esc(x.vr):''} <b>×${Number(x.qty)||0}</b></span><span>${rp(ln[i])}</span></div>`).join('')}</div>`;
+}
 function gantiKas(){RES.kas=null;renderKas();loadView()}
 function kasHariIni(){$('#k_tgl').value=hariWIB();gantiKas()}
 function renderKas(){
@@ -1738,7 +1752,7 @@ function renderHist(){
   $('#tagihWrap').classList.toggle('hide',!tg.length);
   $('#tagihTotal').textContent=tg.length?'· total '+rp(tg.reduce((s,t)=>s+Number(t.sisa),0)):'';
   $('#tagih').innerHTML=tg.map(t=>`<div class="item"><div>${esc(t.pelanggan||'(tanpa nama)')}<small>${new Date(Number(t.waktu)).toLocaleDateString('id-ID')} · total ${rp(t.total)} · <span class="low">sisa ${rp(t.sisa)}</span></small></div><div class="row"><button class="pri" onclick="openPay('${t.id}')">Bayar</button>${t.wa?`<button onclick="waTagih('${t.id}')">WA</button>`:''}<button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('');
-  $('#hist').innerHTML=D.transaksi.map(t=>`<div class="item"><div>${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small></div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('')||'<p style="color:var(--mut)">Belum ada transaksi.</p>';
+  $('#hist').innerHTML=D.transaksi.map(t=>`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('')||'<p style="color:var(--mut)">Belum ada transaksi.</p>';
 }
 
 resetCust();
