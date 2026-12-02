@@ -93,9 +93,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -165,6 +165,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <h3>Daftar stok</h3>
       <input id="sq" placeholder="Cari nama / kode / varian / kategori…" oninput="cari('stok')" autocomplete="off" style="margin-bottom:6px">
       <div id="skbar" class="kbar"></div>
+      <button id="btnUr" class="hide" onclick="openUr()" style="margin:2px 0 6px;font-size:13px">⇅ Atur urutan kategori</button>
       <div id="bulkBar" class="hide item" style="display:block">
         <div class="row" style="justify-content:space-between"><b><span id="bulkN">0</span> produk dicentang</b><span class="row"><button onclick="bulkPilihSemua()">Pilih semua yang tampil</button><button onclick="bulkBatal()">Kosongkan</button></span></div>
         <div class="row" style="margin-top:6px"><input id="bulkKat" list="katList" maxlength="30" autocomplete="off" placeholder="Pindahkan ke kategori…"><button class="pri" onclick="bulkTerapkan()">Terapkan</button></div>
@@ -399,6 +400,13 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="proses" class="hide"><div>Memproses… mohon tunggu, jangan ditekan lagi</div></div>
+
+<div id="urModal" class="hide"><div>
+  <b>Urutan kategori</b>
+  <div style="color:var(--mut);margin:4px 0 10px">Geser naik/turun. Urutan ini dipakai di aplikasi kasir dan katalog online.</div>
+  <div id="urList"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="saveUr()" style="flex:1">Simpan urutan</button><button onclick="closeUr()" style="flex:1">Batal</button></div>
+</div></div>
 
 <div id="keModal" class="hide"><div>
   <b id="keTitle"></b>
@@ -669,7 +677,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -686,8 +694,8 @@ const KAT_NONE='Tanpa kategori';
 let katAktif=null,katStok='__semua',stokSel=new Set();
 const katOf=p=>(p.kategori&&String(p.kategori).trim())||'';
 function katList(){
-  const k=(D.kat.list||[]).map(x=>x[0]);
-  k.sort((a,b)=>{const x=KAT_PREF.indexOf(a.toLowerCase()),y=KAT_PREF.indexOf(b.toLowerCase());if(x>=0&&y>=0)return x-y;if(x>=0)return -1;if(y>=0)return 1;return a.localeCompare(b)});
+  const k=(D.kat.list||[]).map(x=>x[0]),ur=(D.kat.urut||[]).map(x=>x.toLowerCase());
+  k.sort((a,b)=>{const u=ur.indexOf(a.toLowerCase()),w=ur.indexOf(b.toLowerCase());if(u>=0&&w>=0)return u-w;if(u>=0)return -1;if(w>=0)return 1;const x=KAT_PREF.indexOf(a.toLowerCase()),y=KAT_PREF.indexOf(b.toLowerCase());if(x>=0&&y>=0)return x-y;if(x>=0)return -1;if(y>=0)return 1;return a.localeCompare(b)});
   return k;
 }
 const katN=k=>{const x=(D.kat.list||[]).find(y=>y[0].toLowerCase()===String(k).toLowerCase());return x?x[1]:0};
@@ -701,6 +709,14 @@ function chipsHtml(active,fn,semua){
 }
 function pilihKat(e){const k=decodeURIComponent(e);katAktif=(katAktif&&katAktif.toLowerCase()===k.toLowerCase())?null:k;$('#q').value='';RES.kasir=null;LIM.kasir=40;renderList();loadView()}
 function pilihKatS(e){katStok=decodeURIComponent(e);$('#sq').value='';RES.stok=null;LIM.stok=40;renderStok();loadView()}
+let urArr=[];
+function openUr(){urArr=katList().slice();renderUr();$('#urModal').classList.remove('hide')}
+function closeUr(){$('#urModal').classList.add('hide')}
+function renderUr(){
+  $('#urList').innerHTML=urArr.map((k,i)=>`<div class="ktvr"><div class="vn"><b>${i+1}.</b> ${esc(k)}</div><button onclick="urGeser(${i},-1)" ${i===0?'disabled':''} aria-label="Naik">▲</button><button onclick="urGeser(${i},1)" ${i===urArr.length-1?'disabled':''} aria-label="Turun">▼</button></div>`).join('')||'<small style="color:var(--mut)">Belum ada kategori.</small>';
+}
+function urGeser(i,d){const j=i+d;if(j<0||j>=urArr.length)return;[urArr[i],urArr[j]]=[urArr[j],urArr[i]];renderUr()}
+async function saveUr(){const ok=await act({action:'kategoriUrut',urut:urArr});closeUr();if(ok){D.kat.urut=urArr.slice();renderAll()}}
 function updKatList(){
   const seen=new Set(),o=[];
   katList().concat(KAT_DEF).forEach(k=>{const l=k.toLowerCase();if(!seen.has(l)){seen.add(l);o.push(k)}});
