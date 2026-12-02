@@ -71,9 +71,9 @@ button:disabled{opacity:.5;cursor:default}
 h3{margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hide{display:none!important}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -263,7 +263,8 @@ h3{margin:18px 0 6px}
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak ke printer (RawBT)</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakLabel()" style="flex:1">Cetak lewat Print Label</button></div>
+  <div class="row" style="margin-top:8px"><button onclick="cetakBT()" style="flex:1;font-size:13px">Cetak lewat RawBT (cadangan)</button></div>
   <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
   <div class="row" style="margin-top:8px"><button onclick="window.print()" style="flex:1">Cetak biasa</button><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
   <div class="row" style="margin-top:8px"><button id="btnBatal" class="del hide" onclick="batalNota()" style="flex:1">Batalkan nota</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
@@ -363,6 +364,27 @@ h3{margin:18px 0 6px}
       <img id="ckFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
+</div></div>
+
+<div id="keModal" class="hide"><div>
+  <b id="keTitle"></b>
+  <div id="keInfo" style="color:var(--mut);margin:4px 0 10px"></div>
+  <input id="keJumlah" type="number" inputmode="numeric" min="0" placeholder="Jumlah (Rp)">
+  <input id="keKet" maxlength="120" placeholder="Keterangan" style="margin-top:6px">
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="saveKe()" style="flex:1">Simpan perubahan</button><button onclick="closeKe()" style="flex:1">Batal</button></div>
+</div></div>
+
+<div id="ktModal" class="hide"><div>
+  <b id="ktTitle"></b>
+  <div style="color:var(--mut);margin:4px 0 10px">Barang tampil di katalog online hanya jika punya foto. Hapus foto untuk menghilangkannya dari katalog.</div>
+  <label style="display:block"><input type="checkbox" id="ktSemb"> Sembunyikan dari katalog (foto tetap tersimpan)</label>
+  <div style="margin-top:10px"><small style="color:var(--mut)">Foto produk</small>
+    <img id="ktFotoNow" class="hide" alt="" style="display:block;max-width:100%;max-height:160px;margin:6px 0;border-radius:8px">
+    <label id="ktHapusWrap" class="hide" style="display:block;margin-bottom:6px"><input type="checkbox" id="ktHapus"> Hapus foto ini</label>
+    <input id="ktFoto" type="file" accept="image/*" onchange="ktFotoPilih()">
+    <img id="ktFotoPrev" class="hide" alt="" style="display:block;max-width:100%;max-height:160px;margin-top:6px;border-radius:8px">
+  </div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="saveKt()" style="flex:1">Simpan</button><button onclick="closeKt()" style="flex:1">Batal</button></div>
 </div></div>
 
 <div id="thModal" class="hide"><div>
@@ -487,6 +509,44 @@ async function act(body){
   try{const v=viewObj(),j=await api({...body,view:v});applyData(j,v.vk);err('');renderAll();return j}
   catch(e){alert(e.message);return null}
   finally{busy=false;gen++}
+}
+
+// ---------- Katalog online (master) ----------
+let ktId=null,ktFotoData='';
+const fotoUrl=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
+function ktFotoPilih(){
+  const f=$('#ktFoto').files[0];ktFotoData='';$('#ktFotoPrev').classList.add('hide');
+  if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    ktFotoData=c.toDataURL('image/jpeg',0.8);
+    const p=$('#ktFotoPrev');p.src=ktFotoData;p.classList.remove('hide');$('#ktHapus').checked=false;URL.revokeObjectURL(url);
+  };
+  img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#ktFoto').value='';URL.revokeObjectURL(url)};
+  img.src=url;
+}
+async function openKt(id){
+  const p=findP(id);if(!p)return;
+  ktId=id;ktFotoData='';
+  $('#ktTitle').textContent='Katalog: '+p.nama;$('#ktSemb').checked=false;$('#ktFoto').value='';$('#ktHapus').checked=false;
+  ['ktFotoPrev','ktFotoNow','ktHapusWrap'].forEach(x=>$('#'+x).classList.add('hide'));
+  $('#ktModal').classList.remove('hide');
+  try{
+    const j=await api(null,'katinfo='+encodeURIComponent(id));
+    if(ktId!==id)return;
+    $('#ktSemb').checked=!!(j.katalog&&j.katalog.status==='sembunyi');
+    if(j.katalog&&j.katalog.foto){$('#ktFotoNow').src=fotoUrl(j.katalog.foto,400);$('#ktFotoNow').classList.remove('hide');$('#ktHapusWrap').classList.remove('hide')}
+  }catch(e){alert(e.message)}
+}
+function closeKt(){$('#ktModal').classList.add('hide');ktId=null}
+async function saveKt(){
+  if(!ktId)return;
+  const body={action:'katalogSimpan',id:ktId,status:$('#ktSemb').checked?'sembunyi':''};
+  if(ktFotoData)body.foto=ktFotoData;else if($('#ktHapus').checked)body.hapusFoto=true;
+  const ok=await act(body);closeKt();if(!ok)sync();
 }
 
 // ---------- Tema warna ----------
@@ -766,7 +826,8 @@ function renderKas(){
   $('#kasList').innerHTML=r.items.map(i=>{
     const jml=i.jenis==='keluar'?'<b class="low">−'+rp(i.jumlah)+'</b>':i.jenis==='masuk'?'<b style="color:var(--accD,var(--acc))">+'+rp(i.jumlah)+'</b>':'<b>'+rp(i.jumlah)+'</b>';
     const ex=i.jenis==='tutup'?`<small>Perkiraan ${rp(i.perkiraan)} · ${selTxt(i.selisih)}</small>`:'';
-    return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${jamWIB(i.waktu)} · ${esc(i.kasir)}</small>${ex}</div><div class="row">${jml}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
+    const ed=i.editOleh?`<small style="color:var(--warn)">(diedit oleh ${esc(i.editOleh)} pukul ${jamWIB(i.editWaktu)}) · nominal awal ${rp(i.awalJumlah)}${i.jenis!=='awal'&&i.awalKet&&i.awalKet!==i.ket?' · keterangan awal: '+esc(i.awalKet):''}</small>`:'';
+    return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${jamWIB(i.waktu)} · ${esc(i.kasir)}</small>${ed}${ex}</div><div class="row">${jml}${i.edit?`<button onclick="kasEdit('${i.id}')">Edit</button>`:''}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada catatan kas pada tanggal ini.</p>';
 }
 function renderTutupPrev(){
@@ -789,6 +850,26 @@ async function kasTutup(){
   const sel=+v-RES.kas.ringkas.perkiraan;
   if(!confirm('Simpan tutup kas?\nPerkiraan: '+rp(RES.kas.ringkas.perkiraan)+'\nUang fisik: '+rp(+v)+'\nSelisih: '+selTxt(sel)))return;
   if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v})){$('#k_tutup').value='';renderTutupPrev()}
+}
+let keId=null;
+function kasEdit(id){
+  const i=(RES.kas&&RES.kas.items||[]).find(x=>x.id===id);if(!i)return;
+  keId=id;
+  const nm={awal:'Kas awal',keluar:'Pengeluaran',masuk:'Pemasukan lain'};
+  $('#keTitle').textContent='Edit '+(nm[i.jenis]||'catatan kas');
+  $('#keInfo').textContent=i.jenis==='awal'&&!isM()?'Kas awal hanya bisa diedit 1 kali. Nominal sebelum diedit akan tetap tercatat.':'Nominal sebelum diedit akan tetap tercatat.';
+  $('#keJumlah').value=i.jumlah;$('#keKet').value=i.ket||'';$('#keKet').classList.toggle('hide',i.jenis==='awal');
+  $('#keModal').classList.remove('hide');setTimeout(()=>$('#keJumlah').focus(),50);
+}
+function closeKe(){$('#keModal').classList.add('hide');keId=null}
+async function saveKe(){
+  const i=(RES.kas&&RES.kas.items||[]).find(x=>x.id===keId);if(!i)return;
+  const v=$('#keJumlah').value,ket=$('#keKet').value.trim();
+  if(v===''||!(+v>=0)||!Number.isInteger(+v))return alert('Isi jumlah dengan angka Rupiah bulat');
+  if(i.jenis!=='awal'){if(!(+v>=1))return alert('Jumlah minimal 1');if(!ket)return alert('Isi keterangan')}
+  if(+v===i.jumlah&&(i.jenis==='awal'||ket===(i.ket||'')))return alert('Belum ada yang diubah');
+  if(!confirm('Ubah '+(i.jenis==='awal'?'kas awal':'catatan ini')+' dari '+rp(i.jumlah)+' menjadi '+rp(+v)+'?'+(i.jenis==='awal'&&!isM()?'\n\nKas awal hanya bisa diedit 1 kali.':'')))return;
+  const ok=await act({action:'kasEdit',id:keId,jumlah:+v,ket});closeKe();if(!ok)sync();
 }
 function kasHapus(id){if(confirm('Hapus catatan kas ini? Catatan yang dihapus tetap tersimpan di tab "Kas dihapus" pada Google Sheet.'))act({action:'kasDel',id})}
 
@@ -1338,6 +1419,48 @@ function cetakBT(){
   let b='';escposNota(t,kertasCols()).forEach(x=>{b+=String.fromCharCode(x)});
   location.href='intent:base64,'+btoa(b)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 }
+// ---------- Cetak lewat aplikasi Print Label: nota dijadikan gambar lalu dibagikan ke aplikasinya ----------
+// Memakai susunan nota yang sama dengan ESC/POS: byte-nya dibaca kembali menjadi baris (rata tengah dan tebal ikut terbawa).
+function barisNota(t,w){
+  const B=escposNota(t,w),L=[];let cur={t:'',b:false,c:false},bold=false,ctr=false;
+  for(let i=0;i<B.length;i++){
+    const x=B[i];
+    if(x===0x1b){const c=B[i+1];
+      if(c===0x40){i+=1}
+      else if(c===0x45){bold=!!B[i+2];i+=2}
+      else if(c===0x61){ctr=B[i+2]===1;i+=2}
+      else if(c===0x64){for(let k=0;k<(B[i+2]||0);k++)L.push({t:'',b:false,c:false});i+=2}
+      else i+=1;
+      continue}
+    if(x===10){L.push(cur);cur={t:'',b:bold,c:ctr};continue}
+    if(!cur.t){cur.b=bold;cur.c=ctr}
+    cur.t+=String.fromCharCode(x);
+  }
+  return L;
+}
+function gambarNota(t){
+  const w=kertasCols(),cw=12,lh=26,pad=8,L=barisNota(t,w);
+  const c=document.createElement('canvas');c.width=w*cw;c.height=L.length*lh+pad*2;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';x.textBaseline='middle';
+  L.forEach((l,n)=>{
+    x.font=(l.b?'bold ':'')+'20px "Courier New",Courier,monospace';
+    const off=l.c?Math.floor((w-l.t.length)/2)*cw:0,y=pad+n*lh+lh/2;
+    for(let i=0;i<l.t.length;i++){const ch=l.t[i];if(ch!==' ')x.fillText(ch,off+i*cw+(cw-x.measureText(ch).width)/2,y)}
+  });
+  return c;
+}
+async function cetakLabel(){
+  const t=notaT;if(!t)return;
+  const c=gambarNota(t);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  const f=new File([blob],'nota-'+String(t.id).replace(/[^A-Za-z0-9-]/g,'')+'.png',{type:'image/png'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Nota '+t.id});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  // cadangan: unduh gambarnya, lalu buka lewat Print Label
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  alert('Gambar nota sudah diunduh. Buka aplikasi Print Label, lalu pilih gambar nota tersebut untuk dicetak.');
+}
 async function batalNota(){
   const t=notaT;if(!t||!isM())return;
   const a=prompt('Batalkan nota ini? Stok akan dikembalikan dan pembayaran dicatat sebagai pengembalian.\n\nTulis alasan pembatalan (mis. tukar barang):','');
@@ -1378,7 +1501,7 @@ function renderStok(){
   $('#stokList').innerHTML=daftar.map(p=>{
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
     const det=vs.length?'<span class="vlist">'+vs.map(v=>`<span class="vsr"><span>${esc(v.n)}</span><span>${rp(vh(p,v))} · stok <b class="${v.s<=p.min?'low':''}">${stk(v.s)}</b>${isM()&&v.m!=null?' · modal '+rp(v.m):''}</span></span>`).join('')+'</span>':`stok <span class="${low?'low':''}">${stk(p.stok)}</span>${low?' (menipis)':''}`;
-    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
+    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button onclick="openKt('${p.id}')">Katalog</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||`<p style="color:var(--mut)">${!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
