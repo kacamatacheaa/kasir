@@ -71,7 +71,14 @@ button:disabled{opacity:.5;cursor:default}
 h3{margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hide{display:none!important}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#proses{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:center;justify-content:center;cursor:wait}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,button{transition:transform .08s,filter .08s}
+button:active:not(:disabled){transform:scale(.94);filter:brightness(.88)}
+button.ditekan{animation:tekan .35s ease-out}
+@keyframes tekan{0%{transform:scale(.92);filter:brightness(.8)}100%{transform:none;filter:none}}
+button.bz{position:relative;pointer-events:none;opacity:.65;padding-right:32px}
+button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+#proses{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:center;justify-content:center;cursor:wait}
 #proses.hide{display:none}
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
@@ -511,14 +518,22 @@ function cari(sc){
   clearTimeout(dbT);dbT=setTimeout(loadView,sc==='cust'||sc==='cpick'?450:300);
 }
 function lebih(sc){LIM[sc]+=(sc==='cust'?10:40);loadView()}
-let actLock=false;
+let actLock=false,lastBtn=null,lastBtnT=0;
+// umpan balik sentuhan untuk SEMUA tombol: berkedip sebentar + getar halus; tombol terakhir yang ditekan dipakai sebagai penanda 'sedang memproses'
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled)return;
+  lastBtn=b;lastBtnT=Date.now();
+  b.classList.remove('ditekan');void b.offsetWidth;b.classList.add('ditekan');
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
+},true);
 async function act(body){
   if(actLock)return null;            // sedang memproses: klik berikutnya diabaikan (mencegah transaksi dobel)
   actLock=true;busy=true;gen++;
-  const ov=$('#proses');ov.classList.remove('hide');ov.classList.remove('tampak');setTimeout(()=>ov.classList.add('tampak'),350);
+  const ov=$('#proses');ov.classList.remove('hide');ov.classList.remove('tampak');setTimeout(()=>ov.classList.add('tampak'),200);
+  const bt=lastBtn&&Date.now()-lastBtnT<1500&&document.contains(lastBtn)?lastBtn:null;if(bt)bt.classList.add('bz');
   try{const v=viewObj(),j=await api({...body,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,10),view:v});applyData(j,v.vk);err('');renderAll();return j}
   catch(e){alert(e.message);return null}
-  finally{busy=false;gen++;actLock=false;ov.classList.add('hide');ov.classList.remove('tampak')}
+  finally{busy=false;gen++;actLock=false;ov.classList.add('hide');ov.classList.remove('tampak');if(bt)bt.classList.remove('bz')}
 }
 
 // ---------- Katalog online (master) ----------
