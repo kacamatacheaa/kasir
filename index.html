@@ -157,7 +157,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       </div>
       <div id="vars"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
-        <button onclick="addVar()">+ Tambah varian</button>
+        <button onclick="addVarBtn()">+ Tambah varian</button>
         <button class="pri" onclick="saveProduct()">Simpan produk</button>
         <button onclick="resetForm()">Batal</button>
       </div>
@@ -1650,6 +1650,20 @@ function addVar(n,st,m,h){
   d.querySelector('.vn').value=n||'';d.querySelector('.vh').value=h==null?'':h;d.querySelector('.vm').value=m==null?'':m;d.querySelector('.vs').value=st===undefined?'':st;
   d.querySelector('button').onclick=()=>{d.remove();updStok()};
   $('#vars').appendChild(d);updStok();
+}
+// tombol "+ Tambah varian": varian pertama otomatis memakai harga jual, modal, dan stok yang sudah diketik di kolom utama;
+// varian berikutnya menyalin harga jual dan modal dari varian sebelumnya (stok dikosongkan karena biasanya beda-beda)
+function addVarBtn(){
+  const rows=document.querySelectorAll('.vrow');
+  if(!rows.length){
+    const h=$('#f_harga').value,m=$('#f_modal').value,st=$('#f_stok').value;
+    addVar('',st===''?undefined:+st,m===''?null:+m,h===''?null:+h);
+    ['f_harga','f_modal','f_stok'].forEach(i=>$('#'+i).value='');   // kolom utama disembunyikan setelah ada varian
+  }else{
+    const l=rows[rows.length-1],h=l.querySelector('.vh').value,m=l.querySelector('.vm').value;
+    addVar('',undefined,m===''?null:+m,h===''?null:+h);
+  }
+  const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
 function resetForm(){['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
