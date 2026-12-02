@@ -1652,7 +1652,7 @@ function addVar(n,st,m,h){
   $('#vars').appendChild(d);updStok();
 }
 // tombol "+ Tambah varian": varian pertama otomatis memakai harga jual, modal, dan stok yang sudah diketik di kolom utama;
-// varian berikutnya menyalin harga jual dan modal dari varian sebelumnya (stok dikosongkan karena biasanya beda-beda)
+// varian berikutnya menyalin harga jual, modal, dan stok dari varian sebelumnya
 function addVarBtn(){
   const rows=document.querySelectorAll('.vrow');
   if(!rows.length){
@@ -1660,8 +1660,8 @@ function addVarBtn(){
     addVar('',st===''?undefined:+st,m===''?null:+m,h===''?null:+h);
     ['f_harga','f_modal','f_stok'].forEach(i=>$('#'+i).value='');   // kolom utama disembunyikan setelah ada varian
   }else{
-    const l=rows[rows.length-1],h=l.querySelector('.vh').value,m=l.querySelector('.vm').value;
-    addVar('',undefined,m===''?null:+m,h===''?null:+h);
+    const l=rows[rows.length-1],h=l.querySelector('.vh').value,m=l.querySelector('.vm').value,st=l.querySelector('.vs').value;
+    addVar('',st===''?undefined:+st,m===''?null:+m,h===''?null:+h);
   }
   const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
