@@ -75,6 +75,9 @@ button{transition:transform .08s,filter .08s}
 button:active:not(:disabled){transform:scale(.94);filter:brightness(.88)}
 button.ditekan{animation:tekan .35s ease-out}
 @keyframes tekan{0%{transform:scale(.92);filter:brightness(.8)}100%{transform:none;filter:none}}
+/* tombol tab "Cek stok" menyala merah: master = ada koreksi menunggu persetujuan; karyawan = ada barang terjual yang belum dicek */
+nav button.menyala,nav button.menyala.on,nav button.menyala.act{background:#d93025;border-color:#d93025;color:#fff;animation:nyala 1.6s ease-in-out infinite}
+@keyframes nyala{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 6px rgba(217,48,37,0)}}
 button.bz{position:relative;pointer-events:none;opacity:.65;padding-right:32px}
 button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
@@ -528,6 +531,7 @@ function applyData(j,vk){
   if(j.hasilOpname)RES.opn=j.hasilOpname;
   if(j.hasilBulan)RES.bln=j.hasilBulan;
   if(j.hasilLaporan)RES.lap=j.hasilLaporan;
+  if(j.cekN!==undefined)RES.cekN=j.cekN;
 }
 let inflight=0,viewSeq=0,gen=0;
 async function sync(){
@@ -677,7 +681,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
