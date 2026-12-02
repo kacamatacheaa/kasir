@@ -125,6 +125,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <button data-t="kas">Kas</button>
     <button data-t="cek">Cek Stok</button>
     <button data-t="voucher" id="navV" class="hide">Voucher</button>
+    <button data-t="laporan" id="navL" class="hide">Laporan</button>
   </nav>
   <main>
     <section id="p_kasir">
@@ -252,6 +253,15 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <h3>Daftar customer <span id="cCount" style="color:var(--mut);font-weight:400;font-size:14px"></span></h3>
       <div id="cList"></div>
       <div id="cMore"></div>
+    </section>
+
+    <section id="p_laporan" class="hide">
+      <div class="row" style="gap:6px;align-items:center"><input id="l_bln" type="month" onchange="gantiLap()" style="flex:1"><button onclick="lapBulanIni()">Bulan ini</button></div>
+      <div id="lapRingkas" style="margin-top:10px"></div>
+      <input id="l_q" placeholder="Cari barang…" oninput="renderLap()" style="margin-top:10px"><div class="row" style="gap:6px;margin-top:6px"><select id="l_urut" onchange="renderLap()" style="flex:1"><option value="qty">Paling laku</option><option value="untung">Untung terbesar</option><option value="jual">Omzet terbesar</option><option value="nama">Nama A–Z</option></select></div>
+      <div class="row" style="gap:6px;margin-top:6px"><select id="l_kat" onchange="renderLap()" style="flex:1"><option value="">Semua kategori</option></select><button onclick="lapCsv()">Unduh CSV</button></div>
+      <div id="lapList" style="margin-top:8px"></div>
+      <small id="lapCatatan" style="color:var(--mut);display:block;margin-top:8px"></small>
     </section>
 
     <section id="p_voucher" class="hide">
@@ -488,11 +498,12 @@ function viewObj(){
   if(ck){const q=$('#ccari').value.trim();v.cq=q;v.clim=q?6:3;cs='cpick'}
   else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust'}
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
+  if(tabAktif==='laporan'&&isM()){v.lm=$('#l_bln').value||hariWIB().slice(0,7)}
   if(tabAktif==='cek'){const el=$('#o_tgl');if(el.dataset.auto==='1')el.value=hariWIB();v.os=el.value||hariWIB();if(isM()&&cekBuka.bulan)v.om=$('#o_bln').value||hariWIB().slice(0,7)}
   const ids=new Set(Object.keys(cart).map(k=>k.slice(0,k.indexOf('|'))));
   if(tabAktif==='voucher')vSel.forEach(id=>ids.add(id));
   if(ids.size)v.pid=[...ids].join(',');
-  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om]);
+  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om,v.lm]);
   return v;
 }
 const qsOf=v=>Object.entries(v).map(([k,x])=>k+'='+encodeURIComponent(x)).join('&');
@@ -508,6 +519,7 @@ function applyData(j,vk){
   if(j.hasilKas)RES.kas=j.hasilKas;
   if(j.hasilOpname)RES.opn=j.hasilOpname;
   if(j.hasilBulan)RES.bln=j.hasilBulan;
+  if(j.hasilLaporan)RES.lap=j.hasilLaporan;
 }
 let inflight=0,viewSeq=0,gen=0;
 async function sync(){
@@ -650,14 +662,14 @@ function start(){
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['kasir','stok','riwayat','customer','kas','cek','voucher'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
-  tabAktif=b.dataset.t;if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
+  ['kasir','stok','riwayat','customer','kas','cek','voucher','laporan'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
+  tabAktif=b.dataset.t;if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
 });
 
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();$('#navV').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -871,6 +883,49 @@ async function delResep(id){
 const hariWIB=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 const jamWIB=ms=>new Date(Number(ms)).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}).replace('.',':');
 const selTxt=n=>n===0?'pas (tidak ada selisih)':n>0?'lebih '+rp(n):'kurang '+rp(-n);
+// ---------- Laporan penjualan bulanan (master) ----------
+const lapBuka=new Set();
+const lnorm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function gantiLap(){RES.lap=null;lapBuka.clear();renderLap();loadView()}
+function lapBulanIni(){$('#l_bln').value=hariWIB().slice(0,7);gantiLap()}
+function lapData(){
+  const r=RES.lap;if(!r)return null;
+  const q=lnorm($('#l_q').value).trim().split(/\s+/).filter(Boolean),kt=$('#l_kat').value,u=$('#l_urut').value;
+  let l=r.produk.filter(p=>(!kt||p.kat===kt)&&q.every(t=>lnorm(p.nama+' '+p.kat+' '+p.v.map(x=>x.vr).join(' ')).indexOf(t)>=0));
+  l=l.slice().sort((a,b)=>u==='nama'?a.nama.localeCompare(b.nama,'id'):(b[u]-a[u])||a.nama.localeCompare(b.nama,'id'));
+  return l;
+}
+function renderLap(){
+  const r=RES.lap;
+  if(!r){$('#lapRingkas').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#lapList').innerHTML='';$('#lapCatatan').textContent='';return}
+  const t=r.total,mg=t.jual>0?Math.round(t.untung/t.jual*1000)/10:0,tl=x=>(t.est?'~':'')+rp(x);
+  const kv=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
+  $('#lapRingkas').innerHTML=`<b>${esc(bulanNama(r.bulan))}</b>`+kv('Jumlah nota',t.trx)+kv('Barang terjual',t.qty+' pcs')+kv('Penjualan (harga jual)',rp(t.jual))+kv('Modal',tl(t.modal))
+    +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${kv('<b>Keuntungan</b>','<b>'+tl(t.untung)+'</b>')}${kv('Margin',mg+'%')}</div>`
+    +(t.batal?`<small style="color:var(--mut)">${t.batal} nota dibatalkan tidak dihitung.</small>`:'');
+  const ks=[...new Set(r.produk.map(p=>p.kat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id')),cur=$('#l_kat').value;
+  $('#l_kat').innerHTML='<option value="">Semua kategori</option>'+ks.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(k)}</option>`).join('');
+  const l=lapData();
+  $('#lapList').innerHTML=l.map(p=>{
+    const on=lapBuka.has(p.id),multi=p.v.length>1||(p.v[0]&&p.v[0].vr);
+    return `<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><b>${esc(p.nama)}</b>${p.kat?`<small>${esc(p.kat)}</small>`:''}</div><div style="text-align:right;white-space:nowrap"><b>${p.qty}</b> pcs</div></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-top:4px"><span>Jual <b style="color:var(--ink)">${rp(p.jual)}</b></span><span>Modal <b style="color:var(--ink)">${p.est?'~':''}${rp(p.modal)}</b></span><span>Untung <b class="${p.untung<0?'low':''}" style="${p.untung<0?'':'color:var(--accD,var(--acc))'}">${p.est?'~':''}${rp(p.untung)}</b></span></div>
+      ${multi?`<button onclick="lapTog('${p.id}')" style="margin-top:6px;font-size:13px">${on?'Sembunyikan':'Lihat'} ${p.v.length} varian ${on?'▲':'▼'}</button>`:''}
+      ${on?p.v.map(v=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><div class="row" style="justify-content:space-between"><b style="overflow-wrap:anywhere">${esc(v.vr||'(tanpa varian)')}</b><span><b>${v.qty}</b> pcs</span></div><div style="color:var(--mut)">Jual ${rp(v.jual)} · Modal ${v.est?'~':''}${rp(v.modal)} · Untung <b class="${v.untung<0?'low':''}">${v.est?'~':''}${rp(v.untung)}</b></div></div>`).join(''):''}</div>`;
+  }).join('')||'<p style="color:var(--mut)">'+(r.produk.length?'Tidak ada barang yang cocok.':'Belum ada penjualan pada bulan ini.')+'</p>';
+  $('#lapCatatan').textContent=t.est?'Tanda ~ = perkiraan: modal per barang pada nota lama dihitung dari modal produk saat ini, lalu disesuaikan agar totalnya sama dengan keuntungan nota. Nota baru memakai modal asli saat barang terjual.':'';
+}
+function lapTog(id){lapBuka.has(id)?lapBuka.delete(id):lapBuka.add(id);renderLap()}
+const bulanNama=ym=>BLN[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+function lapCsv(){
+  const r=RES.lap,l=lapData();if(!r||!l)return;
+  const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"',rows=[['Produk','Varian','Kategori','Jumlah','Harga jual (total)','Modal (total)','Untung','Perkiraan modal']];
+  l.forEach(p=>p.v.forEach(v=>rows.push([p.nama,v.vr,p.kat,v.qty,v.jual,v.modal,v.untung,v.est?'ya':''])));
+  const t=r.total;rows.push([],['TOTAL','','',t.qty,t.jual,t.modal,t.untung,t.est?'ya':'']);
+  const blob=new Blob(['\ufeff'+rows.map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laporan-penjualan-'+r.bulan+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
 function gantiKas(){RES.kas=null;renderKas();loadView()}
 function kasHariIni(){$('#k_tgl').value=hariWIB();gantiKas()}
 function renderKas(){
