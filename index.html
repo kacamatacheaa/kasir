@@ -71,7 +71,7 @@ button:disabled{opacity:.5;cursor:default}
 h3{margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hide{display:none!important}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,button{transition:transform .08s,filter .08s}
+button{transition:transform .08s,filter .08s}
 button:active:not(:disabled){transform:scale(.94);filter:brightness(.88)}
 button.ditekan{animation:tekan .35s ease-out}
 @keyframes tekan{0%{transform:scale(.92);filter:brightness(.8)}100%{transform:none;filter:none}}
@@ -83,7 +83,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#ckModal,#coModal,#thModal,#ktModal,#keModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
 #modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
