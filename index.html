@@ -78,6 +78,16 @@ button.ditekan{animation:tekan .35s ease-out}
 button.bz{position:relative;pointer-events:none;opacity:.65;padding-right:32px}
 button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
+.ktgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.ktgrid .kf{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.ktgrid .kf img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.ktgrid .kf .utm{position:absolute;left:4px;top:4px;background:var(--acc);color:var(--accT);font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px}
+.ktgrid .kf .acts{display:flex;border-top:1px solid var(--line)}
+.ktgrid .kf .acts button{flex:1;border:0;border-radius:0;padding:5px 2px;font-size:12px;min-height:0}
+.ktvr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ktvr .vn{flex:1;min-width:0;overflow-wrap:anywhere}
+.ktvr img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ktvr button{padding:6px 10px;font-size:13px;min-height:0}
 #proses{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:center;justify-content:center;cursor:wait}
 #proses.hide{display:none}
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
@@ -390,15 +400,20 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
 <div id="ktModal" class="hide"><div>
   <b id="ktTitle"></b>
-  <div style="color:var(--mut);margin:4px 0 10px">Barang tampil di katalog online hanya jika punya foto. Hapus foto untuk menghilangkannya dari katalog.</div>
-  <label style="display:block"><input type="checkbox" id="ktSemb"> Sembunyikan dari katalog (foto tetap tersimpan)</label>
-  <div style="margin-top:10px"><small style="color:var(--mut)">Foto produk</small>
-    <img id="ktFotoNow" class="hide" alt="" style="display:block;max-width:100%;max-height:160px;margin:6px 0;border-radius:8px">
-    <label id="ktHapusWrap" class="hide" style="display:block;margin-bottom:6px"><input type="checkbox" id="ktHapus"> Hapus foto ini</label>
-    <input id="ktFoto" type="file" accept="image/*" onchange="ktFotoPilih()">
-    <img id="ktFotoPrev" class="hide" alt="" style="display:block;max-width:100%;max-height:160px;margin-top:6px;border-radius:8px">
+  <div style="color:var(--mut);margin:4px 0 10px">Produk tampil di katalog online jika punya minimal satu foto (foto umum atau foto salah satu varian). Setiap perubahan langsung tersimpan.</div>
+  <label style="display:block"><input type="checkbox" id="ktSemb" onchange="ktStatus()"> Sembunyikan dari katalog (foto tetap tersimpan)</label>
+  <h3 style="margin:14px 0 4px">Foto umum</h3>
+  <small style="color:var(--mut)">Boleh beberapa foto (tampak depan, samping, dll.). Foto pertama jadi foto utama.</small>
+  <div id="ktUmum" class="ktgrid"></div>
+  <input id="ktFoto" type="file" accept="image/*" multiple class="hide" onchange="ktTambah(this)">
+  <button onclick="$('#ktFoto').click()" id="ktBtnTambah" style="margin-top:6px">+ Tambah foto umum</button>
+  <div id="ktVarWrap" class="hide">
+    <h3 style="margin:16px 0 4px">Foto per varian</h3>
+    <small style="color:var(--mut)">Opsional. Isi hanya untuk varian yang punya foto sendiri.</small>
+    <div id="ktVar"></div>
+    <input id="ktFotoV" type="file" accept="image/*" class="hide" onchange="ktVarPilih(this)">
   </div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="saveKt()" style="flex:1">Simpan</button><button onclick="closeKt()" style="flex:1">Batal</button></div>
+  <div class="row" style="margin-top:14px"><button class="pri" onclick="closeKt()" style="flex:1">Selesai</button></div>
 </div></div>
 
 <div id="thModal" class="hide"><div>
@@ -537,42 +552,69 @@ async function act(body){
 }
 
 // ---------- Katalog online (master) ----------
-let ktId=null,ktFotoData='';
+let ktId=null,ktVr=null;
 const fotoUrl=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
-function ktFotoPilih(){
-  const f=$('#ktFoto').files[0];ktFotoData='';$('#ktFotoPrev').classList.add('hide');
-  if(!f)return;
-  const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{
-    const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
-    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    ktFotoData=c.toDataURL('image/jpeg',0.8);
-    const p=$('#ktFotoPrev');p.src=ktFotoData;p.classList.remove('hide');$('#ktHapus').checked=false;URL.revokeObjectURL(url);
-  };
-  img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#ktFoto').value='';URL.revokeObjectURL(url)};
-  img.src=url;
+// perkecil foto di HP sebelum diunggah (maks 900 px, JPEG)
+function ktKecil(f){
+  return new Promise((ok,gagal)=>{
+    const url=URL.createObjectURL(f),img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',0.8));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);gagal(new Error('File foto tidak bisa dibaca'))};
+    img.src=url;
+  });
+}
+let ktData={status:'',fotos:[],fv:{}};
+async function ktMuat(){
+  const id=ktId;
+  try{const j=await api(null,'katinfo='+encodeURIComponent(id));if(ktId!==id)return;ktData=j.katalog||{status:'',fotos:[],fv:{}}}
+  catch(e){alert(e.message);return}
+  ktGambar();
+}
+function ktGambar(){
+  const p=findP(ktId);if(!p)return;
+  $('#ktSemb').checked=ktData.status==='sembunyi';
+  $('#ktUmum').innerHTML=ktData.fotos.map((f,n)=>`<div class="kf"><img src="${fotoUrl(f,200)}" alt="">${n===0?'<span class="utm">Utama</span>':''}<div class="acts">${n>0?`<button onclick="ktUtama('${f}')">Jadikan utama</button>`:''}<button class="del" onclick="ktHapus('${f}')">Hapus</button></div></div>`).join('');
+  $('#ktBtnTambah').classList.toggle('hide',ktData.fotos.length>=10);
+  const vs=p.varian||[];
+  $('#ktVarWrap').classList.toggle('hide',!vs.length);
+  $('#ktVar').innerHTML=vs.map(v=>{
+    const f=ktData.fv[v.n],nm=encodeURIComponent(v.n);
+    return `<div class="ktvr">${f?`<img src="${fotoUrl(f,100)}" alt="">`:''}<div class="vn">${esc(v.n)}</div><button onclick="ktVarMulai('${nm}')">${f?'Ganti':'Pilih foto'}</button>${f?`<button class="del" onclick="ktVarHapus('${nm}')">Hapus</button>`:''}</div>`;
+  }).join('');
 }
 async function openKt(id){
   const p=findP(id);if(!p)return;
-  ktId=id;ktFotoData='';
-  $('#ktTitle').textContent='Katalog: '+p.nama;$('#ktSemb').checked=false;$('#ktFoto').value='';$('#ktHapus').checked=false;
-  ['ktFotoPrev','ktFotoNow','ktHapusWrap'].forEach(x=>$('#'+x).classList.add('hide'));
+  ktId=id;ktData={status:'',fotos:[],fv:{}};
+  $('#ktTitle').textContent='Katalog: '+p.nama;
+  $('#ktUmum').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#ktVar').innerHTML='';
   $('#ktModal').classList.remove('hide');
-  try{
-    const j=await api(null,'katinfo='+encodeURIComponent(id));
-    if(ktId!==id)return;
-    $('#ktSemb').checked=!!(j.katalog&&j.katalog.status==='sembunyi');
-    if(j.katalog&&j.katalog.foto){$('#ktFotoNow').src=fotoUrl(j.katalog.foto,400);$('#ktFotoNow').classList.remove('hide');$('#ktHapusWrap').classList.remove('hide')}
-  }catch(e){alert(e.message)}
+  await ktMuat();
 }
 function closeKt(){$('#ktModal').classList.add('hide');ktId=null}
-async function saveKt(){
-  if(!ktId)return;
-  const body={action:'katalogSimpan',id:ktId,status:$('#ktSemb').checked?'sembunyi':''};
-  if(ktFotoData)body.foto=ktFotoData;else if($('#ktHapus').checked)body.hapusFoto=true;
-  const ok=await act(body);closeKt();if(!ok)sync();
+async function ktKirim(body){const ok=await act({action:'katalogFoto',id:ktId,...body});await ktMuat();return ok}
+function ktStatus(){ktKirim({op:'status',status:$('#ktSemb').checked?'sembunyi':''})}
+async function ktTambah(inp){
+  const fs=[...inp.files];inp.value='';
+  for(const f of fs){
+    if(ktData.fotos.length>=10){alert('Foto umum maksimal 10');break}
+    let d;try{d=await ktKecil(f)}catch(e){alert(e.message);continue}
+    if(!await ktKirim({op:'tambah',foto:d}))break;
+  }
 }
+function ktUtama(f){ktKirim({op:'utama',fid:f})}
+function ktHapus(f){if(confirm('Hapus foto ini dari katalog?'))ktKirim({op:'hapus',fid:f})}
+function ktVarMulai(nm){ktVr=decodeURIComponent(nm);$('#ktFotoV').click()}
+async function ktVarPilih(inp){
+  const f=inp.files[0];inp.value='';if(!f||ktVr==null)return;
+  let d;try{d=await ktKecil(f)}catch(e){return alert(e.message)}
+  await ktKirim({op:'varSet',vr:ktVr,foto:d});
+}
+function ktVarHapus(nm){if(confirm('Hapus foto varian ini?'))ktKirim({op:'varHapus',vr:decodeURIComponent(nm)})}
 
 // ---------- Tema warna ----------
 const TEMA=[['','Ikuti perangkat','#1f6f54','#f6f7f4'],['campur','Warna Cheaa','#fde3ec','#a9d4f5','#dcf26b'],['pink','Pastel pink','#f7b6cc','#fff6f9'],['biru','Baby blue','#a9d4f5','#f3f9fe'],['lime','Lime yellow','#dcf26b','#fcfeea'],['putih','Putih bersih','#262626','#f5f5f5']];
