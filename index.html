@@ -80,6 +80,8 @@ nav button.menyala,nav button.menyala.on,nav button.menyala.act{background:#d930
 @keyframes nyala{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 6px rgba(217,48,37,0)}}
 #hist .hsep{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 2px 4px;padding-bottom:3px;border-bottom:2px solid var(--line);font-size:13px}
 #hist .hsep span{color:var(--mut)}
+#hist .hbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:14px}
+#hist .hbtn .hm{color:var(--mut);font-size:12px;white-space:nowrap}
 #hist .rb{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:13px}
 #hist .bi{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
 #hist .bi span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -490,7 +492,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let cfg={};try{cfg=JSON.parse(localStorage.getItem('pos')||'{}')}catch(e){}
 let D={transaksi:[],tagihan:[],pembayaran:[],voucher:[],kat:{list:[],none:0,total:0}},cart={},busy=false,timer;
 const PC={};                                   // cache produk yang pernah tampil: id -> produk
-const RES={bln:null,kasir:null,stok:null,vpick:null,cust:null,cpick:null,kas:null,opn:null};   // hasil pencarian dari server
+const RES={rb:{},bln:null,kasir:null,stok:null,vpick:null,cust:null,cpick:null,kas:null,opn:null};   // hasil pencarian dari server
 const TAK=10000000,stk=n=>Number(n)>=TAK?'∞':n;      // stok tak terhingga (jasa / pesanan khusus)
 const LIM={kasir:40,stok:40,vpick:30,cust:5};
 let tabAktif='kasir',dbT=null;
@@ -517,17 +519,18 @@ function viewObj(){
   else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust'}
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
   if(tabAktif==='laporan'&&isM()){v.lm=$('#l_bln').value||hariWIB().slice(0,7)}
+  if(tabAktif==='riwayat'){const l=[...histBln].filter(m=>!RES.rb[m]);if(l.length)v.rb=l.slice(0,3).join(',')}
   if(tabAktif==='cek'){const el=$('#o_tgl');if(el.dataset.auto==='1')el.value=hariWIB();v.os=el.value||hariWIB();if(isM()&&cekBuka.bulan)v.om=$('#o_bln').value||hariWIB().slice(0,7)}
   const ids=new Set(Object.keys(cart).map(k=>k.slice(0,k.indexOf('|'))));
   if(tabAktif==='voucher')vSel.forEach(id=>ids.add(id));
   if(ids.size)v.pid=[...ids].join(',');
-  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om,v.lm]);
+  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om,v.lm,v.rb]);
   return v;
 }
 const qsOf=v=>Object.entries(v).map(([k,x])=>k+'='+encodeURIComponent(x)).join('&');
 function applyData(j,vk){
   if(j.kat)D.kat=j.kat;
-  for(const k in j)if(!['hasilProduk','hasilCust','pk','vk'].includes(k))D[k]=j[k];
+  for(const k in j)if(!['hasilProduk','hasilCust','hasilRiwayat','pk','vk'].includes(k))D[k]=j[k];
   (j.pk||[]).forEach(p=>{PC[p.id]=p});
   if(j.hasilProduk)j.hasilProduk.items.forEach(p=>{PC[p.id]=p});
   if(j.vk===undefined||j.vk!==vk||j.vk!==viewObj().vk)return;   // jawaban lama (pencarian sudah berubah saat jawaban datang): jangan dipakai
@@ -538,6 +541,7 @@ function applyData(j,vk){
   if(j.hasilOpname)RES.opn=j.hasilOpname;
   if(j.hasilBulan)RES.bln=j.hasilBulan;
   if(j.hasilLaporan)RES.lap=j.hasilLaporan;
+  if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
   if(j.cekN!==undefined)RES.cekN=j.cekN;
   if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
 }
@@ -1762,12 +1766,40 @@ function renderHist(){
   $('#tagihWrap').classList.toggle('hide',!tg.length);
   $('#tagihTotal').textContent=tg.length?'· total '+rp(tg.reduce((s,t)=>s+Number(t.sisa),0)):'';
   $('#tagih').innerHTML=tg.map(t=>`<div class="item"><div>${esc(t.pelanggan||'(tanpa nama)')}<small>${new Date(Number(t.waktu)).toLocaleDateString('id-ID')} · total ${rp(t.total)} · <span class="low">sisa ${rp(t.sisa)}</span></small></div><div class="row"><button class="pri" onclick="openPay('${t.id}')">Bayar</button>${t.wa?`<button onclick="waTagih('${t.id}')">WA</button>`:''}<button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`).join('');
-  const hk=ms=>new Date(Number(ms)).toDateString(),hs={};
+  const hk=ms=>new Date(Number(ms)+7*36e5).toISOString().slice(0,10),hs={};
   D.transaksi.forEach(t=>{if(t.status==='Dibatalkan')return;const k=hk(t.waktu);(hs[k]=hs[k]||{n:0,t:0});hs[k].n++;hs[k].t+=Number(t.total)||0});
   let hprev='';
-  $('#hist').innerHTML=D.transaksi.map(t=>{const k=hk(t.waktu);let sep='';if(k!==hprev){hprev=k;const r=hs[k]||{n:0,t:0};sep=`<div class="hsep"><b>${new Date(Number(t.waktu)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><span>${r.n} nota · ${rp(r.t)}</span></div>`}
-    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`}).join('')||'<p style="color:var(--mut)">Belum ada transaksi.</p>';
+  const hRow=t=>{const k=hk(t.waktu);let sep='';if(k!==hprev){hprev=k;const r=hs[k]||{n:0,t:0};sep=`<div class="hsep"><b>${new Date(Number(t.waktu)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><span>${r.n} nota · ${rp(r.t)}</span></div>`}
+    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
+  const bi=hariWIB().slice(0,7),mk=t=>hk(t.waktu).slice(0,7);
+  const hIni=D.transaksi.filter(t=>isT(t.waktu)),hBulan=D.transaksi.filter(t=>!isT(t.waktu)&&mk(t)===bi);
+  hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">Belum ada transaksi hari ini.</p>';
+  // hari-hari sebelumnya di bulan ini: satu tombol per hari
+  const hr2={};hBulan.forEach(t=>{(hr2[hk(t.waktu)]=hr2[hk(t.waktu)]||[]).push(t)});
+  const tglTxt=ms=>new Date(Number(ms)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  Object.keys(hr2).sort().reverse().forEach(k=>{
+    const a=hr2[k],bk=histHari.has(k),r=hs[k]||{n:0,t:0};
+    out+=`<button class="hbtn" onclick="histHariToggle('${k}')"><span>${bk?'▲':'▼'} <b>${tglTxt(a[0].waktu)}</b></span><span class="hm">${r.n} nota · ${rp(r.t)}</span></button>`;
+    if(bk){hprev='';out+=a.map(hRow).join('').replace(/<div class="hsep">.*?<\/div>/,'')}
+  });
+  // bulan-bulan sebelumnya: satu tombol per bulan, langsung menampilkan seluruh bulan itu
+  const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  (D.bln||[]).forEach(m=>{
+    const bk=histBln.has(m),L=RES.rb[m];
+    out+=`<button class="hbtn" onclick="histBlnToggle('${m}')"><span>${bk?'▲':'▼'} <b>${BLN[Number(m.slice(5))-1]} ${m.slice(0,4)}</b></span>${bk&&L?`<span class="hm">${L.filter(t=>t.status!=='Dibatalkan').length} nota</span>`:''}</button>`;
+    if(bk){
+      if(!L)out+='<p style="color:var(--mut);margin:6px 2px">Memuat…</p>';
+      else{
+        const sm={};L.forEach(t=>{if(t.status==='Dibatalkan')return;const k=hk(t.waktu);(sm[k]=sm[k]||{n:0,t:0});sm[k].n++;sm[k].t+=Number(t.total)||0});
+        Object.assign(hs,sm);hprev='';out+=L.map(hRow).join('')||'<p style="color:var(--mut)">Tidak ada transaksi.</p>';
+      }
+    }
+  });
+  $('#hist').innerHTML=out;
 }
+const histHari=new Set(),histBln=new Set();
+function histHariToggle(k){histHari.has(k)?histHari.delete(k):histHari.add(k);renderHist()}
+function histBlnToggle(m){if(histBln.has(m)){histBln.delete(m);delete RES.rb[m];renderHist()}else{histBln.add(m);renderHist();loadView()}}
 
 resetCust();
 cfg.url&&cfg.user&&cfg.key?start():showSetup();
