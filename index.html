@@ -65,7 +65,11 @@ button:disabled{opacity:.5;cursor:default}
 .low{color:var(--warn)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .vrow{margin-top:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.vrow .vn{flex:1 1 100%}
+.vrow .vn{flex:1 1 0;min-width:110px}
+.vrow .brk{flex-basis:100%;height:0}
+.vrow .mv{padding:6px 10px;min-width:38px}
+.vrow.pindah{animation:pindah .5s}
+@keyframes pindah{0%{background:var(--accL,#e3f1ea)}100%{background:var(--card)}}
 .vrow .n{flex:1 1 70px;min-width:0}
 .tot{font-size:20px;font-weight:700}
 h3{margin:18px 0 6px}
@@ -1692,11 +1696,19 @@ function renderStok(){
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
 function updStok(){const h=!!document.querySelector('.vrow');$('#f_stok').classList.toggle('hide',h);$('#f_modal').classList.toggle('hide',h);$('#f_harga').classList.toggle('hide',h)}
+// geser urutan varian (hanya master); urutan baru tersimpan saat produk disimpan
+function geserVar(d,arah){
+  const t=arah<0?d.previousElementSibling:d.nextElementSibling;if(!t||!t.classList.contains('vrow'))return;
+  arah<0?d.parentNode.insertBefore(d,t):d.parentNode.insertBefore(t,d);
+  d.classList.remove('pindah');void d.offsetWidth;d.classList.add('pindah');
+}
 function addVar(n,st,m,h){
   const d=document.createElement('div');d.className='row vrow';
-  d.innerHTML='<input class="vn" placeholder="Varian (mis. Merah)"><input class="vh n" type="number" inputmode="numeric" placeholder="Harga jual"><input class="vm n" type="number" inputmode="numeric" placeholder="Modal"><input class="vs n" type="number" inputmode="numeric" placeholder="Stok"><button class="del" type="button">×</button>';
+  const urut=isM()?'<button class="mv" type="button" data-d="-1" title="Naikkan">▲</button><button class="mv" type="button" data-d="1" title="Turunkan">▼</button>':'';
+  d.innerHTML=urut+'<input class="vn" placeholder="Varian (mis. Merah)"><span class="brk"></span><input class="vh n" type="number" inputmode="numeric" placeholder="Harga jual"><input class="vm n" type="number" inputmode="numeric" placeholder="Modal"><input class="vs n" type="number" inputmode="numeric" placeholder="Stok"><button class="del" type="button">×</button>';
+  d.querySelectorAll('.mv').forEach(b=>b.onclick=()=>geserVar(d,+b.dataset.d));
   d.querySelector('.vn').value=n||'';d.querySelector('.vh').value=h==null?'':h;d.querySelector('.vm').value=m==null?'':m;d.querySelector('.vs').value=st===undefined?'':st;
-  d.querySelector('button').onclick=()=>{d.remove();updStok()};
+  d.querySelector('.del').onclick=()=>{d.remove();updStok()};
   $('#vars').appendChild(d);updStok();
 }
 // tombol "+ Tambah varian": varian pertama otomatis memakai harga jual, modal, dan stok yang sudah diketik di kolom utama;
