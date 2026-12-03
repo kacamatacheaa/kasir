@@ -511,8 +511,8 @@ async function api(body,qs){
   const r=body
     ?await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,user:cfg.user,key:cfg.key})})
     :await fetch(cfg.url+'?user='+encodeURIComponent(cfg.user)+'&key='+encodeURIComponent(cfg.key)+q);
-  const j=await r.json();
-  if(j.error)throw new Error(j.error);
+  let j;try{j=await r.json()}catch(_){throw new Error('Jawaban dari server tidak terbaca (sinyal lemah atau server sibuk). Coba lagi.')}
+  if(j.error){const e=new Error(j.error);e.srv=true;throw e}      // srv: server sudah menjawab dengan jelas
   return j;
 }
 function err(m){const e=$('#err');e.textContent=m;e.classList.toggle('hide',!m)}
@@ -592,13 +592,31 @@ document.addEventListener('click',e=>{
   b.classList.remove('ditekan');void b.offsetWidth;b.classList.add('ditekan');
   try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
 },true);
+// Kode anti-dobel (rid): tiap permintaan punya kode. Kalau jawaban server tidak sampai (sinyal putus / halaman dimuat ulang / tombol dicoba lagi),
+// permintaan yang SAMA dikirim ulang dengan kode yang SAMA, sehingga server tahu itu bukan transaksi baru.
+function ridUntuk(body){
+  let m={};try{m=JSON.parse(localStorage.getItem('ridm')||'{}')}catch(_){}
+  const sig=JSON.stringify(body),now=Date.now();
+  Object.keys(m).forEach(k=>{if(now-m[k].t>600000)delete m[k]});          // kode hanya berlaku 10 menit (sama dengan server)
+  if(!m[sig])m[sig]={rid:now.toString(36)+Math.random().toString(36).slice(2,10),t:now};
+  try{localStorage.setItem('ridm',JSON.stringify(m))}catch(_){}
+  return {sig,rid:m[sig].rid};
+}
+function ridLepas(sig){try{const m=JSON.parse(localStorage.getItem('ridm')||'{}');delete m[sig];localStorage.setItem('ridm',JSON.stringify(m))}catch(_){}}
 async function act(body){
   if(actLock)return null;            // sedang memproses: klik berikutnya diabaikan (mencegah transaksi dobel)
   actLock=true;busy=true;gen++;
   const ov=$('#proses');ov.classList.remove('hide');ov.classList.remove('tampak');setTimeout(()=>ov.classList.add('tampak'),200);
   const bt=lastBtn&&Date.now()-lastBtnT<1500&&document.contains(lastBtn)?lastBtn:null;if(bt)bt.classList.add('bz');
-  try{const v=viewObj(),j=await api({...body,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,10),view:v});applyData(j,v.vk);err('');renderAll();return j}
-  catch(e){alert(e.message);return null}
+  const {sig,rid}=ridUntuk(body);
+  try{
+    const v=viewObj(),j=await api({...body,rid,view:v});
+    ridLepas(sig);                                   // berhasil: permintaan berikutnya yang sama (mis. jual barang yang sama lagi) adalah transaksi baru
+    applyData(j,v.vk);err('');renderAll();
+    if(j.duplikat)setTimeout(()=>alert('Transaksi ini sudah tercatat sebelumnya, jadi tidak dibuat dobel.'),50);
+    return j;
+  }
+  catch(e){if(e.srv){ridLepas(sig);alert(e.message)}else alert('Koneksi terputus atau terlalu lambat. Transaksi MUNGKIN sudah tercatat.\n\nTekan tombol yang sama sekali lagi. Sistem akan mencegah transaksi dobel.');return null}   // gagal tanpa jawaban server: kode dipertahankan untuk percobaan ulang
   finally{busy=false;gen++;actLock=false;ov.classList.add('hide');ov.classList.remove('tampak');if(bt)bt.classList.remove('bz')}
 }
 
