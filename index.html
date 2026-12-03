@@ -139,6 +139,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   </nav>
   <main>
     <section id="p_kasir">
+      <div id="kasWarn" class="hide" style="background:#fdecea;border:1px solid #d93025;color:#a50e0e;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px"><b>Kas awal hari ini belum diisi.</b> Hitung uang di laci dan isi di tab Kas dulu, baru bisa berjualan. <button class="pri" onclick="document.querySelector('nav button[data-t=kas]').click()" style="margin-top:6px">Isi kas awal</button></div>
       <div id="cartBar">
         <b>Keranjang <span id="cartCount" style="color:var(--mut);font-weight:400"></span></b>
         <div id="cart"></div>
@@ -306,10 +307,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakLabel()" style="flex:1">Cetak lewat Print Label</button></div>
-  <div class="row" style="margin-top:8px"><button onclick="cetakBT()" style="flex:1;font-size:13px">Cetak lewat RawBT (cadangan)</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak nota (RawBT)</button></div>
   <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
-  <div class="row" style="margin-top:8px"><button onclick="window.print()" style="flex:1">Cetak biasa</button><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
+  <div class="row" style="margin-top:8px"><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
   <div class="row" style="margin-top:8px"><button id="btnBatal" class="del hide" onclick="batalNota()" style="flex:1">Batalkan nota</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
 </div></div>
 
@@ -539,6 +539,7 @@ function applyData(j,vk){
   if(j.hasilBulan)RES.bln=j.hasilBulan;
   if(j.hasilLaporan)RES.lap=j.hasilLaporan;
   if(j.cekN!==undefined)RES.cekN=j.cekN;
+  if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
 }
 let inflight=0,viewSeq=0,gen=0;
 async function sync(){
@@ -688,7 +689,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false);$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -831,9 +832,10 @@ function renderMetode(){
   $('#sbWrap').classList.toggle('hide',!part);
   renderChange();
 }
-function openCheckout(){if(!cartItems().length)return;renderMetode();$('#checkout').classList.remove('hide');renderCPick();revalidasiVoucher();loadView()}
+function openCheckout(){if(!cartItems().length)return;if(!isM()&&RES.kasAwal===false){alert('Kas awal hari ini belum diisi. Isi dulu di tab Kas, baru bisa berjualan.');document.querySelector('nav button[data-t=kas]').click();return}renderMetode();$('#checkout').classList.remove('hide');renderCPick();revalidasiVoucher();loadView()}
 function closeCheckout(){$('#checkout').classList.add('hide')}
 async function pay(){
+  if(!isM()&&RES.kasAwal===false){alert('Kas awal hari ini belum diisi. Isi dulu di tab Kas, baru bisa berjualan.');return}
   const items=cartItems();if(!items.length)return alert('Keranjang kosong');
   const total=netTotal(),gratis=total===0;
   const mv=gratis?{metode:'Cash',rincian:''}:metodeVal('#metode','#rinci','#lain');if(!mv)return;
@@ -1573,7 +1575,7 @@ function escposNota(t,w){
 }
 function cetakBT(){
   const t=notaT;if(!t)return;
-  if(!/Android/i.test(navigator.userAgent))return alert('Tombol ini untuk HP/tablet Android yang memakai aplikasi RawBT. Di perangkat lain, gunakan tombol "Cetak biasa".');
+  if(!/Android/i.test(navigator.userAgent))return alert('Pencetakan nota memakai aplikasi RawBT, jadi hanya bisa dari HP/tablet Android.');
   let b='';escposNota(t,kertasCols()).forEach(x=>{b+=String.fromCharCode(x)});
   location.href='intent:base64,'+btoa(b)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 }
@@ -1618,6 +1620,12 @@ async function cetakLabel(){
   // cadangan: unduh gambarnya, lalu buka lewat Print Label
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
   alert('Gambar nota sudah diunduh. Buka aplikasi Print Label, lalu pilih gambar nota tersebut untuk dicetak.');
+}
+async function simpanGambarNota(){
+  const t=notaT;if(!t)return;
+  const blob=await new Promise(r=>gambarNota(t).toBlob(r,'image/png'));
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nota-'+String(t.id).replace(/[^A-Za-z0-9-]/g,'')+'.png';document.body.appendChild(a);a.click();a.remove();
+  alert('Gambar nota tersimpan di HP (folder Download). Buka aplikasi Print Label, lalu pilih gambar tersebut dari galeri/berkas.');
 }
 async function batalNota(){
   const t=notaT;if(!t||!isM())return;
