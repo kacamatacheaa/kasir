@@ -1098,7 +1098,7 @@ function renderCek(){
   const s=r.ringkas,h=r.hariIni;
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#cekRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
-    +baris('Jenis barang terjual',s.terjual)+baris('Sudah dicek',s.sudah)+(s.menunggu?baris('Menunggu persetujuan master',s.menunggu,'font-weight:700'):'')+baris('Belum dicek',s.belum,s.belum?'color:var(--warn);font-weight:700':'')
+    +baris('Varian yang perlu dicek',s.terjual)+baris('Sudah dicek',s.sudah)+(s.menunggu?baris('Menunggu persetujuan master',s.menunggu,'font-weight:700'):'')+baris('Belum dicek',s.belum,s.belum?'color:var(--warn);font-weight:700':'')
     +baris('Hasil cek: stok oke / koreksi disetujui',s.cocok+' / '+s.koreksi)+(s.ditolak?baris('Koreksi ditolak',s.ditolak):'')
     +(s.koreksi?baris('Selisih jumlah barang',(s.selisihUnit>0?'+':'')+s.selisihUnit):'')
     +(isM()&&s.nilai!=null&&s.koreksi?baris('Nilai selisih (modal)',selTxt(s.nilai))+baris('Nilai selisih (harga jual)',selTxt(s.nilaiJual||0)):'')
@@ -1111,7 +1111,7 @@ function renderCek(){
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
-  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>Terjual ${i.terjual}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row" style="flex-direction:column"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekOk(this)">Stok oke</button><button data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Tidak cocok</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
+  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.terjual?'Terjual '+i.terjual:'Tidak terjual · ikut dicek karena varian lain laku'}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row" style="flex-direction:column"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekOk(this)">Stok oke</button><button data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Tidak cocok</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
   $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
   $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
     const stt=e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
@@ -1156,7 +1156,7 @@ function cmIn(i){
   bx.classList.remove('hide');
   if(sel.dataset.sg!==String(sg)){
     sel.dataset.sg=String(sg);
-    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu','Barang Masuk','Lainnya'];
+    const ops=sg<0?['Hilang','Rusak','Cacat','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
     sel.innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(o=>`<option>${o}</option>`).join('');
   }
   cmSum();
@@ -1214,7 +1214,7 @@ function renderCk(){
   wrap.classList.remove('hide');
   if(sg!==ckSign){
     ckSign=sg;
-    const ops=sg<0?['Hilang','Rusak','Cacat','Lainnya']:['Ketemu','Barang Masuk','Lainnya'];
+    const ops=sg<0?['Hilang','Rusak','Cacat','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
     $('#ckAlasan').innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(x=>`<option>${x}</option>`).join('');
   }
 }
