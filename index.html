@@ -100,6 +100,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 .ktvr .vn{flex:1;min-width:0;overflow-wrap:anywhere}
 .ktvr img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .ktvr button{padding:6px 10px;font-size:13px;min-height:0}
+#cariProses{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9998;background:#1f2a24;color:#fff;font-size:13px;padding:7px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;display:flex;align-items:center;gap:8px}
+#cariProses::before{content:'';width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:putar .7s linear infinite}
+#cariProses.hide{display:none}
 #proses{position:fixed;inset:0;z-index:9999;background:transparent;display:flex;align-items:center;justify-content:center;cursor:wait}
 #proses.hide{display:none}
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
@@ -412,6 +415,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
 </div></div>
 
+<div id="cariProses" class="hide">Memproses, mohon tunggu…</div>
 <div id="proses" class="hide"><div>Memproses… mohon tunggu, jangan ditekan lagi</div></div>
 
 <div id="urModal" class="hide"><div>
@@ -555,18 +559,24 @@ async function sync(){
   finally{inflight--}
 }
 // muat ulang hanya hasil pencarian (ringan, tanpa riwayat transaksi)
+let cariT=null;
+function cariTampil(on){
+  clearTimeout(cariT);$('#cariProses').classList.toggle('hide',!on);
+  if(on)cariT=setTimeout(()=>$('#cariProses').classList.add('hide'),25000);      // pengaman: tidak pernah menempel terus
+}
 async function loadView(){
   const v=viewObj();
-  if(v.pq===undefined&&v.cq===undefined&&!v.pid&&!v.ks&&!v.os&&!v.om)return;
-  const my=++viewSeq;inflight++;
-  try{const j=await api(null,'ringan=1&'+qsOf(v));if(my!==viewSeq)return;applyData(j,v.vk);renderAll()}
-  catch(e){err('Gagal memuat: '+e.message)}
+  if(v.pq===undefined&&v.cq===undefined&&!v.pid&&!v.ks&&!v.os&&!v.om){cariTampil(false);return}
+  const my=++viewSeq;inflight++;cariTampil(true);
+  try{const j=await api(null,'ringan=1&'+qsOf(v));if(my!==viewSeq)return;applyData(j,v.vk);renderAll();cariTampil(false)}
+  catch(e){err('Gagal memuat: '+e.message);if(my===viewSeq)cariTampil(false)}
   finally{inflight--}
 }
 function cari(sc){
   LIM[sc]={kasir:40,stok:40,vpick:30,cust:5,cpick:3}[sc];
   if(sc==='cust'||sc==='cpick')RES[sc]=null;      // jangan tampilkan daftar lama selagi hasil pencarian dimuat
   ({kasir:renderList,stok:renderStok,vpick:renderVProd,cust:renderCust,cpick:renderCPick})[sc]();
+  cariTampil(true);
   clearTimeout(dbT);dbT=setTimeout(loadView,sc==='cust'||sc==='cpick'?450:300);
 }
 function lebih(sc){LIM[sc]+=(sc==='cust'?10:40);loadView()}
