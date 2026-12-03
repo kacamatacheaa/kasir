@@ -162,6 +162,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <p><input id="f_nama" placeholder="Nama produk"></p>
       <p><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
       <datalist id="katList"></datalist>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
       <div class="grid">
         <input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual">
         <input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)">
@@ -221,7 +222,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_cek" class="hide">
       <div class="row" style="gap:6px;align-items:center"><input id="o_tgl" type="date" data-auto="1" onchange="this.dataset.auto='';gantiCek()" style="flex:1"><button onclick="cekHariIni()">Hari ini</button></div>
       <div id="cekRingkas" class="item" style="display:block;margin-top:8px"></div>
-      <small style="color:var(--mut);display:block;margin:6px 0">Hitung barang yang sebenarnya di toko, lalu cocokkan dengan stok di aplikasi. Cocok → tekan <b>Stok oke</b>. Tidak cocok → tekan <b>Tidak cocok</b>, isi jumlah yang sebenarnya (boleh lampirkan foto). Stok di aplikasi baru berubah setelah <b>master menyetujui</b>. Barang yang masih menunggu tetap bisa dicek lagi, hasil cek terbaru menggantikan pengajuan sebelumnya. Barang lain yang tidak terjual hari ini bisa dicek lewat tab Stok (tombol Cek).</small>
+      <small style="color:var(--mut);display:block;margin:6px 0">Tekan <b>Cek</b>, lalu isi jumlah barang yang sebenarnya di toko. Untuk produk bervarian, <b>semua varian</b> produk itu harus dihitung (bukan hanya yang laku), supaya salah pilih varian di nota ketahuan. Kalau jumlahnya beda dari stok di aplikasi, pilih alasannya (boleh lampirkan foto). Stok di aplikasi baru berubah setelah <b>master menyetujui</b>. Barang yang masih menunggu tetap bisa dicek lagi, hasil cek terbaru menggantikan pengajuan sebelumnya. Barang lain yang tidak terjual hari ini bisa dicek lewat tab Stok (tombol Cek).</small>
       <div id="cekPendWrap" class="hide"><h3>Menunggu persetujuan master</h3><div id="cekPend"></div></div>
       <h3>Barang terjual</h3>
       <div id="cekList"></div>
@@ -1098,7 +1099,7 @@ function renderCek(){
   const s=r.ringkas,h=r.hariIni;
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#cekRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
-    +baris('Varian yang perlu dicek',s.terjual)+baris('Sudah dicek',s.sudah)+(s.menunggu?baris('Menunggu persetujuan master',s.menunggu,'font-weight:700'):'')+baris('Belum dicek',s.belum,s.belum?'color:var(--warn);font-weight:700':'')
+    +baris('Jenis barang terjual',s.terjual)+baris('Sudah dicek',s.sudah)+(s.menunggu?baris('Menunggu persetujuan master',s.menunggu,'font-weight:700'):'')+baris('Belum dicek',s.belum,s.belum?'color:var(--warn);font-weight:700':'')
     +baris('Hasil cek: stok oke / koreksi disetujui',s.cocok+' / '+s.koreksi)+(s.ditolak?baris('Koreksi ditolak',s.ditolak):'')
     +(s.koreksi?baris('Selisih jumlah barang',(s.selisihUnit>0?'+':'')+s.selisihUnit):'')
     +(isM()&&s.nilai!=null&&s.koreksi?baris('Nilai selisih (modal)',selTxt(s.nilai))+baris('Nilai selisih (harga jual)',selTxt(s.nilaiJual||0)):'')
@@ -1111,7 +1112,7 @@ function renderCek(){
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
-  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.terjual?'Terjual '+i.terjual:'Tidak terjual · ikut dicek karena varian lain laku'}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row" style="flex-direction:column"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekOk(this)">Stok oke</button><button data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Tidak cocok</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
+  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>Terjual ${i.terjual}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
   $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
   $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
     const stt=e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
@@ -1125,7 +1126,12 @@ async function cekOk(b){
   b.disabled=true;
   if(!await act({action:'opname',id:i.id,vr:i.vr,lihat:i.stok,hasil:'ok'}))sync();
 }
-function cekBeda(b){const i=cekItem(b);if(i)openCk({id:i.id,nama:i.nama,vars:null,vr:i.vr,stok:i.stok})}
+function cekBeda(b){
+  const i=cekItem(b);if(!i)return;
+  const vs=(i.vars||[]).filter(x=>x.s<TAK);
+  if(vs.length&&!i.sendiri){openCkMulti({id:i.id,nama:i.nama},vs,true);return}      // produk bervarian: semua varian dihitung sekaligus
+  openCk({id:i.id,nama:i.nama,vars:null,vr:i.vr,stok:i.stok});
+}
 function openCkProd(id){
   const p=findP(id);if(!p)return;
   const vs=(p.varian||[]).map(x=>({n:x.n,s:x.s}));
@@ -1133,10 +1139,10 @@ function openCkProd(id){
   openCk({id:p.id,nama:p.nama,vars:null,vr:'',stok:p.stok});
 }
 // Cek semua varian sekaligus
-function openCkMulti(p,vs){
+function openCkMulti(p,vs,semua){
   const l=vs.filter(x=>x.s<TAK);
   if(!l.length)return alert('Semua varian bertanda stok tak terhingga, tidak perlu dicek stok');
-  ckS={id:p.id,nama:p.nama,multi:l};ckSign=0;
+  ckS={id:p.id,nama:p.nama,multi:l,semua:!!semua};ckSign=0;
   $('#ckTitle').textContent='Cek stok: '+p.nama;$('#ckInfo').textContent=l.length+' varian';
   $('#ckVar').classList.add('hide');$('#ckFisik').classList.add('hide');$('#ckPrev').innerHTML='';$('#ckMulti').classList.remove('hide');
   $('#cmList').innerHTML=l.map((x,i)=>`<div class="cm" data-i="${i}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.n)||'(tanpa nama)'}<small style="display:block;color:var(--mut)">stok aplikasi ${x.s}</small></span><input class="cmf" type="number" inputmode="numeric" min="0" oninput="cmIn(${i})" style="width:90px;flex:0 0 90px"></div><div class="cmx hide" style="margin-top:4px"><div class="cmt" style="font-size:13px;margin-bottom:4px"></div><select class="cma"></select></div></div>`).join('');
@@ -1221,7 +1227,7 @@ function renderCk(){
 async function saveCkMulti(){
   const baris=[],ket=$('#ckKet').value.trim();let adaBeda=0,lainnya=false;
   for(let i=0;i<ckS.multi.length;i++){
-    const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value;if(f==='')continue;
+    const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value;if(f===''){if(ckS.semua)return alert((x.n||'(tanpa nama)')+': isi jumlah barang sebenarnya. Semua varian produk ini harus dihitung.');continue}
     const nm=(x.n||'(tanpa nama)');
     if(!Number.isInteger(+f)||+f<0)return alert(nm+': isi bilangan bulat 0 atau lebih');
     if(+f===x.s){baris.push({vr:x.n,lihat:x.s,hasil:'ok'});continue}
@@ -1697,10 +1703,10 @@ function addVarBtn(){
   }
   const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
-function resetForm(){['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
+function resetForm(){['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
-  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';
+  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;
   (p.varian||[]).forEach(v=>addVar(v.n,v.s,v.m!=null?v.m:p.modal,v.h!=null?v.h:p.harga));updStok();
   scrollTo({top:0,behavior:'smooth'});
 }
@@ -1711,7 +1717,7 @@ async function saveProduct(){
   if(varian.some(x=>!x.h))return alert('Isi harga jual untuk setiap varian');
   const kode=$('#f_kode').value.trim(),baru=!$('#f_id').value&&!!kode;
   if(baru&&!/^[A-Za-z0-9_-]{1,30}$/.test(kode))return alert('Kode produk hanya boleh huruf, angka, strip (-) dan garis bawah (_)');
-  const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian};
+  const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked};
   if(await act({action:'saveProduct',produk}))resetForm();
 }
 function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id})}
