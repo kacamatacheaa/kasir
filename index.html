@@ -205,7 +205,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <h3>Penjualan hari ini</h3>
       <div class="tot" id="hari">Rp0</div>
       <div id="perMetode" style="color:var(--mut);font-size:13px;margin-top:2px"></div>
-      <div id="untungWrap" class="hide"><h3>Keuntungan hari ini</h3><div class="tot" id="untungHari">Rp0</div></div>
+      <div id="untungWrap" class="hide"><h3>Keuntungan hari ini</h3><div class="tot" id="untungHari">Rp0</div><small id="untungKet" style="color:var(--mut)"></small></div>
       <h3>Transaksi terakhir</h3>
       <div id="hist"></div>
     </section>
@@ -294,6 +294,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_laporan" class="hide">
       <div class="row" style="gap:6px;align-items:center"><input id="l_bln" type="month" onchange="gantiLap()" style="flex:1"><button onclick="lapBulanIni()">Bulan ini</button></div>
       <div id="lapRingkas" style="margin-top:10px"></div>
+      <details id="lapQris" style="margin-top:8px"></details>
       <input id="l_q" placeholder="Cari barang…" oninput="renderLap()" style="margin-top:10px"><div class="row" style="gap:6px;margin-top:6px"><select id="l_urut" onchange="renderLap()" style="flex:1"><option value="qty">Paling laku</option><option value="untung">Untung terbesar</option><option value="jual">Omzet terbesar</option><option value="nama">Nama A–Z</option></select></div>
       <div class="row" style="gap:6px;margin-top:6px"><select id="l_kat" onchange="renderLap()" style="flex:1"><option value="">Semua kategori</option></select><button onclick="lapCsv()">Unduh CSV</button></div>
       <div id="lapList" style="margin-top:8px"></div>
@@ -884,14 +885,20 @@ function renderChange(){
   $('#kembali').textContent=b&&j?(b>=j?'Kembalian '+rp(b-j):'Kurang '+rp(j-b)):'';
 }
 const METODE={'Cash':null,'Transfer':['BCA','Mandiri','BRI','Jenius'],'QRIS':null,'EDC':['BCA','Mandiri','BRI'],'Lain-lain':'manual'};
-const QRIS_MIN=500000,QRIS_RATE=0.003;      // aturan bank: pembayaran QRIS >= Rp500.000 dikenai biaya admin 0,3%; di bawahnya gratis
-const qrisAdm=j=>Number(j)>=QRIS_MIN?Math.round(Number(j)*QRIS_RATE):0;
+const QRIS_MIN=500000,QRIS_RATE=0.003;      // aturan bank: pembayaran QRIS di ATAS Rp500.000 (mulai Rp500.001) dikenai biaya admin 0,3%; Rp500.000 ke bawah gratis
+const qrisAdm=j=>Number(j)>QRIS_MIN?Math.round(Number(j)*QRIS_RATE):0;
+function qrisAdmT(t){
+  if(t.status==='Dibatalkan')return 0;
+  const ps=(t.pembayaran&&t.pembayaran.length)?t.pembayaran:(t.metode==='QRIS'?[{metode:'QRIS',jumlah:t.total}]:[]);
+  return ps.filter(x=>x.metode==='QRIS').reduce((a,x)=>a+qrisAdm(x.jumlah),0);
+}
+const untungBersihT=t=>(Number(t.untung)||0)-qrisAdmT(t);
 function qrisInfo(t){
   if(!isM()||t.status==='Dibatalkan')return '';
   const ps=(t.pembayaran&&t.pembayaran.length)?t.pembayaran:(t.metode==='QRIS'?[{metode:'QRIS',jumlah:t.total}]:[]);
   const q=ps.filter(x=>x.metode==='QRIS');if(!q.length)return '';
   const jml=q.reduce((a,x)=>a+Number(x.jumlah||0),0),adm=q.reduce((a,x)=>a+qrisAdm(x.jumlah),0);
-  return adm>0?`<br><span style="color:var(--warn)">QRIS ${rp(jml)} · biaya admin 0,3% <b>${rp(adm)}</b> · diterima bersih <b>${rp(jml-adm)}</b></span>`:`<br><span style="color:var(--mut)">QRIS ${rp(jml)} · tanpa biaya admin (di bawah ${rp(QRIS_MIN)})</span>`;
+  return adm>0?`<br><span style="color:var(--warn)">QRIS ${rp(jml)} · biaya admin 0,3% <b>${rp(adm)}</b> · diterima bersih <b>${rp(jml-adm)}</b></span>`:`<br><span style="color:var(--mut)">QRIS ${rp(jml)} · tanpa biaya admin</span>`;
 }
 const mtxt=t=>t.metode?t.metode+(t.rincian?' - '+t.rincian:''):'';
 function metodeUI(m,r,l){
@@ -1011,11 +1018,16 @@ function lapData(){
 function renderLap(){
   const r=RES.lap;
   if(!r){$('#lapRingkas').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#lapList').innerHTML='';$('#lapCatatan').textContent='';return}
-  const t=r.total,mg=t.jual>0?Math.round(t.untung/t.jual*1000)/10:0,tl=x=>(t.est?'~':'')+rp(x);
+  const t=r.total,ub=t.untungBersih!=null?t.untungBersih:t.untung,mg=t.jual>0?Math.round(ub/t.jual*1000)/10:0,tl=x=>(t.est?'~':'')+rp(x);
   const kv=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#lapRingkas').innerHTML=`<b>${esc(bulanNama(r.bulan))}</b>`+kv('Jumlah nota',t.trx)+kv('Barang terjual',t.qty+' pcs')+kv('Penjualan (harga jual)',rp(t.jual))+kv('Modal',tl(t.modal))
-    +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${kv('<b>Keuntungan</b>','<b>'+tl(t.untung)+'</b>')}${kv('Margin',mg+'%')}</div>`
+    +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${kv('Keuntungan sebelum biaya admin',tl(t.untung))}${kv('− Biaya admin QRIS','−'+rp(t.biayaQris||0),(t.biayaQris?'color:var(--warn)':''))}${kv('<b>Keuntungan bersih</b>','<b>'+tl(ub)+'</b>')}${kv('Margin (bersih)',mg+'%')}</div>`
     +(t.batal?`<small style="color:var(--mut)">${t.batal} nota dibatalkan tidak dihitung.</small>`:'');
+  const q=r.qris||{n:0,jumlah:0,biaya:0,bersih:0,hari:[]};
+  $('#lapQris').innerHTML=`<summary style="cursor:pointer;font-weight:600">Biaya admin QRIS bulan ini: ${rp(q.biaya)}</summary><div style="margin-top:6px">`
+    +kv('Pembayaran QRIS',q.n+' pembayaran · '+rp(q.jumlah))+kv('Biaya admin (0,3% untuk di atas '+rp(QRIS_MIN)+')','<b>'+rp(q.biaya)+'</b>')+kv('Diterima bersih',rp(q.bersih))
+    +(q.hari.length?'<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:4px">'+q.hari.map(x=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}<small style="display:block;color:var(--mut)">${x.n} pembayaran · ${rp(x.jumlah)}</small></span><b style="${x.biaya?'color:var(--warn)':''}">${rp(x.biaya)}</b></div>`).join('')+'</div>':'<small style="color:var(--mut)">Belum ada pembayaran QRIS pada bulan ini.</small>')
+    +'<small style="color:var(--mut);display:block;margin-top:6px">Biaya dihitung per pembayaran dan dicatat pada tanggal nota. Keuntungan per barang di bawah belum dikurangi biaya ini.</small></div>';
   const ks=[...new Set(r.produk.map(p=>p.kat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id')),cur=$('#l_kat').value;
   $('#l_kat').innerHTML='<option value="">Semua kategori</option>'+ks.map(k=>`<option value="${esc(k)}"${k===cur?' selected':''}>${esc(k)}</option>`).join('');
   const l=lapData();
@@ -1034,7 +1046,7 @@ function lapCsv(){
   const r=RES.lap,l=lapData();if(!r||!l)return;
   const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"',rows=[['Produk','Varian','Kategori','Jumlah','Harga jual (total)','Modal (total)','Untung','Perkiraan modal']];
   l.forEach(p=>p.v.forEach(v=>rows.push([p.nama,v.vr,p.kat,v.qty,v.jual,v.modal,v.untung,v.est?'ya':''])));
-  const t=r.total;rows.push([],['TOTAL','','',t.qty,t.jual,t.modal,t.untung,t.est?'ya':'']);
+  const t=r.total;rows.push([],['TOTAL','','',t.qty,t.jual,t.modal,t.untung,t.est?'ya':'']);if(t.biayaQris!=null)rows.push(['Biaya admin QRIS','','','','','',-t.biayaQris,''],['KEUNTUNGAN BERSIH','','','','','',t.untungBersih,'']);
   const blob=new Blob(['\ufeff'+rows.map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='laporan-penjualan-'+r.bulan+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
 }
@@ -1804,7 +1816,7 @@ function showNota(t){
    nm.classList.toggle('hide',!bisa);
    if(bisa){
      const baris=ps.length?ps:(t.metode?[{id:'',waktu:t.waktu,metode:t.metode,rincian:t.rincian,jumlah:t.total}]:[]);
-     nm.innerHTML='<small style="color:var(--mut)">Metode pembayaran (master bisa mengubah jika salah pilih)</small>'+baris.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:nowrap"><span style="min-width:0">${tglPendek(x.waktu)} · <b>${esc(mtxt(x))}</b> · ${rp(x.jumlah)}${x.metode==='QRIS'?(qrisAdm(x.jumlah)>0?`<br><small style="color:var(--warn)">biaya admin QRIS 0,3%: ${rp(qrisAdm(x.jumlah))} · diterima bersih ${rp(x.jumlah-qrisAdm(x.jumlah))}</small>`:'<br><small style="color:var(--mut)">QRIS di bawah Rp500.000: tanpa biaya admin</small>'):''}${x.metodeAwal?`<br><small style="color:var(--warn)">diubah dari ${esc(x.metodeAwal)}${x.rincianAwal?' - '+esc(x.rincianAwal):''} oleh ${esc(x.diubahOleh||'')}${x.alasanUbah?': '+esc(x.alasanUbah):''}</small>`:''}</span><button onclick="mtBuka('${esc(x.id||'')}')" style="flex:none">Ubah metode</button></div>`).join('');
+     nm.innerHTML='<small style="color:var(--mut)">Metode pembayaran (master bisa mengubah jika salah pilih)</small>'+baris.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:nowrap"><span style="min-width:0">${tglPendek(x.waktu)} · <b>${esc(mtxt(x))}</b> · ${rp(x.jumlah)}${x.metode==='QRIS'?(qrisAdm(x.jumlah)>0?`<br><small style="color:var(--warn)">biaya admin QRIS 0,3%: ${rp(qrisAdm(x.jumlah))} · diterima bersih ${rp(x.jumlah-qrisAdm(x.jumlah))}</small>`:'<br><small style="color:var(--mut)">QRIS: tanpa biaya admin</small>'):''}${x.metodeAwal?`<br><small style="color:var(--warn)">diubah dari ${esc(x.metodeAwal)}${x.rincianAwal?' - '+esc(x.rincianAwal):''} oleh ${esc(x.diubahOleh||'')}${x.alasanUbah?': '+esc(x.alasanUbah):''}</small>`:''}</span><button onclick="mtBuka('${esc(x.id||'')}')" style="flex:none">Ubah metode</button></div>`).join('');
    }}
   $('#modal').classList.remove('hide');
 }
@@ -1946,7 +1958,7 @@ function renderHist(){
   const masuk=Object.values(pm).reduce((s,v)=>s+v,0);
   $('#perMetode').textContent=masuk?'Uang masuk '+rp(masuk)+': '+Object.entries(pm).map(([k,v])=>k+' '+rp(v)).join(' · '):'';
   $('#untungWrap').classList.toggle('hide',!isM());
-  $('#untungHari').textContent=rp(hr.reduce((s,t)=>s+(Number(t.untung)||0),0));
+  {const kotor=hr.reduce((s,t)=>s+(Number(t.untung)||0),0),adm=hr.reduce((s,t)=>s+qrisAdmT(t),0);$('#untungHari').textContent=rp(kotor-adm);$('#untungKet').textContent=adm>0?'Sudah dikurangi biaya admin QRIS '+rp(adm)+' (sebelum biaya: '+rp(kotor)+')':''}
   const tg=D.tagihan||[];
   $('#tagihWrap').classList.toggle('hide',!tg.length);
   $('#tagihTotal').textContent=tg.length?'· total '+rp(tg.reduce((s,t)=>s+Number(t.sisa),0)):'';
@@ -1961,7 +1973,7 @@ function renderHist(){
   D.transaksi.forEach(t=>{if(t.status==='Dibatalkan')return;const k=hk(t.waktu);(hs[k]=hs[k]||{n:0,t:0});hs[k].n++;hs[k].t+=Number(t.total)||0});
   let hprev='';
   const hRow=t=>{const k=hk(t.waktu);let sep='';if(k!==hprev){hprev=k;const r=hs[k]||{n:0,t:0};sep=`<div class="hsep"><b>${new Date(Number(t.waktu)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><span>${r.n} nota · ${rp(r.t)}</span></div>`}
-    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(t.untung):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
+    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
   const bi=hariWIB().slice(0,7),mk=t=>hk(t.waktu).slice(0,7);
   const hIni=D.transaksi.filter(t=>isT(t.waktu)),hBulan=D.transaksi.filter(t=>!isT(t.waktu)&&mk(t)===bi);
   hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">Belum ada transaksi hari ini.</p>';
