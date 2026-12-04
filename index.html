@@ -1956,7 +1956,10 @@ function renderHist(){
   $('#hari').textContent=rp(hr.reduce((s,t)=>s+Number(t.total),0));
   const pm={};(D.pembayaran||[]).filter(x=>isT(x.waktu)).forEach(x=>{pm[x.metode]=(pm[x.metode]||0)+Number(x.jumlah)});
   const masuk=Object.values(pm).reduce((s,v)=>s+v,0);
-  $('#perMetode').textContent=masuk?'Uang masuk '+rp(masuk)+': '+Object.entries(pm).map(([k,v])=>k+' '+rp(v)).join(' · '):'';
+  // akun master: di samping QRIS ditulis jumlah yang diterima bersih setelah biaya admin (per pembayaran QRIS hari ini, nota dibatalkan tidak dihitung)
+  const batalId=new Set((D.transaksi||[]).concat(D.tagihan||[]).filter(t=>t.status==='Dibatalkan').map(t=>t.id));
+  const admQ=isM()?(D.pembayaran||[]).filter(x=>isT(x.waktu)&&x.metode==='QRIS'&&Number(x.jumlah)>0&&!batalId.has(x.transaksi)).reduce((s,x)=>s+qrisAdm(x.jumlah),0):0;
+  $('#perMetode').textContent=masuk?'Uang masuk '+rp(masuk)+': '+Object.entries(pm).map(([k,v])=>k+' '+rp(v)+(k==='QRIS'&&admQ>0?' (diterima bersih '+rp(v-admQ)+')':'')).join(' · '):'';
   $('#untungWrap').classList.toggle('hide',!isM());
   {const kotor=hr.reduce((s,t)=>s+(Number(t.untung)||0),0),adm=hr.reduce((s,t)=>s+qrisAdmT(t),0);$('#untungHari').textContent=rp(kotor-adm);$('#untungKet').textContent=adm>0?'Sudah dikurangi biaya admin QRIS '+rp(adm)+' (sebelum biaya: '+rp(kotor)+')':''}
   const tg=D.tagihan||[];
