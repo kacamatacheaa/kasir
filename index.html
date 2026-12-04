@@ -230,7 +230,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div class="row" style="gap:6px;align-items:center"><input id="o_tgl" type="date" data-auto="1" onchange="this.dataset.auto='';gantiCek()" style="flex:1"><button onclick="cekHariIni()">Hari ini</button></div>
       <div id="cekRingkas" class="item" style="display:block;margin-top:8px"></div>
       <small style="color:var(--mut);display:block;margin:6px 0">Tekan <b>Cek</b>, lalu isi jumlah barang yang sebenarnya di toko. Untuk produk bervarian, <b>semua varian</b> produk itu harus dihitung (bukan hanya yang laku), supaya salah pilih varian di nota ketahuan. Kalau jumlahnya beda dari stok di aplikasi, pilih alasannya (boleh lampirkan foto). Stok di aplikasi baru berubah setelah <b>master menyetujui</b>. Barang yang masih menunggu tetap bisa dicek lagi, hasil cek terbaru menggantikan pengajuan sebelumnya. Barang lain yang tidak terjual hari ini bisa dicek lewat tab Stok (tombol Cek).</small>
-      <div id="cekPendWrap" class="hide"><h3>Menunggu persetujuan master</h3><div id="cekPend"></div></div>
+      <div id="cekPendWrap" class="hide"><h3>Menunggu persetujuan master</h3><div id="cekPendBar"></div><div id="cekPend"></div></div>
       <h3>Barang terjual</h3>
       <div id="cekList"></div>
       <div id="cekSudahBtn"></div>
@@ -412,8 +412,8 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="ckAlasanWrap" class="hide">
     <select id="ckAlasan" style="margin-top:6px"></select>
     <input id="ckKet" maxlength="120" placeholder="Catatan (wajib jika alasan Lainnya)" autocomplete="off" style="margin-top:6px">
-    <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (opsional)</small>
-      <input id="ckFoto" type="file" accept="image/*" onchange="ckFotoPilih()" style="margin-top:4px">
+    <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (opsional, langsung membuka kamera)</small>
+      <input id="ckFoto" type="file" accept="image/*" capture="environment" onchange="ckFotoPilih()" style="margin-top:4px">
       <img id="ckFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
@@ -1139,7 +1139,9 @@ function renderCek(){
     +(!s.terjual?'<div style="margin-top:6px;color:var(--mut)">Belum ada barang terjual pada tanggal ini.</div>':'');
   const pn=r.pending||[];
   $('#cekPendWrap').classList.toggle('hide',!pn.length);
-  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><b>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${isM()?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`:''}</div>`).join('');
+  [...cekPilih].forEach(k=>{if(!pn.some(e=>e.kode===k))cekPilih.delete(k)});      // buang pilihan yang sudah tidak menunggu
+  $('#cekPendBar').innerHTML=isM()&&pn.length>1?`<div class="row" style="margin:4px 0 8px;gap:8px"><button onclick="kpPilihSemua()" style="flex:1">${cekPilih.size===pn.length?'Batal pilih semua':'Pilih semua ('+pn.length+')'}</button><button class="pri" onclick="kpSetujuiBanyak()" style="flex:1"${cekPilih.size?'':' disabled'}>Setujui ${cekPilih.size||''} terpilih</button></div>`:'';
+  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap">${isM()&&pn.length>1?`<input type="checkbox" ${cekPilih.has(e.kode)?'checked':''} onchange="kpPilih('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;margin-top:2px;flex:none">`:''}<b style="flex:1;min-width:0">${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b></div><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${isM()?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`:''}</div>`).join('');
   $('#cekBulanWrap').classList.toggle('hide',!isM());
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
@@ -1219,6 +1221,17 @@ function ckFotoPilih(){
   };
   img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#ckFoto').value='';URL.revokeObjectURL(url)};
   img.src=url;
+}
+const cekPilih=new Set();
+function kpPilih(k,on){on?cekPilih.add(k):cekPilih.delete(k);renderCek()}
+function kpPilihSemua(){const pn=(RES.opn&&RES.opn.pending)||[];if(cekPilih.size===pn.length)cekPilih.clear();else pn.forEach(e=>cekPilih.add(e.kode));renderCek()}
+async function kpSetujuiBanyak(){
+  const kodes=[...cekPilih];if(!kodes.length)return;
+  if(!confirm('Setujui '+kodes.length+' koreksi sekaligus? Stok di aplikasi akan diubah sesuai hitungan karyawan.'))return;
+  const j=await act({action:'opnameKeputusan',kodes,putusan:'setuju'});
+  if(!j)return;
+  cekPilih.clear();renderCek();
+  if(j.gagal&&j.gagal.length)alert('Sebagian tidak bisa disetujui (yang lain sudah diproses):\n\n'+j.gagal.join('\n'));
 }
 async function kpSetuju(k){if(confirm('Setujui koreksi ini? Stok di aplikasi akan diubah.'))await act({action:'opnameKeputusan',kode:k,putusan:'setuju'})}
 async function kpTolak(k){
