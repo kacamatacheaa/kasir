@@ -65,12 +65,17 @@ button:disabled{opacity:.5;cursor:default}
 .low{color:var(--warn)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .vrow{margin-top:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.vrow .vn{flex:1 1 0;min-width:110px}
+.vrow .vf{display:flex;flex-direction:column;gap:2px;flex:1 1 70px;min-width:0}
+.vrow .vf.nm{flex:1 1 0;min-width:110px}
+.vrow .vf>input{width:100%;min-width:0}
+.vrow .vf>small,.fld>small{color:var(--mut);font-size:12px}
+.fld{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fld>input{width:100%}
 .vrow .brk{flex-basis:100%;height:0}
 .vrow .mv{padding:6px 10px;min-width:38px}
 .vrow.pindah{animation:pindah .5s}
 @keyframes pindah{0%{background:var(--accL,#e3f1ea)}100%{background:var(--card)}}
-.vrow .n{flex:1 1 70px;min-width:0}
+
 .tot{font-size:20px;font-weight:700}
 h3{margin:18px 0 6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -112,9 +117,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -166,15 +171,15 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <h3>Tambah / ubah produk</h3>
       <input type="hidden" id="f_id">
       <input type="hidden" id="f_kode">
-      <p><input id="f_nama" placeholder="Nama produk"></p>
-      <p><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
+      <p class="fld"><small>Nama produk</small><input id="f_nama" placeholder="Nama produk"></p>
+      <p class="fld"><small>Kategori (kelompok produk, mis. Frame, Lensa, Sunglasses)</small><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
       <datalist id="katList"></datalist>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
       <div class="grid">
-        <input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual">
-        <input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)">
-        <input id="f_min" type="number" inputmode="numeric" placeholder="Batas stok menipis">
-        <input id="f_stok" type="number" inputmode="numeric" placeholder="Stok (tanpa varian). 999999999 = tak terhingga">
+        <div class="fld"><small>Harga jual</small><input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual"></div>
+        <div class="fld"><small>Harga asli / modal</small><input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)"></div>
+        <div class="fld"><small>Batas stok menipis (diberi peringatan jika stok ≤ angka ini)</small><input id="f_min" type="number" inputmode="numeric" placeholder="Batas stok menipis"></div>
+        <div class="fld"><small>Stok (produk tanpa varian). 999999999 = tak terhingga</small><input id="f_stok" type="number" inputmode="numeric" placeholder="Stok"></div>
       </div>
       <div id="vars"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -398,6 +403,17 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveRs()" style="flex:1">Simpan kulakan</button><button onclick="closeRs()" style="flex:1">Batal</button></div>
 </div></div>
 
+<div id="tkModal" class="hide"><div>
+  <b id="tkTitle">Tarik koreksi</b>
+  <div id="tkInfo" style="color:var(--mut);margin:4px 0 8px"></div>
+  <select id="tkAlasan"><option value="">Pilih alasan penarikan…</option><option>Barang ketemu</option><option>Salah hitung</option><option>Lainnya</option></select>
+  <input id="tkKet" maxlength="120" placeholder="Catatan (wajib jika alasan Lainnya)" autocomplete="off" style="margin-top:6px">
+  <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (wajib, langsung membuka kamera)</small>
+    <input id="tkFoto" type="file" accept="image/*" capture="environment" onchange="tkFotoPilih()" style="margin-top:4px">
+    <img id="tkFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
+  <small style="color:var(--mut);display:block;margin-top:8px">Stok di aplikasi tidak berubah. Master yang memutuskan menerima penarikan ini.</small>
+  <div class="row" style="margin-top:10px"><button class="pri" onclick="tkKirim()" style="flex:1">Kirim penarikan</button><button onclick="tkTutup()" style="flex:1">Batal</button></div>
+</div></div>
 <div id="ckModal" class="hide"><div>
   <b id="ckTitle"></b>
   <div id="ckInfo" style="color:var(--mut);margin:4px 0 10px"></div>
@@ -1118,7 +1134,7 @@ function cekStatusTxt(i){
   const c=i.cek;
   const hasil=c?(c.hasil==='OK'?'Stok oke':'Koreksi '+c.sistem+' → '+c.fisik+' ('+esc(c.alasan||'tanpa alasan')+')'):'';
   if(i.status==='belum')return '<span class="low">Belum dicek</span>';
-  if(i.status==='menunggu')return '<span class="low">⏳ Menunggu persetujuan master</span>'+(i.terjualLagi?'<br><span class="low">Terjual lagi setelah diajukan, cek ulang</span>':'');
+  if(i.status==='menunggu')return (i.tarik?'<span class="low">↩ Penarikan koreksi menunggu keputusan master</span>':'<span class="low">⏳ Menunggu persetujuan master</span>')+(i.terjualLagi?'<br><span class="low">Terjual lagi setelah diajukan, cek ulang</span>':'');
   const info=c?' · '+jamWIB(c.waktu)+' · '+esc(c.kasir)+' · '+hasil:'';
   if(i.status==='ditolak')return '<span class="low">Koreksi ditolak master'+(c&&c.ketMaster?': '+esc(c.ketMaster):'')+'. Hitung ulang.</span>';
   if(i.status==='ulang')return '<span class="low">Terjual lagi setelah dicek, cek ulang</span><br>Cek terakhir'+info;
@@ -1139,17 +1155,17 @@ function renderCek(){
     +(!s.terjual?'<div style="margin-top:6px;color:var(--mut)">Belum ada barang terjual pada tanggal ini.</div>':'');
   const pn=r.pending||[];
   $('#cekPendWrap').classList.toggle('hide',!pn.length);
-  [...cekPilih].forEach(k=>{if(!pn.some(e=>e.kode===k))cekPilih.delete(k)});      // buang pilihan yang sudah tidak menunggu
-  $('#cekPendBar').innerHTML=isM()&&pn.length>1?`<div class="row" style="margin:4px 0 8px;gap:8px"><button onclick="kpPilihSemua()" style="flex:1">${cekPilih.size===pn.length?'Batal pilih semua':'Pilih semua ('+pn.length+')'}</button><button class="pri" onclick="kpSetujuiBanyak()" style="flex:1"${cekPilih.size?'':' disabled'}>Setujui ${cekPilih.size||''} terpilih</button></div>`:'';
-  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap">${isM()&&pn.length>1?`<input type="checkbox" ${cekPilih.has(e.kode)?'checked':''} onchange="kpPilih('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;margin-top:2px;flex:none">`:''}<b style="flex:1;min-width:0">${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b></div><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${isM()?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`:''}</div>`).join('');
+  [...cekPilih].forEach(k=>{if(!pn.some(e=>e.kode===k&&!e.tarik))cekPilih.delete(k)});      // buang pilihan yang sudah tidak menunggu
+  $('#cekPendBar').innerHTML=isM()&&pn.filter(e=>!e.tarik).length>1?`<div class="row" style="margin:4px 0 8px;gap:8px"><button onclick="kpPilihSemua()" style="flex:1">${cekPilih.size===pn.filter(e=>!e.tarik).length?'Batal pilih semua':'Pilih semua ('+pn.filter(e=>!e.tarik).length+')'}</button><button class="pri" onclick="kpSetujuiBanyak()" style="flex:1"${cekPilih.size?'':' disabled'}>Setujui ${cekPilih.size||''} terpilih</button></div>`:'';
+  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap">${isM()&&pn.filter(x=>!x.tarik).length>1&&!e.tarik?`<input type="checkbox" ${cekPilih.has(e.kode)?'checked':''} onchange="kpPilih('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;margin-top:2px;flex:none">`:''}<b style="flex:1;min-width:0">${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b></div><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${e.tarik?`<div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid var(--line)"><b>↩ Ditarik oleh ${esc(e.tarik.oleh)}</b>: ${esc(e.tarik.alasan)}${e.tarik.foto?(isM()&&e.tarik.fotoUrl?' · <a href="'+esc(e.tarik.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto barang</a>':' · 📷 foto terlampir'):''}<br><small>Stok tidak berubah. Jika diterima, karyawan menghitung ulang barang ini.</small></div>`:''}${e.ketMaster?`<small class="low">${esc(e.ketMaster)}</small>`:''}${isM()?(e.tarik?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpTarikTerima('${esc(e.kode)}')">Terima penarikan</button><button class="del" onclick="kpTarikTolak('${esc(e.kode)}')">Tolak penarikan</button></div>`:`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`):''}</div>`).join('');
   $('#cekBulanWrap').classList.toggle('hide',!isM());
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
-  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>Terjual ${i.terjual}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
+  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>Terjual ${i.terjual}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}${h&&i.status==='menunggu'&&!i.tarik&&!isM()&&i.kode?`<div class="row"><button onclick="tkBuka('${esc(i.kode)}')">Tarik koreksi</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
   $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
   $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
-    const stt=e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
+    const stt=e.status==='Ditarik'?' · <i>ditarik karyawan'+(e.ketMaster?' ('+esc(e.ketMaster)+')':'')+', tidak mengubah stok</i>':e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
     const d=e.hasil==='OK'?'Stok oke ('+e.fisik+')':`Koreksi ${e.sistem} → <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}${stt}`;
     return `<div class="item"><div>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}<small>${jamWIB(e.waktu)} · ${esc(e.kasir)}</small><small class="${e.hasil==='OK'||e.status==='Disetujui'||e.status==='Digantikan'?'':'low'}">${d}</small></div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada hasil cek pada tanggal ini.</p>';
@@ -1223,8 +1239,44 @@ function ckFotoPilih(){
   img.src=url;
 }
 const cekPilih=new Set();
+let tkKode='',tkFotoData='';
+function tkBuka(k){
+  const e=((RES.opn&&RES.opn.pending)||[]).find(x=>x.kode===k);if(!e)return alert('Pengajuan tidak ditemukan, muat ulang halaman');
+  tkKode=k;tkFotoData='';$('#tkAlasan').value='';$('#tkKet').value='';$('#tkFoto').value='';$('#tkFotoPrev').classList.add('hide');
+  $('#tkInfo').textContent=e.nama+(e.vr?' - '+e.vr:'')+': koreksi '+e.sistem+' → '+e.fisik+' ('+(e.alasan||'tanpa alasan')+')';
+  $('#tkModal').classList.remove('hide');
+}
+function tkTutup(){$('#tkModal').classList.add('hide');tkKode=''}
+function tkFotoPilih(){
+  const f=$('#tkFoto').files[0];tkFotoData='';$('#tkFotoPrev').classList.add('hide');
+  if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    tkFotoData=c.toDataURL('image/jpeg',0.7);
+    const p=$('#tkFotoPrev');p.src=tkFotoData;p.classList.remove('hide');URL.revokeObjectURL(url);
+  };
+  img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#tkFoto').value='';URL.revokeObjectURL(url)};
+  img.src=url;
+}
+async function tkKirim(){
+  const al=$('#tkAlasan').value,ket=$('#tkKet').value.trim();
+  if(!al)return alert('Pilih alasan penarikan');
+  if(al==='Lainnya'&&!ket)return alert('Alasan Lainnya wajib diberi catatan');
+  if(!tkFotoData)return alert('Foto bukti barang wajib dilampirkan');
+  const j=await act({action:'opnameTarik',kode:tkKode,alasan:al,ket,foto:tkFotoData});
+  if(j)tkTutup();
+}
+async function kpTarikTerima(k){if(confirm('Terima penarikan ini? Koreksi dibatalkan, stok tidak berubah, dan karyawan perlu menghitung ulang barangnya.'))await act({action:'opnameKeputusan',kode:k,putusan:'tarikTerima'})}
+async function kpTarikTolak(k){
+  const t=prompt('Alasan menolak penarikan (wajib diisi). Koreksi awal tetap menunggu persetujuan:');if(t===null)return;
+  if(!t.trim())return alert('Alasan wajib diisi');
+  await act({action:'opnameKeputusan',kode:k,putusan:'tarikTolak',ket:t.trim()});
+}
 function kpPilih(k,on){on?cekPilih.add(k):cekPilih.delete(k);renderCek()}
-function kpPilihSemua(){const pn=(RES.opn&&RES.opn.pending)||[];if(cekPilih.size===pn.length)cekPilih.clear();else pn.forEach(e=>cekPilih.add(e.kode));renderCek()}
+function kpPilihSemua(){const pn=((RES.opn&&RES.opn.pending)||[]).filter(e=>!e.tarik);if(cekPilih.size===pn.length)cekPilih.clear();else pn.forEach(e=>cekPilih.add(e.kode));renderCek()}
 async function kpSetujuiBanyak(){
   const kodes=[...cekPilih];if(!kodes.length)return;
   if(!confirm('Setujui '+kodes.length+' koreksi sekaligus? Stok di aplikasi akan diubah sesuai hitungan karyawan.'))return;
@@ -1726,7 +1778,7 @@ function renderStok(){
   }).join('')||`<p style="color:var(--mut)">${!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
-function updStok(){const h=!!document.querySelector('.vrow');$('#f_stok').classList.toggle('hide',h);$('#f_modal').classList.toggle('hide',h);$('#f_harga').classList.toggle('hide',h)}
+function updStok(){const h=!!document.querySelector('.vrow');['f_stok','f_modal','f_harga'].forEach(i=>$('#'+i).parentElement.classList.toggle('hide',h))}
 // geser urutan varian (hanya master); urutan baru tersimpan saat produk disimpan
 function geserVar(d,arah){
   const t=arah<0?d.previousElementSibling:d.nextElementSibling;if(!t||!t.classList.contains('vrow'))return;
@@ -1736,7 +1788,7 @@ function geserVar(d,arah){
 function addVar(n,st,m,h){
   const d=document.createElement('div');d.className='row vrow';
   const urut=isM()?'<button class="mv" type="button" data-d="-1" title="Naikkan">▲</button><button class="mv" type="button" data-d="1" title="Turunkan">▼</button>':'';
-  d.innerHTML=urut+'<input class="vn" placeholder="Varian (mis. Merah)"><span class="brk"></span><input class="vh n" type="number" inputmode="numeric" placeholder="Harga jual"><input class="vm n" type="number" inputmode="numeric" placeholder="Modal"><input class="vs n" type="number" inputmode="numeric" placeholder="Stok"><button class="del" type="button">×</button>';
+  d.innerHTML=urut+'<label class="vf nm"><small>Nama varian</small><input class="vn" placeholder="Varian (mis. Merah)"></label><span class="brk"></span><label class="vf"><small>Harga jual</small><input class="vh n" type="number" inputmode="numeric" placeholder="Harga jual"></label><label class="vf"><small>Modal</small><input class="vm n" type="number" inputmode="numeric" placeholder="Modal"></label><label class="vf"><small>Stok</small><input class="vs n" type="number" inputmode="numeric" placeholder="Stok"></label><button class="del" type="button">×</button>';
   d.querySelectorAll('.mv').forEach(b=>b.onclick=()=>geserVar(d,+b.dataset.d));
   d.querySelector('.vn').value=n||'';d.querySelector('.vh').value=h==null?'':h;d.querySelector('.vm').value=m==null?'':m;d.querySelector('.vs').value=st===undefined?'':st;
   d.querySelector('.del').onclick=()=>{d.remove();updStok()};
