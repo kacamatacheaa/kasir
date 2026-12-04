@@ -117,9 +117,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -213,6 +213,14 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_kas" class="hide">
       <div class="row" style="gap:6px;align-items:center"><input id="k_tgl" type="date" onchange="gantiKas()" style="flex:1"><button onclick="kasHariIni()">Hari ini</button></div>
       <div id="kasRingkas" class="item" style="display:block;margin-top:8px"></div>
+      <div id="kasMenungguWrap" class="hide"><h3>Catatan belakangan menunggu persetujuan master</h3><div id="kasMenunggu"></div></div>
+      <div id="kasBel" class="hide">
+        <h3>Catat belakangan untuk tanggal ini</h3>
+        <small style="color:var(--mut)" id="kasBelInfo"></small>
+        <select id="kb_jenis" style="margin-top:6px"><option value="keluar">Pengeluaran (uang keluar dari laci)</option><option value="masuk">Pemasukan lain (bukan dari penjualan)</option></select>
+        <div class="grid" style="margin-top:6px"><input id="kb_jumlah" type="number" inputmode="numeric" placeholder="Jumlah (Rp)"><input id="kb_ket" maxlength="120" placeholder="Keterangan (mis. beli lakban)" autocomplete="off"></div>
+        <div class="row" style="margin-top:8px"><button class="pri" id="kb_btn" onclick="kasBelSimpan()">Ajukan ke master</button></div>
+      </div>
       <div id="kasForm">
         <h3>Kas awal (shift pagi)</h3>
         <div id="kasAwalInfo" style="color:var(--mut)"></div>
@@ -229,6 +237,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       </div>
       <h3>Catatan kas</h3>
       <div id="kasList"></div>
+      <details id="kasSel" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Selisih kas per hari (bulan ini)</summary><div id="kasSelList" style="margin-top:6px"></div></details>
     </section>
 
     <section id="p_cek" class="hide">
@@ -322,6 +331,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
+  <div id="notaMetode" class="hide" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"></div>
   <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak nota (RawBT)</button></div>
   <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
   <div class="row" style="margin-top:8px"><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
@@ -352,7 +362,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="gratisInfo" class="hide" style="margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--accD,var(--acc))">Total Rp0 (diskon 100%). Nota ini dicatat sebagai <b>gratis</b>, tanpa pembayaran.</div>
   <div id="payBox">
   <div style="margin-top:10px"><small style="color:var(--mut)">Metode pembayaran</small>
-        <select id="metode" onchange="renderMetode()"><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
+        <select id="metode" onchange="renderMetode()"><option value="">Pilih metode pembayaran</option><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
         <select id="rinci" class="hide" style="margin-top:6px"></select>
         <input id="lain" class="hide" maxlength="60" placeholder="Tulis metode pembayaran" style="margin-top:6px">
         <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sebagian" onchange="renderMetode()"> Bayar sebagian (DP / cicilan)</label>
@@ -403,6 +413,16 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveRs()" style="flex:1">Simpan kulakan</button><button onclick="closeRs()" style="flex:1">Batal</button></div>
 </div></div>
 
+<div id="mtModal" class="hide"><div>
+  <b>Ubah metode pembayaran</b>
+  <div id="mtInfo" style="color:var(--mut);margin:4px 0 8px"></div>
+  <select id="mt_m" onchange="metodeUI('#mt_m','#mt_r','#mt_l')"><option value="">Pilih metode yang benar…</option><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
+  <select id="mt_r" class="hide" style="margin-top:6px"></select>
+  <input id="mt_l" class="hide" maxlength="60" placeholder="Tulis metode pembayaran" style="margin-top:6px">
+  <input id="mt_alasan" maxlength="120" placeholder="Alasan (mis. karyawan salah pilih, bayarnya cash)" autocomplete="off" style="margin-top:6px">
+  <small style="color:var(--mut);display:block;margin-top:8px">Catatan pembayaran, kas, dan laporan ikut berubah. Perubahan tercatat (siapa, kapan, alasan) di tab "Ubah metode" pada Google Sheet.</small>
+  <div class="row" style="margin-top:10px"><button class="pri" onclick="mtSimpan()" style="flex:1">Simpan perubahan</button><button onclick="mtTutup()" style="flex:1">Batal</button></div>
+</div></div>
 <div id="tkModal" class="hide"><div>
   <b id="tkTitle">Tarik koreksi</b>
   <div id="tkInfo" style="color:var(--mut);margin:4px 0 8px"></div>
@@ -502,7 +522,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 <div id="payModal" class="hide"><div>
   <b id="pTitle"></b>
   <div id="pInfo" style="color:var(--mut);margin:4px 0 10px"></div>
-  <select id="pm" onchange="renderPM()"><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
+  <select id="pm" onchange="renderPM()"><option value="">Pilih metode pembayaran</option><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
   <select id="prc" class="hide" style="margin-top:6px"></select>
   <input id="plain" class="hide" maxlength="60" placeholder="Tulis metode pembayaran" style="margin-top:6px">
   <input id="pjumlah" type="number" inputmode="numeric" placeholder="Jumlah dibayar" style="margin-top:6px">
@@ -569,6 +589,7 @@ function applyData(j,vk){
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
   if(j.cekN!==undefined)RES.cekN=j.cekN;
   if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
+  if(j.kasMenunggu!==undefined)RES.kasMenunggu=j.kasMenunggu;
 }
 let inflight=0,viewSeq=0,gen=0;
 async function sync(){
@@ -742,7 +763,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false);$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -874,6 +895,7 @@ function metodeUI(m,r,l){
 }
 function metodeVal(m,r,l){
   const metode=$(m).value,o=METODE[metode];let rincian='';
+  if(!metode){alert('Pilih metode pembayaran dulu');return null}
   if(Array.isArray(o)){rincian=$(r).value;if(!rincian){alert(metode==='Transfer'?'Pilih bank tujuan transfer':'Pilih mesin EDC');return null}}
   else if(o==='manual'){rincian=$(l).value.trim();if(!rincian){alert('Tulis metode pembayarannya');return null}}
   return {metode,rincian};
@@ -909,7 +931,7 @@ async function pay(){
   if(selCust)body.cid=selCust.id;
   else if(cbNama)body.cbaru={nama:cbNama,wa:$('#cn_wa').value.trim()};
   const j=await act(body);
-  if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='Cash';$('#lain').value='';$('#sebagian').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last)}
+  if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last)}
 }
 
 // ---------- Ukuran mata ----------
@@ -1024,11 +1046,17 @@ function renderKas(){
   if(!r){$('#kasRingkas').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#kasList').innerHTML='';$('#kasForm').classList.add('hide');return}
   const s=r.ringkas,h=r.hariIni;
   $('#kasForm').classList.toggle('hide',!h);
+  $('#kasBel').classList.toggle('hide',h);
+  $('#kasBelInfo').textContent=isM()?'Langsung berlaku dan selisih tutup kas tanggal ini dihitung ulang.':'Diajukan ke master. Setelah disetujui, catatan masuk ke tanggal ini dan selisih tutup kas dihitung ulang.';
+  $('#kb_btn').textContent=isM()?'Simpan catatan':'Ajukan ke master';
+  const mg=r.menunggu||[];$('#kasMenungguWrap').classList.toggle('hide',!mg.length);
+  $('#kasMenunggu').innerHTML=mg.map(e=>`<div class="item" style="display:block"><b>${e.jenis==='keluar'?'Pengeluaran −':'Pemasukan lain +'}${rp(e.jumlah)}</b> untuk tanggal ${tglWIB(Date.parse(e.tanggal+'T00:00:00Z'))}<small>${esc(e.ket)} · diajukan ${esc(e.kasir)} ${tglWIB(e.dibuat)} ${jamWIB(e.dibuat)}</small><div class="row" style="margin-top:6px"><button onclick="kasLompat('${e.tanggal}')">Lihat tanggal</button>${isM()?`<button class="pri" onclick="kasPutus('${e.id}','setuju')">Setujui</button><button class="del" onclick="kasPutus('${e.id}','tolak')">Tolak</button>`:''}${!isM()&&e.milik?`<button class="del" onclick="kasHapus('${e.id}')">Batalkan</button>`:''}</div></div>`).join('');
+  $('#kasSelList').innerHTML=(r.selisihHari||[]).map(x=>`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}</small></div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#kasRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
     +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai))+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
     +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${baris('<b>Perkiraan uang di laci</b>','<b>'+rp(s.perkiraan)+'</b>')}</div>`
-    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b></div>`:'')
+    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>`:'')
     +(!s.awalInfo&&h?'<div class="low" style="margin-top:6px">Kas awal hari ini belum diisi.</div>':'');
   if(h){
     $('#kasAwalInfo').textContent=s.awalInfo?'Kas awal '+rp(s.awal)+' diisi oleh '+s.awalInfo.kasir+' pukul '+jamWIB(s.awalInfo.waktu)+'.':'';
@@ -1040,7 +1068,8 @@ function renderKas(){
     const jml=i.jenis==='keluar'?'<b class="low">−'+rp(i.jumlah)+'</b>':i.jenis==='masuk'?'<b style="color:var(--accD,var(--acc))">+'+rp(i.jumlah)+'</b>':'<b>'+rp(i.jumlah)+'</b>';
     const ex=i.jenis==='tutup'?`<small>Perkiraan ${rp(i.perkiraan)} · ${selTxt(i.selisih)}</small>`:'';
     const ed=i.editOleh?`<small style="color:var(--warn)">(diedit oleh ${esc(i.editOleh)} pukul ${jamWIB(i.editWaktu)}) · nominal awal ${rp(i.awalJumlah)}${i.jenis!=='awal'&&i.awalKet&&i.awalKet!==i.ket?' · keterangan awal: '+esc(i.awalKet):''}</small>`:'';
-    return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${jamWIB(i.waktu)} · ${esc(i.kasir)}</small>${ed}${ex}</div><div class="row">${jml}${i.edit?`<button onclick="kasEdit('${i.id}')">Edit</button>`:''}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
+    const bel=i.belakangan?`<small style="color:var(--warn)">Dicatat belakangan pada ${tglWIB(i.dibuat)} ${jamWIB(i.dibuat)} oleh ${esc(i.kasir)}${i.status==='Disetujui'&&i.putus&&i.putus!==i.kasir?' · disetujui '+esc(i.putus):''}${i.status==='Menunggu'?' · <b>menunggu persetujuan master (belum dihitung)</b>':''}${i.status==='Ditolak'?' · <b class="low">DITOLAK '+esc(i.putus)+(i.ketPutus?': '+esc(i.ketPutus):'')+' (tidak dihitung)</b>':''}</small>`:'';
+    return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${i.belakangan?'catatan tanggal ini':jamWIB(i.waktu)+' · '+esc(i.kasir)}</small>${bel}${ed}${ex}</div><div class="row">${jml}${i.edit&&i.status!=='Ditolak'?`<button onclick="kasEdit('${i.id}')">Edit</button>`:''}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada catatan kas pada tanggal ini.</p>';
 }
 function renderTutupPrev(){
@@ -1063,6 +1092,19 @@ async function kasTutup(){
   const sel=+v-RES.kas.ringkas.perkiraan;
   if(!confirm('Simpan tutup kas?\nPerkiraan: '+rp(RES.kas.ringkas.perkiraan)+'\nUang fisik: '+rp(+v)+'\nSelisih: '+selTxt(sel)))return;
   if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v})){$('#k_tutup').value='';renderTutupPrev()}
+}
+function kasLompat(t){$('#k_tgl').value=t;gantiKas();window.scrollTo({top:0,behavior:'smooth'})}
+async function kasBelSimpan(){
+  const t=$('#k_tgl').value,j=$('#kb_jenis').value,v=$('#kb_jumlah').value,ket=$('#kb_ket').value.trim();
+  if(!(+v>=1)||!Number.isInteger(+v))return alert('Isi jumlah (angka Rupiah bulat, minimal 1)');
+  if(!ket)return alert('Isi keterangan');
+  if(await act({action:'kasBelakangan',tanggal:t,jenis:j,jumlah:+v,ket})){$('#kb_jumlah').value='';$('#kb_ket').value='';if(!isM())alert('Pengajuan terkirim. Menunggu persetujuan master.')}
+}
+async function kasPutus(id,p){
+  if(p==='setuju'){if(confirm('Setujui catatan ini? Selisih tutup kas pada tanggalnya akan dihitung ulang.'))await act({action:'kasPutus',id,putusan:'setuju'});return}
+  const t=prompt('Alasan menolak (wajib diisi):');if(t===null)return;
+  if(!t.trim())return alert('Alasan penolakan wajib diisi');
+  await act({action:'kasPutus',id,putusan:'tolak',ket:t.trim()});
 }
 let keId=null;
 function kasEdit(id){
@@ -1564,7 +1606,7 @@ function openPay(id){
   payId=id;
   $('#pTitle').textContent='Pembayaran: '+(t.pelanggan||t.id);
   $('#pInfo').textContent='Total '+rp(t.total)+' · sudah dibayar '+rp(t.total-t.sisa)+' · sisa '+rp(t.sisa);
-  $('#pm').value='Cash';$('#plain').value='';$('#pbayar').value='';$('#pjumlah').value=t.sisa;
+  $('#pm').value='';$('#plain').value='';$('#pbayar').value='';$('#pjumlah').value=t.sisa;
   renderPM();$('#payModal').classList.remove('hide');
 }
 function closePay(){$('#payModal').classList.add('hide');payId=null}
@@ -1749,9 +1791,32 @@ function showNota(t){
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>${i.pot>0?`<div class="r"><span>&nbsp; Diskon ${dkLabel(i.disk)}</span><span>-${rp(i.pot)}</span></div>`:''}`).join('')
    +`<hr>${(t.diskon>0||t.potongan>0)?`<div class="r"><span>Subtotal</span><span>${rp(t.total+(t.diskon||0)+(t.potongan||0))}</span></div>${t.potongan>0?`<div class="r"><span>Diskon barang</span><span>-${rp(t.potongan)}</span></div>`:''}${t.diskon>0?`<div class="r"><span>Voucher ${esc(t.voucher)}</span><span>-${rp(t.diskon)}</span></div>`:''}`:''}<div class="r"><b>Total</b><b>${rp(t.total)}</b></div>${notaBayar(t)}<hr><div style="text-align:center">Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.<br>Salam Sehat dan Sukses Selalu Sobat Cheaa</div>`;
   $('#btnBatal').classList.toggle('hide',!(isM()&&t.status!=='Dibatalkan'));
+  {const nm=$('#notaMetode'),ps=t.pembayaran||[],bisa=isM()&&t.status!=='Dibatalkan'&&Number(t.total)>0;
+   nm.classList.toggle('hide',!bisa);
+   if(bisa){
+     const baris=ps.length?ps:(t.metode?[{id:'',waktu:t.waktu,metode:t.metode,rincian:t.rincian,jumlah:t.total}]:[]);
+     nm.innerHTML='<small style="color:var(--mut)">Metode pembayaran (master bisa mengubah jika salah pilih)</small>'+baris.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;margin-top:4px;flex-wrap:nowrap"><span style="min-width:0">${tglPendek(x.waktu)} · <b>${esc(mtxt(x))}</b> · ${rp(x.jumlah)}${x.metodeAwal?`<br><small style="color:var(--warn)">diubah dari ${esc(x.metodeAwal)}${x.rincianAwal?' - '+esc(x.rincianAwal):''} oleh ${esc(x.diubahOleh||'')}${x.alasanUbah?': '+esc(x.alasanUbah):''}</small>`:''}</span><button onclick="mtBuka('${esc(x.id||'')}')" style="flex:none">Ubah metode</button></div>`).join('');
+   }}
   $('#modal').classList.remove('hide');
 }
 function closeNota(){$('#modal').classList.add('hide')}
+let mtPid='';
+function mtBuka(pid){
+  const t=notaT;if(!t||!isM())return;
+  const ps=t.pembayaran||[],x=pid?ps.find(p=>p.id===pid):(ps[0]||{metode:t.metode,rincian:t.rincian,jumlah:t.total});if(!x)return;
+  mtPid=pid;$('#mt_m').value='';$('#mt_l').value='';$('#mt_alasan').value='';metodeUI('#mt_m','#mt_r','#mt_l');
+  $('#mtInfo').textContent='Nota '+t.id+' · '+rp(x.jumlah)+' · sekarang tercatat: '+mtxt(x);
+  $('#mtModal').classList.remove('hide');
+}
+function mtTutup(){$('#mtModal').classList.add('hide')}
+async function mtSimpan(){
+  const t=notaT;if(!t||!isM())return;
+  const mv=metodeVal('#mt_m','#mt_r','#mt_l');if(!mv)return;
+  const al=$('#mt_alasan').value.trim();if(!al)return alert('Isi alasan perubahan');
+  if(!confirm('Ubah metode pembayaran menjadi '+mtxt(mv)+'?\nKas dan laporan pada tanggal pembayaran ikut dihitung ulang.'))return;
+  const j=await act({action:'ubahMetode',id:t.id,pid:mtPid,metode:mv.metode,rincian:mv.rincian,alasan:al});
+  if(j&&j.last){mtTutup();showNota(j.last)}
+}
 
 function daftarStok(){
   const sq=$('#sq').value.trim();
