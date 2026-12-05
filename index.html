@@ -207,6 +207,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="perMetode" style="color:var(--mut);font-size:13px;margin-top:2px"></div>
       <div id="untungWrap" class="hide"><h3>Keuntungan hari ini</h3><div class="tot" id="untungHari">Rp0</div><small id="untungKet" style="color:var(--mut)"></small></div>
       <h3>Transaksi terakhir</h3>
+      <div id="batalPend" class="hide"></div>
       <div id="hist"></div>
     </section>
 
@@ -332,6 +333,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
 <div id="modal" class="hide"><div>
   <div id="nota"></div>
+  <div id="notaBatal" class="hide" style="margin-top:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)"></div>
   <div id="notaMetode" class="hide" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"></div>
   <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak nota (RawBT)</button></div>
   <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
@@ -764,7 +766,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const isM=()=>!!(D.me&&D.me.peran==='master');
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -1812,6 +1814,7 @@ function showNota(t){
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>${i.pot>0?`<div class="r"><span>&nbsp; Diskon ${dkLabel(i.disk)}</span><span>-${rp(i.pot)}</span></div>`:''}`).join('')
    +`<hr>${(t.diskon>0||t.potongan>0)?`<div class="r"><span>Subtotal</span><span>${rp(t.total+(t.diskon||0)+(t.potongan||0))}</span></div>${t.potongan>0?`<div class="r"><span>Diskon barang</span><span>-${rp(t.potongan)}</span></div>`:''}${t.diskon>0?`<div class="r"><span>Voucher ${esc(t.voucher)}</span><span>-${rp(t.diskon)}</span></div>`:''}`:''}<div class="r"><b>Total</b><b>${rp(t.total)}</b></div>${notaBayar(t)}<hr><div style="text-align:center">Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.<br>Salam Sehat dan Sukses Selalu Sobat Cheaa</div>`;
   $('#btnBatal').classList.toggle('hide',!(isM()&&t.status!=='Dibatalkan'));
+  renderNotaBatal(t);
   {const nm=$('#notaMetode'),ps=t.pembayaran||[],bisa=isM()&&t.status!=='Dibatalkan'&&Number(t.total)>0;
    nm.classList.toggle('hide',!bisa);
    if(bisa){
@@ -1821,6 +1824,45 @@ function showNota(t){
   $('#modal').classList.remove('hide');
 }
 function closeNota(){$('#modal').classList.add('hide')}
+const pbList=()=>D.pengajuanBatal||[];
+const pbMenunggu=id=>pbList().find(x=>x.nota===id&&x.status==='Menunggu');
+function renderNotaBatal(t){
+  const el=$('#notaBatal'),ps=pbList().filter(x=>x.nota===t.id),mn=ps.find(x=>x.status==='Menunggu'),tl=ps.find(x=>x.status==='Ditolak'),saya=D.me&&D.me.nama;
+  if(t.status==='Dibatalkan'){el.classList.add('hide');return}
+  let h='';
+  if(mn){
+    h+=`<b>⏳ Pengajuan pembatalan menunggu keputusan master</b><br><small>Diajukan ${esc(mn.oleh)} · ${tglWIB(mn.waktu)} ${jamWIB(mn.waktu)}<br>Alasan: ${esc(mn.alasan)}</small>`;
+    h+=isM()?`<div class="row" style="margin-top:6px"><button class="del" onclick="pbPutus('${esc(mn.id)}','setuju')" style="flex:1">Setujui &amp; batalkan nota</button><button onclick="pbPutus('${esc(mn.id)}','tolak')" style="flex:1">Tolak</button></div>`
+      :(mn.oleh===saya?`<div class="row" style="margin-top:6px"><button onclick="pbTarik('${esc(mn.id)}')">Tarik pengajuan</button></div>`:'');
+  }else{
+    if(tl)h+=`<small class="low">Pengajuan sebelumnya ditolak ${esc(tl.putus)}: ${esc(tl.ketPutus)}</small><br>`;
+    if(!isM())h+=`<button onclick="pbAjukan()" style="margin-top:4px">Ajukan pembatalan nota</button><br><small style="color:var(--mut)">Nota baru dibatalkan setelah disetujui master.</small>`;
+  }
+  el.innerHTML=h;el.classList.toggle('hide',!h);
+}
+function renderBatalPend(){
+  const el=$('#batalPend'),l=isM()?pbList().filter(x=>x.status==='Menunggu'):[];
+  el.classList.toggle('hide',!l.length);if(!l.length){el.innerHTML='';return}
+  el.innerHTML=`<h3>Pengajuan pembatalan nota (${l.length})</h3>`+l.map(x=>`<div class="item" style="display:block"><b>${rp(x.total)}</b>${x.pelanggan?' · '+esc(x.pelanggan):''}<small>Nota ${esc(x.nota)} · diajukan ${esc(x.oleh)} ${tglWIB(x.waktu)} ${jamWIB(x.waktu)}<br>Alasan: ${esc(x.alasan)}</small><div class="row" style="margin-top:6px"><button onclick="pbLihat('${esc(x.nota)}')">Lihat nota</button><button class="del" onclick="pbPutus('${esc(x.id)}','setuju')">Setujui</button><button onclick="pbPutus('${esc(x.id)}','tolak')">Tolak</button></div></div>`).join('');
+}
+function pbLihat(id){const t=(D.transaksi||[]).concat(D.tagihan||[]).find(x=>x.id===id);if(t)showNota(t);else alert('Nota ini tidak ada di data yang sedang dimuat. Buka Riwayat bulan terkait.')}
+async function pbAjukan(){
+  const t=notaT;if(!t||isM())return;
+  const a=prompt('Ajukan pembatalan nota ini ke master.\n\nTulis alasan (mis. pelanggan tukar barang, salah input):','');
+  if(a===null)return;if(!a.trim())return alert('Alasan wajib diisi');
+  const j=await act({action:'batalAjukan',id:t.id,alasan:a.trim()});
+  if(j){alert('Pengajuan terkirim. Menunggu persetujuan master.');renderNotaBatal(t)}
+}
+async function pbTarik(pid){if(!confirm('Tarik pengajuan pembatalan ini?'))return;const j=await act({action:'batalTarik',pid});if(j&&notaT)renderNotaBatal(notaT)}
+async function pbPutus(pid,p){
+  if(p==='setuju'){
+    if(!confirm('Setujui dan batalkan nota ini? Stok dikembalikan dan pembayaran dicatat sebagai pengembalian.'))return;
+    const j=await act({action:'batalPutus',pid,putusan:'setuju'});if(j&&j.last)showNota(j.last);return;
+  }
+  const t=prompt('Alasan menolak pengajuan (wajib diisi):');if(t===null)return;
+  if(!t.trim())return alert('Alasan wajib diisi');
+  const j=await act({action:'batalPutus',pid,putusan:'tolak',ket:t.trim()});if(j&&notaT)renderNotaBatal(notaT);
+}
 let mtPid='';
 function mtBuka(pid){
   const t=notaT;if(!t||!isM())return;
@@ -1951,6 +1993,7 @@ async function saveRs(){
 }
 
 function renderHist(){
+  renderBatalPend();
   const today=new Date().toDateString(),isT=ms=>new Date(Number(ms)).toDateString()===today;
   const hr=D.transaksi.filter(t=>isT(t.waktu)&&t.status!=='Dibatalkan');
   $('#hari').textContent=rp(hr.reduce((s,t)=>s+Number(t.total),0));
@@ -1976,7 +2019,7 @@ function renderHist(){
   D.transaksi.forEach(t=>{if(t.status==='Dibatalkan')return;const k=hk(t.waktu);(hs[k]=hs[k]||{n:0,t:0});hs[k].n++;hs[k].t+=Number(t.total)||0});
   let hprev='';
   const hRow=t=>{const k=hk(t.waktu);let sep='';if(k!==hprev){hprev=k;const r=hs[k]||{n:0,t:0};sep=`<div class="hsep"><b>${new Date(Number(t.waktu)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><span>${r.n} nota · ${rp(r.t)}</span></div>`}
-    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
+    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${pbMenunggu(t.id)?' · <span class="low">⏳ pengajuan batal</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
   const bi=hariWIB().slice(0,7),mk=t=>hk(t.waktu).slice(0,7);
   const hIni=D.transaksi.filter(t=>isT(t.waktu)),hBulan=D.transaksi.filter(t=>!isT(t.waktu)&&mk(t)===bi);
   hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">Belum ada transaksi hari ini.</p>';
