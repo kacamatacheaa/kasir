@@ -176,13 +176,13 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <p class="fld"><small>Kategori (kelompok produk, mis. Frame, Lensa, Sunglasses)</small><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
       <datalist id="katList"></datalist>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
+      <div class="row" style="margin:4px 0 8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
       <div class="grid">
         <div class="fld"><small>Harga jual</small><input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual"></div>
         <div class="fld"><small>Harga asli / modal</small><input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)"></div>
         <div class="fld"><small>Batas stok menipis (diberi peringatan jika stok ≤ angka ini)</small><input id="f_min" type="number" inputmode="numeric" placeholder="Batas stok menipis"></div>
         <div class="fld"><small>Stok (produk tanpa varian). 999999999 = tak terhingga</small><input id="f_stok" type="number" inputmode="numeric" placeholder="Stok"></div>
       </div>
-      <div class="row" style="margin-top:8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
       <div id="vars"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         <button class="pri" onclick="saveProduct()">Simpan produk</button>
@@ -410,7 +410,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 <div id="rsModal" class="hide"><div>
   <b id="rsTitle"></b>
   <div id="rsInfo" style="color:var(--mut);margin:4px 0 10px"></div>
-  <select id="rsVar" class="hide" onchange="renderRs()"></select>
+  <div id="rsRows" class="hide"></div>
   <input id="rsQty" type="number" inputmode="numeric" placeholder="Jumlah barang masuk" oninput="renderRs()" style="margin-top:6px">
   <input id="rsModalIn" type="number" inputmode="numeric" placeholder="Harga modal baru per barang" oninput="renderRs()" style="margin-top:6px">
   <div id="rsPrev" style="margin-top:8px;min-height:40px"></div>
@@ -1973,37 +1973,71 @@ function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id}
 let rsId=null;
 function rsState(){
   const p=findP(rsId);if(!p)return null;
-  const vs=p.varian||[];let s0,m0,vn='';
-  if(vs.length){const x=vs.find(y=>y.n===$('#rsVar').value)||vs[0];vn=x.n;s0=Number(x.s)||0;m0=x.m!=null?Number(x.m):Number(p.modal)||0}
-  else{s0=Number(p.stok)||0;m0=Number(p.modal)||0}
-  return {p,vn,s0:Math.max(0,s0),m0,inf:s0>=TAK};
+  const s0=Number(p.stok)||0;
+  return {p,s0:Math.max(0,s0),m0:Number(p.modal)||0,inf:s0>=TAK};
+}
+function rsBaris(){        // produk bervarian: satu baris per warna/varian
+  const p=findP(rsId);if(!p||!(p.varian||[]).length)return null;
+  return p.varian.map((x,i)=>{const s0=Number(x.s)||0,inf=s0>=TAK,el=$('#rsq'+i),v=el?(inf?(el.checked?'1':''):el.value):'';
+    return {i,n:x.n,s0:Math.max(0,s0),m0:x.m!=null?Number(x.m):Number(p.modal)||0,inf,v}});
 }
 function openRs(id){
   const p=findP(id);if(!p)return;rsId=id;
   $('#rsTitle').textContent='Kulakan: '+p.nama;
-  const vs=p.varian||[],sel=$('#rsVar');
-  sel.classList.toggle('hide',!vs.length);
-  sel.innerHTML=vs.map(x=>`<option value="${esc(x.n)}">${esc(x.n)} (stok ${stk(x.s)})</option>`).join('');
+  const vs=p.varian||[];
+  $('#rsRows').classList.toggle('hide',!vs.length);
+  $('#rsRows').innerHTML=vs.map((x,i)=>{const inf=(Number(x.s)||0)>=TAK;
+    return `<div class="item" style="margin:4px 0;align-items:center;gap:8px"><div style="flex:1;min-width:0">${esc(x.n)}<small>stok ${stk(x.s)} · modal ${rp(x.m!=null?Number(x.m):Number(p.modal)||0)}</small></div>`
+      +(inf?`<label style="flex:none;font-size:13px"><input type="checkbox" id="rsq${i}" onchange="renderRs()" style="width:auto"> ganti modal</label>`
+           :`<input type="number" inputmode="numeric" id="rsq${i}" placeholder="Jumlah" oninput="renderRs()" style="width:96px;flex:none;margin:0">`)+`</div>`}).join('');
   $('#rsQty').value='';$('#rsModalIn').value='';
+  $('#rsModalIn').placeholder=vs.length?'Harga modal baru per barang (sama untuk semua warna)':'Harga modal baru per barang';
   $('#rsModal').classList.remove('hide');renderRs();
 }
 function closeRs(){$('#rsModal').classList.add('hide');rsId=null}
 function renderRs(){
+  const rows=rsBaris(),m=$('#rsModalIn').value;
+  if(rows){
+    $('#rsQty').classList.add('hide');
+    const tot=rows.reduce((a,x)=>a+(x.inf?0:x.s0),0);
+    $('#rsInfo').textContent='Isi jumlah untuk setiap warna yang dikulak, kosongkan yang tidak. Stok total sekarang '+tot+'.';
+    const isi=rows.filter(x=>x.v!==''&&(x.inf||+x.v>=1));
+    if(!isi.length||m===''||!(+m>=0)){$('#rsPrev').innerHTML='<small style="color:var(--mut)">'+(!isi.length?'Isi jumlah barang masuk minimal untuk satu warna, dan harga modal baru per barang.':'Isi harga modal baru per barang (berlaku untuk semua warna yang diisi).')+'</small>';return}
+    const tq=isi.reduce((a,x)=>a+(x.inf?0:+x.v),0);
+    $('#rsPrev').innerHTML=isi.map(x=>x.inf?`<div>${esc(x.n)}: modal jadi <b>${rp(+m)}</b> <small style="color:var(--mut)">(menggantikan, stok tak terhingga)</small></div>`
+      :`<div>${esc(x.n)}: stok <b>${x.s0}</b> → <b>${x.s0+(+x.v)}</b> · modal rata-rata <b>${rp(Math.round((x.s0*x.m0+(+x.v)*(+m))/(x.s0+(+x.v))))}</b></div>`).join('')
+      +`<small style="color:var(--mut)">Total barang masuk ${tq} · belanja ${rp(tq*(+m))}</small>`;
+    return;
+  }
   const st=rsState();if(!st)return;
   $('#rsQty').classList.toggle('hide',st.inf);
   $('#rsInfo').textContent=st.inf?'Stok tak terhingga · modal sekarang '+rp(st.m0):'Stok sekarang '+st.s0+' · modal sekarang '+rp(st.m0);
-  const q=+$('#rsQty').value,m=$('#rsModalIn').value;
+  const q=+$('#rsQty').value;
   if(st.inf){$('#rsPrev').innerHTML=m===''||!(+m>=0)?'<small style="color:var(--mut)">Barang stok tak terhingga (jasa / pesanan khusus): modal baru <b>menggantikan</b> modal lama, tidak dirata-rata.</small>':'Modal jadi <b>'+rp(+m)+'</b> (menggantikan modal lama)';return}
   if(!(q>=1)||m===''||!(+m>=0)){$('#rsPrev').innerHTML='<small style="color:var(--mut)">Isi jumlah dan modal baru untuk melihat modal rata-rata.</small>';return}
   const baru=Math.round((st.s0*st.m0+q*(+m))/(st.s0+q));
   $('#rsPrev').innerHTML=`Stok jadi <b>${st.s0+q}</b><br>Modal rata-rata jadi <b>${rp(baru)}</b><br><small style="color:var(--mut)">(${st.s0} × ${rp(st.m0)} + ${q} × ${rp(+m)}) ÷ ${st.s0+q}</small>`;
 }
 async function saveRs(){
+  const rows=rsBaris(),m=$('#rsModalIn').value;
+  if(rows){
+    const baris=[];
+    for(const x of rows){
+      if(x.v==='')continue;
+      if(x.inf){baris.push({vr:x.n,qty:1});continue}
+      const q=+x.v;if(!Number.isInteger(q)||q<1)return alert('Jumlah untuk "'+x.n+'" harus bilangan bulat minimal 1 (kosongkan kalau tidak dikulak)');
+      baris.push({vr:x.n,qty:q});
+    }
+    if(!baris.length)return alert('Isi jumlah barang masuk minimal untuk satu warna');
+    if(m===''||!(+m>=0))return alert('Isi harga modal baru');
+    if(await act({action:'restock',id:rsId,modal:+m,baris}))closeRs();
+    return;
+  }
   const st=rsState();if(!st)return;
-  const q=+$('#rsQty').value,m=$('#rsModalIn').value;
+  const q=+$('#rsQty').value;
   if(!st.inf&&(!Number.isInteger(q)||q<1))return alert('Jumlah barang masuk minimal 1');
   if(m===''||!(+m>=0))return alert('Isi harga modal baru');
-  if(await act({action:'restock',id:rsId,vr:st.vn,qty:st.inf?1:q,modal:+m}))closeRs();
+  if(await act({action:'restock',id:rsId,vr:'',qty:st.inf?1:q,modal:+m}))closeRs();
 }
 
 function renderHist(){
