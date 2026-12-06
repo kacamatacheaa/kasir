@@ -156,6 +156,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="kasWarn" class="hide" style="background:#fdecea;border:1px solid #d93025;color:#a50e0e;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px"><b>Kas awal hari ini belum diisi.</b> Hitung uang di laci dan isi di tab Kas dulu, baru bisa berjualan. <button class="pri" onclick="document.querySelector('nav button[data-t=kas]').click()" style="margin-top:6px">Isi kas awal</button></div>
       <div id="cartBar">
         <b>Keranjang <span id="cartCount" style="color:var(--mut);font-weight:400"></span></b>
+        <div id="custKasir" class="hide" style="margin:4px 0"></div>
         <div id="cart"></div>
         <div class="row" style="margin-top:6px"><span>Total</span><span class="tot" id="total" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout" onclick="openCheckout()" disabled>Bayar</button></div>
       </div>
@@ -1500,9 +1501,22 @@ function showCustSel(){
   $('#custSel').classList.toggle('hide',!has);
   $('#custPick').classList.toggle('hide',has);
   if(has)$('#custSel').innerHTML=`<div>${esc(selCust.nama)}<small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Ganti</button>`;
-  renderCPick();
+  renderCPick();renderCustKasir();
 }
 function clearCust(){selCust=null;cBaruOpen=false;$('#ccari').value='';$('#cn_nama').value='';$('#cn_wa').value='';$('#cBaru').classList.add('hide');$('#btnCBaru').textContent='+ Customer baru';showCustSel()}
+function pakaiCust(id){
+  const c=findC(id);if(!c)return;
+  selCust=c;cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value='';
+  document.querySelector('nav button[data-t=kasir]').click();
+  showCustSel();renderCustKasir();
+  if(cartItems().length&&$('#checkout').classList.contains('hide'))openCheckout();
+  const b=$('#custBox');if(b&&b.scrollIntoView)b.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function renderCustKasir(){
+  const e=$('#custKasir');if(!e)return;
+  e.classList.toggle('hide',!selCust);
+  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6"><div>Customer: <b>${esc(selCust.nama)}</b><small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Lepas</button></div>`;
+}
 function toggleCBaru(){
   cBaruOpen=!cBaruOpen;
   $('#cBaru').classList.toggle('hide',!cBaruOpen);
@@ -1514,7 +1528,7 @@ function renderCust(){
   const q=$('#cq').value.trim(),r=RES.cust,l=r?r.items:[];
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli <b style="color:var(--ink)">${rp(c.total)}</b></span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div style="margin-top:8px"><button onclick="openResep('${c.id}')">Ukuran mata</button></div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli <b style="color:var(--ink)">${rp(c.total)}</b></span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
