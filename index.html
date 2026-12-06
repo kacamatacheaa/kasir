@@ -181,9 +181,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <div class="fld"><small>Batas stok menipis (diberi peringatan jika stok ≤ angka ini)</small><input id="f_min" type="number" inputmode="numeric" placeholder="Batas stok menipis"></div>
         <div class="fld"><small>Stok (produk tanpa varian). 999999999 = tak terhingga</small><input id="f_stok" type="number" inputmode="numeric" placeholder="Stok"></div>
       </div>
+      <div class="row" style="margin-top:8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
       <div id="vars"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
-        <button onclick="addVarBtn()">+ Tambah varian</button>
         <button class="pri" onclick="saveProduct()">Simpan produk</button>
         <button onclick="resetForm()">Batal</button>
       </div>
