@@ -50,8 +50,10 @@ input[type=checkbox]{width:auto}
 .eg select{padding:7px 2px;min-width:0}
 /* penanda isian: kotak yang sudah diisi berwarna + tebal, yang masih kosong polos dengan tanda — */
 .eg input::placeholder,#r_pd::placeholder,#r_cat::placeholder,#cr_pd::placeholder,#cr_cat::placeholder{color:var(--line);opacity:1}
-.eg input:not(:placeholder-shown),.eg select:required:valid,#r_pd:not(:placeholder-shown),#r_cat:not(:placeholder-shown),#cr_pd:not(:placeholder-shown),#cr_cat:not(:placeholder-shown),#c_nama:not(:placeholder-shown),#c_wa:not(:placeholder-shown),#c_th:not(:placeholder-shown),#c_lt:required:valid,#c_lb:required:valid{background:color-mix(in srgb,var(--acc) 24%,var(--card));border-color:var(--accD,var(--acc));font-weight:600}
+.eg input:not(:placeholder-shown),.eg select:required:valid,#r_pd:not(:placeholder-shown),#r_cat:not(:placeholder-shown),#cr_pd:not(:placeholder-shown),#cr_cat:not(:placeholder-shown),#c_nama:not(:placeholder-shown),#c_wa:not(:placeholder-shown),#c_th:not(:placeholder-shown),#c_lt:required:valid,#c_lb:required:valid,#c_alamat:not(:placeholder-shown),#aqModal input:not([type=date]):not(:placeholder-shown),#aqModal select:required:valid{background:color-mix(in srgb,var(--acc) 24%,var(--card));border-color:var(--accD,var(--acc));font-weight:600}
 .eg select:required:invalid{color:var(--mut)}
+.aqNo{min-width:54px;height:54px;border-radius:12px;background:var(--pri,var(--acc));color:var(--priT,var(--accT));font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.aqSt{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;border:1px solid var(--line);white-space:nowrap}.aqSt.m{background:#fff3cd;border-color:#e0b100;color:#6b5200}.aqSt.d{background:#d6ecff;border-color:#4a90d9;color:#0b3d6b}.aqSt.s{background:#d9f2e3;border-color:#2e9e5e;color:#14532d}
 .sec{display:block;margin:12px 0 4px;font-weight:600;color:var(--ink);font-size:13px}
 .leg{display:block;color:var(--mut);font-size:12px;margin:2px 0 4px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px;background:color-mix(in srgb,var(--acc) 24%,var(--card));border:1px solid var(--accD,var(--acc))}
@@ -126,9 +128,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -155,6 +157,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <button data-t="stok">Stok</button>
     <button data-t="riwayat">Riwayat</button>
     <button data-t="customer">Customer</button>
+    <button data-t="antri" id="navA">Antrian cek mata</button>
     <button data-t="kas">Kas</button>
     <button data-t="cek">Cek Stok</button>
     <button data-t="voucher" id="navV" class="hide">Voucher</button>
@@ -283,6 +286,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <input id="c_nama" maxlength="60" placeholder="Nama">
         <input id="c_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (mis. 0812…)">
       </div>
+      <input id="c_alamat" maxlength="120" placeholder="Alamat" style="margin-top:6px">
       <div style="margin-top:6px"><small style="color:var(--mut)">Tanggal lahir (opsional, untuk ucapan ulang tahun)</small>
         <div class="grid" style="margin-top:2px"><select id="c_lt"></select><select id="c_lb"></select></div><input id="c_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir (opsional, mis. 1990)" style="margin-top:6px"></div>
       <details id="cr_det" style="margin-top:8px"><summary style="cursor:pointer;padding:8px 0;font-weight:600">Ukuran mata (opsional)</summary>
@@ -314,6 +318,15 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <small style="color:var(--mut)" id="ulInfo"></small>
       <div id="ulList" style="margin-top:8px"></div>
       <small style="color:var(--mut)">Tombol membuka WhatsApp dengan kalimat ucapan yang berbeda untuk tiap customer. Anda tinggal menekan kirim di WhatsApp. Setelah ditekan, tombol tidak bisa dipakai lagi untuk tahun ini.</small>
+    </section>
+
+    <section id="p_antri" class="hide">
+      <div id="aqInfo" style="color:var(--mut);margin-bottom:8px"></div>
+      <div id="aqList"></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Alamat formulir untuk customer</summary>
+        <small style="color:var(--mut);display:block">Customer membuka alamat ini dari kode QR di toko, lalu mengisi data dan mendapat nomor antrian.</small>
+        <div class="row" style="margin-top:6px"><input id="aqUrl" readonly style="flex:1"><button onclick="aqSalin()">Salin</button></div>
+      </details>
     </section>
 
     <section id="p_laporan" class="hide">
@@ -405,6 +418,38 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="kembali" style="margin-top:6px;color:var(--mut)"></div>
   </div>
   <div class="row" style="margin-top:12px"><button class="pri" onclick="pay()" style="flex:1">Proses pembayaran</button><button onclick="closeCheckout()" style="flex:1">Batal</button></div>
+</div></div>
+
+<div id="aqModal" class="hide"><div>
+  <b id="aqTitle"></b>
+  <div id="aqAda" class="hide" style="margin:6px 0;padding:8px;border-radius:8px;background:#fff3cd;color:#6b5200;font-size:13px"></div>
+  <input type="hidden" id="aq_id">
+  <span class="leg" style="margin-top:8px"><i></i>Kotak berwarna = sudah diisi · kotak polos = belum diisi</span>
+  <span class="sec">Data customer</span>
+  <input id="aq_nama" maxlength="60" placeholder="Nama lengkap">
+  <input id="aq_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp" style="margin-top:6px">
+  <div class="grid" style="margin-top:6px"><select id="aq_lt"></select><select id="aq_lb"></select></div>
+  <input id="aq_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir" style="margin-top:6px">
+  <input id="aq_alamat" maxlength="120" placeholder="Alamat" style="margin-top:6px">
+  <small id="aqLast" style="color:var(--mut);display:block;margin-top:4px"></small>
+  <span class="sec">Hasil cek mata</span>
+  <small style="color:var(--mut)">Tanggal periksa</small>
+  <input id="aq_tgl" type="date">
+  <span class="sec">Ukuran kacamata</span><div class="eg">
+    <span></span><small>SPH</small><small>CYL</small><small>AXIS</small><small>ADD</small>
+    <b>R</b><input id="aq_od_sph" placeholder="—" autocomplete="off"><input id="aq_od_cyl" placeholder="—" autocomplete="off"><input id="aq_od_axis" placeholder="—" inputmode="numeric" autocomplete="off"><input id="aq_od_add" placeholder="—" autocomplete="off">
+    <b>L</b><input id="aq_os_sph" placeholder="—" autocomplete="off"><input id="aq_os_cyl" placeholder="—" autocomplete="off"><input id="aq_os_axis" placeholder="—" inputmode="numeric" autocomplete="off"><input id="aq_os_add" placeholder="—" autocomplete="off">
+  </div>
+  <span class="sec">Prisma (kosongkan bila tidak ada)</span><div class="eg eg2">
+    <span></span><small>PRISMA</small><small>BASE</small>
+    <b>R</b><input id="aq_od_prisma" placeholder="—" inputmode="decimal" autocomplete="off"><select id="aq_od_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
+    <b>L</b><input id="aq_os_prisma" placeholder="—" inputmode="decimal" autocomplete="off"><select id="aq_os_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
+  </div>
+  <small style="color:var(--mut);display:block;margin-top:6px">SPH/CYL/ADD tanpa titik: -125 = -1,25 · +50 = +0,50 · PL = plano.</small>
+  <span class="sec">Lainnya</span><div class="grid"><input id="aq_pd" placeholder="PD"><input id="aq_cat" maxlength="120" placeholder="Catatan"></div>
+  <div id="aq_pt"></div>
+  <small style="color:var(--mut);display:block;margin-top:8px">Setelah disimpan, customer langsung dipilih di Kasir. Hasil cek mata hanya catatan internal dan tidak tampil di nota.</small>
+  <div class="row" style="margin-top:10px"><button class="pri" onclick="aqSimpan()" style="flex:1">Simpan dan pakai di kasir</button><button onclick="aqTutup()" style="flex:1">Tutup</button></div>
 </div></div>
 
 <div id="resepModal" class="hide"><div>
@@ -602,6 +647,7 @@ function viewObj(){
   else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust'}
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
   if(tabAktif==='ultah'&&isU()){v.ub=1}
+  if(tabAktif==='antri'){v.aq=1}
   if(tabAktif==='laporan'&&isM()){v.lm=$('#l_bln').value||hariWIB().slice(0,7)}
   if(tabAktif==='riwayat'){const l=[...histBln].filter(m=>!RES.rb[m]);if(l.length)v.rb=l.slice(0,3).join(',')}
   if(tabAktif==='cek'){const el=$('#o_tgl');if(el.dataset.auto==='1')el.value=hariWIB();v.os=el.value||hariWIB();if(isM()&&cekBuka.bulan)v.om=$('#o_bln').value||hariWIB().slice(0,7)}
@@ -626,6 +672,7 @@ function applyData(j,vk){
   if(j.hasilBulan)RES.bln=j.hasilBulan;
   if(j.hasilLaporan)RES.lap=j.hasilLaporan;
   if(j.hasilUltah)RES.ult=j.hasilUltah;
+  if(j.hasilAntri)RES.aq=j.hasilAntri;
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
   if(j.cekN!==undefined)RES.cekN=j.cekN;
   if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
@@ -796,7 +843,7 @@ function start(){
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['kasir','stok','riwayat','customer','kas','cek','voucher','laporan','ultah'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
+  ['kasir','stok','riwayat','customer','antri','kas','cek','voucher','laporan','ultah'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
   tabAktif=b.dataset.t;if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
 });
 
@@ -804,7 +851,7 @@ const isM=()=>!!(D.me&&D.me.peran==='master');
 const isU=()=>!!(D.me&&(D.me.peran==='master'||D.me.peran==='admin'));      // admin = karyawan + tab Ulang tahun
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();ptRender('cr');ptRender('r');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -995,7 +1042,7 @@ let rCid=null;
 const tglWIB=ms=>new Date(Number(ms)+7*3600000).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 const tglISO=ms=>new Date(Number(ms)+7*3600000).toISOString().slice(0,10);
 const hariIni=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
-document.querySelectorAll('.eg input').forEach(i=>{if(!i.placeholder)i.placeholder='—'});document.querySelectorAll('.eg select,#c_lt,#c_lb').forEach(s=>s.required=true);
+document.querySelectorAll('.eg input').forEach(i=>{if(!i.placeholder)i.placeholder='—'});document.querySelectorAll('.eg select,#c_lt,#c_lb,#aq_lt,#aq_lb').forEach(s=>s.required=true);
 // ---- Pilihan petugas (refraksionis, sales frame, sales lensa, faset): ketuk nama untuk memilih, boleh lebih dari satu ----
 const PTK=[['rf','Refraksionis'],['sf','Sales frame'],['sl','Sales lensa'],['fs','Faset']];
 const PT={};      // PT.cr / PT.r = {rf:Set,...}
@@ -1674,8 +1721,8 @@ function showCustSel(){
   renderCPick();renderCustKasir();
 }
 function clearCust(){selCust=null;cBaruOpen=false;$('#ccari').value='';$('#cn_nama').value='';$('#cn_wa').value='';$('#cBaru').classList.add('hide');$('#btnCBaru').textContent='+ Customer baru';showCustSel()}
-function pakaiCust(id){
-  const c=findC(id);if(!c)return;
+function pakaiCust(id,obj){
+  const c=obj||findC(id);if(!c)return;
   selCust=c;cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value='';
   document.querySelector('nav button[data-t=kasir]').click();
   showCustSel();renderCustKasir();
@@ -1702,11 +1749,11 @@ function renderCust(){
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
-function resetCust(){['c_id','c_nama','c_wa'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
+function resetCust(){['c_id','c_nama','c_wa','c_alamat'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
 function editCust(id){
   const c=findC(id);if(!c)return;
   $('#c_id').value=c.id;$('#c_nama').value=c.nama;$('#c_wa').value=c.wa?'0'+c.wa.replace(/^62/,''):'';
-  $('#c_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#c_lt').value=c.lahir?c.lahir.slice(3):'';$('#c_th').value=c.tahun||'';
+  $('#c_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#c_lt').value=c.lahir?c.lahir.slice(3):'';$('#c_th').value=c.tahun||'';$('#c_alamat').value=c.alamat||'';
   $('#cFormTitle').textContent='Ubah customer';scrollTo({top:0,behavior:'smooth'});
 }
 async function saveCust(){
@@ -1717,7 +1764,7 @@ async function saveCust(){
   if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
   if(th&&(!/^\d{4}$/.test(th)||+th<1900||+th>new Date().getFullYear()))return alert('Tahun lahir tidak valid (4 angka, mis. 1990)');
   if(!!lt!==!!lb)return alert('Tanggal lahir: pilih tanggal DAN bulan, atau kosongkan keduanya');
-  const g=i=>$('#'+i).value.trim(),customer={id:$('#c_id').value||undefined,nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:''};
+  const g=i=>$('#'+i).value.trim(),customer={id:$('#c_id').value||undefined,nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:$('#c_alamat').value.trim()};
   if(CR_ID.some(i=>g(i))){      // ukuran mata diisi: simpan sekaligus dengan customer
     customer.resep={tanggal:g('cr_tgl'),
       od:{sph:g('cr_od_sph'),cyl:g('cr_od_cyl'),axis:g('cr_od_axis'),add:g('cr_od_add'),prisma:g('cr_od_prisma'),base:g('cr_od_base')},
@@ -1729,8 +1776,69 @@ async function saveCust(){
 function delCust(id){const c=findC(id);if(c&&confirm('Hapus customer "'+c.nama+'"? Riwayat transaksinya tetap tersimpan.'))act({action:'deleteCustomer',id})}
 (function(){
   $('#c_lt').innerHTML='<option value="">Tanggal</option>'+Array.from({length:31},(_,i)=>{const d=String(i+1).padStart(2,'0');return `<option value="${d}">${i+1}</option>`}).join('');
+  $('#aq_lt').innerHTML=$('#c_lt').innerHTML;
   $('#c_lb').innerHTML='<option value="">Bulan</option>'+BLN.map((b,i)=>`<option value="${String(i+1).padStart(2,'0')}">${b}</option>`).join('');
+  $('#aq_lb').innerHTML=$('#c_lb').innerHTML;
 })();
+// ---- Antrian cek mata ----
+const AQ_URL={'AKfycbzGfPy0FwmhYADY1hy-06A-dvl3Y2FklSo3P4Skyod_a4blKg-Q_Vnf8q-KG4Z1K0lcUA':'https://kacamatacheaa.com/antri/','AKfycbz9uIcTWtOVNi26OZOL9UueRZZBHX09KnnMrimXN_Z1EJWUxXI3j5zv7Gq46T5w_ez-JQ':'https://kacamatacheaa.com/antri-borobudur/'};
+const aqNo=n=>String(n).padStart(3,'0');
+function aqItem(c){
+  const st=c.status==='Selesai'?['s','Selesai']:c.status==='Dicek'?['d','Sedang dicek']:c.status==='Batal'?['','Batal']:['m','Menunggu'];
+  const lh=c.lahir?lhrTxt({lahir:c.lahir,tahun:c.tahun}):'';
+  const det=[waTxt(c.wa),lh?'lahir '+lh:''].filter(Boolean).join(' · ');
+  const btn=c.status==='Menunggu'?`<button onclick="aqStatus('${c.id}','Dicek')">Mulai cek</button><button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
+    :c.status==='Dicek'?`<button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button onclick="aqStatus('${c.id}','Menunggu')">Kembali ke antrian</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
+    :c.status==='Selesai'&&c.cid?`<button onclick="aqPakai('${c.cid}','${esc(c.wa)}')">Pakai di kasir</button>`:'';
+  return `<div class="item" style="display:block${c.status==='Batal'?';opacity:.55':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;gap:10px;min-width:0"><div class="aqNo">${aqNo(c.nomor)}</div><div style="min-width:0"><b>${esc(c.nama)}</b><small style="display:block">${esc(det)}</small>${c.alamat?`<small style="display:block">${esc(c.alamat)}</small>`:''}${c.terakhir?`<small style="display:block">Terakhir cek mata: ${esc(c.terakhir)}</small>`:''}<small style="display:block">Daftar ${jamWIB(c.dibuat)}${c.oleh?' · '+(c.status==='Selesai'?'selesai oleh ':c.status==='Dicek'?'dicek oleh ':'')+esc(c.oleh):''}</small></div></div><span class="aqSt ${st[0]}">${st[1]}</span></div>${c.ada?`<small style="display:block;margin-top:6px;color:#6b5200">Nomor WA ini sudah terdaftar atas nama "${esc(c.ada.nama)}". Hasil cek mata akan tersambung ke customer tersebut.</small>`:''}${btn?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${btn}</div>`:''}</div>`;
+}
+function renderAntri(){
+  const r=RES.aq;if(!r){$('#aqList').innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
+  const l=r.items||[],aktif=l.filter(x=>x.status==='Menunggu'||x.status==='Dicek'),lain=l.filter(x=>!(x.status==='Menunggu'||x.status==='Dicek'));
+  $('#aqInfo').textContent=l.length?aktif.length+' dalam antrian · '+l.filter(x=>x.status==='Selesai').length+' selesai hari ini':'';
+  $('#aqList').innerHTML=(aktif.map(aqItem).join('')||'<p style="color:var(--mut)">Belum ada antrian. Customer mendaftar lewat kode QR di toko.</p>')+(lain.length?'<h4 style="margin:14px 0 6px">Selesai / batal</h4>'+lain.map(aqItem).join(''):'');
+  const k=(cfg.url||'').match(/\/s\/([^/]+)\//);$('#aqUrl').value=(k&&AQ_URL[k[1]])||'(alamat formulir belum diatur untuk cabang ini)';
+}
+function aqSalin(){const v=$('#aqUrl').value;try{navigator.clipboard.writeText(v)}catch(e){$('#aqUrl').select();document.execCommand('copy')}}
+function aqStatus(id,st){act({action:'antriStatus',id,status:st})}
+function aqBatal(id){const c=((RES.aq&&RES.aq.items)||[]).find(x=>x.id===id);if(c&&confirm('Batalkan antrian nomor '+aqNo(c.nomor)+' ('+c.nama+')?'))act({action:'antriStatus',id,status:'Batal'})}
+async function aqPakai(cid,wa){
+  const c=findC(cid);if(c)return pakaiCust(cid);
+  try{const j=await api(null,qsOf({vk:'-|-',cq:wa,clim:5}));const x=j.hasilCust&&j.hasilCust.items.find(i=>i.id===cid);
+    if(x)return pakaiCust(cid,x)}catch(e){}
+  alert('Customer tidak ditemukan. Cari namanya di tab Customer.');
+}
+const AQ_ID=['aq_nama','aq_wa','aq_th','aq_alamat','aq_od_sph','aq_od_cyl','aq_od_axis','aq_od_add','aq_od_prisma','aq_od_base','aq_os_sph','aq_os_cyl','aq_os_axis','aq_os_add','aq_os_prisma','aq_os_base','aq_pd','aq_cat'];
+function aqBuka(id){
+  const c=((RES.aq&&RES.aq.items)||[]).find(x=>x.id===id);if(!c)return;
+  AQ_ID.forEach(i=>$('#'+i).value='');
+  $('#aq_id').value=id;$('#aqTitle').textContent='Hasil cek mata · No. '+aqNo(c.nomor);
+  $('#aq_nama').value=c.nama;$('#aq_wa').value=c.wa?'0'+c.wa.replace(/^62/,''):'';
+  $('#aq_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#aq_lt').value=c.lahir?c.lahir.slice(3):'';$('#aq_th').value=c.tahun||'';
+  $('#aq_alamat').value=c.alamat||'';$('#aq_tgl').value=hariIni();
+  $('#aqLast').textContent=c.terakhir?'Terakhir cek mata (menurut customer): '+c.terakhir:'';
+  const a=$('#aqAda');a.classList.toggle('hide',!c.ada);if(c.ada)a.textContent='Nomor WA ini sudah terdaftar atas nama "'+c.ada.nama+'". Data akan tersambung ke customer tersebut; nama lama tidak berubah.';
+  ptSet('aq',{});
+  if(c.status==='Menunggu')act({action:'antriStatus',id,status:'Dicek'});
+  $('#aqModal').classList.remove('hide');
+}
+function aqTutup(){$('#aqModal').classList.add('hide')}
+async function aqSimpan(){
+  const g=i=>$('#'+i).value.trim(),nama=g('aq_nama'),wa=g('aq_wa');
+  if(!nama)return alert('Nama customer wajib diisi');
+  const n=normWa(wa);if(n.length<9||n.length>15)return alert('Nomor WhatsApp tidak valid');
+  const lt=$('#aq_lt').value,lb=$('#aq_lb').value,th=g('aq_th');
+  if(!!lt!==!!lb)return alert('Tanggal lahir: pilih tanggal DAN bulan, atau kosongkan keduanya');
+  if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
+  if(th&&(!/^\d{4}$/.test(th)||+th<1900||+th>new Date().getFullYear()))return alert('Tahun lahir tidak valid (4 angka, mis. 1990)');
+  if(!['sph','cyl','axis','add'].some(k=>g('aq_od_'+k)||g('aq_os_'+k))&&!g('aq_pd'))return alert('Isi minimal satu ukuran hasil cek mata');
+  const j=await act({action:'antriSimpan',id:g('aq_id'),data:{nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:g('aq_alamat')},
+    resep:{tanggal:g('aq_tgl'),
+      od:{sph:g('aq_od_sph'),cyl:g('aq_od_cyl'),axis:g('aq_od_axis'),add:g('aq_od_add'),prisma:g('aq_od_prisma'),base:g('aq_od_base')},
+      os:{sph:g('aq_os_sph'),cyl:g('aq_os_cyl'),axis:g('aq_os_axis'),add:g('aq_os_add'),prisma:g('aq_os_prisma'),base:g('aq_os_base')},
+      pd:g('aq_pd'),catatan:g('aq_cat'),petugas:ptGet('aq')}});
+  if(j&&j.antriCust){aqTutup();pakaiCust(j.antriCust.id,j.antriCust)}
+}
 // ---- Ucapan ulang tahun (master) ----
 const UL_BUKA=['Halo Kak {n}','Hai Kak {n}','Salam sehat Kak {n}','Kak {n} yang baik','Halo {n}','Hai {n}','Hai hai Kak {n}','Dear Kak {n}'];
 const UL_INTI=['selamat ulang tahun ya! 🎂','hari ini hari spesial Kakak, selamat ulang tahun! 🎉','happy birthday! 🎂','selamat bertambah usia ya Kak! 🎈','kami ikut bahagia di hari ulang tahun Kakak 🎂','selamat ulang tahun, semoga hari ini penuh senyum! 😊','met ulang tahun ya Kak! 🎉','di hari ulang tahunnya, kami mengucapkan selamat! 🎂'];
