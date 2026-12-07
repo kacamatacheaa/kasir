@@ -31,6 +31,8 @@ main{padding:0 14px 90px;max-width:760px;margin:auto}
 button,input{font:inherit;color:inherit}
 button{padding:9px 14px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
 button.on{background:var(--acc);color:var(--accT);border-color:var(--accD,var(--acc))}
+.ptg{margin-top:8px}.ptg>small{display:block;color:var(--mut);margin-bottom:3px}.ptg .row{flex-wrap:wrap;gap:6px}
+.ptg button{padding:5px 11px;border-radius:16px;font-size:13px}.ptg button.on{background:var(--pri,var(--acc));color:var(--priT,var(--accT));border-color:var(--pri,var(--acc));font-weight:600}
 button.pri{background:var(--pri,var(--acc));color:var(--priT,var(--accT));border-color:var(--pri,var(--acc))}
 button.del{color:var(--warn)}
 input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
@@ -46,6 +48,13 @@ input[type=checkbox]{width:auto}
 .eg small{text-align:center;color:var(--mut)}
 .eg2{grid-template-columns:26px 1fr 1fr}
 .eg select{padding:7px 2px;min-width:0}
+/* penanda isian: kotak yang sudah diisi berwarna + tebal, yang masih kosong polos dengan tanda — */
+.eg input::placeholder,#r_pd::placeholder,#r_cat::placeholder,#cr_pd::placeholder,#cr_cat::placeholder{color:var(--line);opacity:1}
+.eg input:not(:placeholder-shown),.eg select:required:valid,#r_pd:not(:placeholder-shown),#r_cat:not(:placeholder-shown),#cr_pd:not(:placeholder-shown),#cr_cat:not(:placeholder-shown),#c_nama:not(:placeholder-shown),#c_wa:not(:placeholder-shown),#c_th:not(:placeholder-shown),#c_lt:required:valid,#c_lb:required:valid{background:color-mix(in srgb,var(--acc) 24%,var(--card));border-color:var(--accD,var(--acc));font-weight:600}
+.eg select:required:invalid{color:var(--mut)}
+.sec{display:block;margin:12px 0 4px;font-weight:600;color:var(--ink);font-size:13px}
+.leg{display:block;color:var(--mut);font-size:12px;margin:2px 0 4px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px;background:color-mix(in srgb,var(--acc) 24%,var(--card));border:1px solid var(--accD,var(--acc))}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 button:disabled{opacity:.5;cursor:default}
 #cartBar{position:sticky;top:var(--hh,53px);z-index:4;background:var(--bg);margin:0 -14px 8px;padding:8px 14px 8px;border-bottom:1px solid var(--line)}
@@ -277,20 +286,22 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div style="margin-top:6px"><small style="color:var(--mut)">Tanggal lahir (opsional, untuk ucapan ulang tahun)</small>
         <div class="grid" style="margin-top:2px"><select id="c_lt"></select><select id="c_lb"></select></div><input id="c_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir (opsional, mis. 1990)" style="margin-top:6px"></div>
       <details id="cr_det" style="margin-top:8px"><summary style="cursor:pointer;padding:8px 0;font-weight:600">Ukuran mata (opsional)</summary>
+        <span class="leg"><i></i>Kotak berwarna = sudah diisi · kotak polos (—) = belum diisi</span>
         <small style="color:var(--mut)">Tanggal periksa</small>
         <input id="cr_tgl" type="date">
-        <div class="eg" style="margin-top:8px">
+        <span class="sec">Ukuran kacamata</span><div class="eg">
           <span></span><small>SPH</small><small>CYL</small><small>AXIS</small><small>ADD</small>
           <b>R</b><input id="cr_od_sph" autocomplete="off"><input id="cr_od_cyl" autocomplete="off"><input id="cr_od_axis" inputmode="numeric" autocomplete="off"><input id="cr_od_add" autocomplete="off">
           <b>L</b><input id="cr_os_sph" autocomplete="off"><input id="cr_os_cyl" autocomplete="off"><input id="cr_os_axis" inputmode="numeric" autocomplete="off"><input id="cr_os_add" autocomplete="off">
         </div>
-        <div class="eg eg2" style="margin-top:6px">
+        <span class="sec">Prisma (kosongkan bila tidak ada)</span><div class="eg eg2">
           <span></span><small>PRISMA</small><small>BASE</small>
           <b>R</b><input id="cr_od_prisma" inputmode="decimal" autocomplete="off"><select id="cr_od_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
           <b>L</b><input id="cr_os_prisma" inputmode="decimal" autocomplete="off"><select id="cr_os_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
         </div>
         <small style="color:var(--mut);display:block;margin-top:6px">SPH/CYL/ADD tanpa titik: -125 = -1,25 · +50 = +0,50 · PL = plano. Base: BO=Out, BI=In, BU=Up, BD=Down.</small>
-        <div class="grid" style="margin-top:8px"><input id="cr_pd" placeholder="PD"><input id="cr_cat" maxlength="120" placeholder="Catatan"></div>
+        <span class="sec">Lainnya</span><div class="grid"><input id="cr_pd" placeholder="PD"><input id="cr_cat" maxlength="120" placeholder="Catatan"></div>
+        <div id="cr_pt"></div>
       </details>
       <div class="row" style="margin-top:8px"><button class="pri" onclick="saveCust()">Simpan customer</button><button onclick="resetCust()">Batal</button></div>
       <h3>Daftar customer <span id="cCount" style="color:var(--mut);font-weight:400;font-size:14px"></span></h3>
@@ -401,20 +412,22 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="rList" style="margin-top:8px"></div>
   <h4 id="rFormTitle" style="margin:14px 0 6px">Tambah ukuran baru</h4>
   <input type="hidden" id="r_id">
+  <span class="leg"><i></i>Kotak berwarna = sudah diisi · kotak polos (—) = belum diisi</span>
   <small style="color:var(--mut)">Tanggal periksa</small>
   <input id="r_tgl" type="date">
-  <div class="eg" style="margin-top:8px">
+  <span class="sec">Ukuran kacamata</span><div class="eg">
     <span></span><small>SPH</small><small>CYL</small><small>AXIS</small><small>ADD</small>
-    <b>R</b><input id="r_od_sph" placeholder="-125" autocomplete="off"><input id="r_od_cyl" placeholder="-50" autocomplete="off"><input id="r_od_axis" placeholder="90" inputmode="numeric" autocomplete="off"><input id="r_od_add" placeholder="+100" autocomplete="off">
-    <b>L</b><input id="r_os_sph" placeholder="-100" autocomplete="off"><input id="r_os_cyl" placeholder="-25" autocomplete="off"><input id="r_os_axis" placeholder="80" inputmode="numeric" autocomplete="off"><input id="r_os_add" placeholder="+100" autocomplete="off">
+    <b>R</b><input id="r_od_sph" placeholder="—" autocomplete="off"><input id="r_od_cyl" placeholder="—" autocomplete="off"><input id="r_od_axis" placeholder="—" inputmode="numeric" autocomplete="off"><input id="r_od_add" placeholder="—" autocomplete="off">
+    <b>L</b><input id="r_os_sph" placeholder="—" autocomplete="off"><input id="r_os_cyl" placeholder="—" autocomplete="off"><input id="r_os_axis" placeholder="—" inputmode="numeric" autocomplete="off"><input id="r_os_add" placeholder="—" autocomplete="off">
   </div>
-  <div class="eg eg2" style="margin-top:6px">
+  <span class="sec">Prisma (kosongkan bila tidak ada)</span><div class="eg eg2">
     <span></span><small>PRISMA</small><small>BASE</small>
-    <b>R</b><input id="r_od_prisma" placeholder="2" inputmode="decimal" autocomplete="off"><select id="r_od_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
-    <b>L</b><input id="r_os_prisma" placeholder="2" inputmode="decimal" autocomplete="off"><select id="r_os_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
+    <b>R</b><input id="r_od_prisma" placeholder="—" inputmode="decimal" autocomplete="off"><select id="r_od_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
+    <b>L</b><input id="r_os_prisma" placeholder="—" inputmode="decimal" autocomplete="off"><select id="r_os_base"><option value="">—</option><option>BO</option><option>BI</option><option>BU</option><option>BD</option></select>
   </div>
   <small style="color:var(--mut);display:block;margin-top:6px">SPH/CYL/ADD tanpa titik: -125 = -1,25 · +50 = +0,50 · PL = plano. Base: BO=Out, BI=In, BU=Up, BD=Down.</small>
-  <div class="grid" style="margin-top:8px"><input id="r_pd" placeholder="PD (mis. 62 atau 31/31)"><input id="r_cat" maxlength="120" placeholder="Catatan"></div>
+  <span class="sec">Lainnya</span><div class="grid"><input id="r_pd" placeholder="PD (mis. 62 atau 31/31)"><input id="r_cat" maxlength="120" placeholder="Catatan"></div>
+  <div id="r_pt"></div>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveResep()" style="flex:1">Simpan ukuran</button><button onclick="resetResepForm()" style="flex:1">Batal ubah</button></div>
   <button onclick="closeResep()" style="width:100%;margin-top:8px">Tutup</button>
 </div></div>
@@ -791,7 +804,7 @@ const isM=()=>!!(D.me&&D.me.peran==='master');
 const isU=()=>!!(D.me&&(D.me.peran==='master'||D.me.peran==='admin'));      // admin = karyawan + tab Ulang tahun
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();ptRender('cr');ptRender('r');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -982,6 +995,24 @@ let rCid=null;
 const tglWIB=ms=>new Date(Number(ms)+7*3600000).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 const tglISO=ms=>new Date(Number(ms)+7*3600000).toISOString().slice(0,10);
 const hariIni=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+document.querySelectorAll('.eg input').forEach(i=>{if(!i.placeholder)i.placeholder='—'});document.querySelectorAll('.eg select,#c_lt,#c_lb').forEach(s=>s.required=true);
+// ---- Pilihan petugas (refraksionis, sales frame, sales lensa, faset): ketuk nama untuk memilih, boleh lebih dari satu ----
+const PTK=[['rf','Refraksionis'],['sf','Sales frame'],['sl','Sales lensa'],['fs','Faset']];
+const PT={};      // PT.cr / PT.r = {rf:Set,...}
+function ptRender(px){
+  const s=PT[px]=PT[px]||{rf:new Set(),sf:new Set(),sl:new Set(),fs:new Set()},l=D.petugas||[];
+  const el=$('#'+px+'_pt');if(!el)return;
+  el.innerHTML='<span class="sec">Petugas (ketuk nama; warna = terpilih)</span>'+PTK.map(([k,n])=>`<div class="ptg"><small>${n}</small><div class="row">${l.map(x=>`<button type="button" class="${s[k].has(x)?'on':''}" onclick="ptTog('${px}','${k}',this.dataset.n)" data-n="${esc(x)}">${esc(x)}</button>`).join('')}<button type="button" onclick="ptTambah('${px}')">+ Nama</button></div></div>`).join('');
+}
+function ptTog(px,k,n){const s=PT[px][k];s.has(n)?s.delete(n):s.add(n);ptRender(px)}
+async function ptTambah(px){
+  const n=(prompt('Nama petugas baru:')||'').trim();if(!n)return;
+  const j=await act({action:'addPetugas',nama:n});
+  if(j){const x=(D.petugas||[]).find(y=>y.toLowerCase()===n.replace(/\s+/g,' ').toLowerCase());ptRender('cr');ptRender('r');if(x)alert('Nama "'+x+'" sudah ada di daftar. Ketuk untuk memilihnya.')}
+}
+function ptGet(px){const s=PT[px]||{},o={};PTK.forEach(([k])=>o[k]=[...(s[k]||[])].join(', '));return o}
+function ptSet(px,o){PT[px]={rf:new Set(),sf:new Set(),sl:new Set(),fs:new Set()};PTK.forEach(([k])=>String((o||{})[k]||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>PT[px][k].add(x)));ptRender(px)}
+const ptTxt=o=>o?PTK.filter(([k])=>o[k]).map(([k,n])=>n+': '+o[k]).join(' · '):'';
 async function apiResep(cid){
   const r=await fetch(cfg.url+'?user='+encodeURIComponent(cfg.user)+'&key='+encodeURIComponent(cfg.key)+'&resep='+encodeURIComponent(cid));
   const j=await r.json();if(j.error)throw new Error(j.error);return j.resep;
@@ -996,18 +1027,18 @@ async function openResep(cid){
 function closeResep(){$('#resepModal').classList.add('hide');rCid=null}
 const rEye=m=>`${m.sph||'—'} / ${m.cyl||'—'} × ${m.axis||'—'}${m.add?'  ADD '+m.add:''}${m.prisma?'  P '+m.prisma+' '+(m.base||''):''}`;
 function renderResep(l){
-  $('#rList').innerHTML=l.length?l.map(r=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b>${tglWIB(r.tanggal)}</b><div class="row"><button onclick="editResep('${r.id}')">Ubah</button>${isM()?`<button class="del" onclick="delResep('${r.id}')">Hapus</button>`:''}</div></div><div class="mono" style="margin-top:4px">R&nbsp; ${esc(rEye(r.od))}</div><div class="mono">L&nbsp; ${esc(rEye(r.os))}</div><small>${r.pd?'PD '+esc(r.pd)+' · ':''}${r.catatan?esc(r.catatan)+' · ':''}oleh ${esc(r.oleh)}</small></div>`).join(''):'<small style="color:var(--mut)">Belum ada catatan ukuran untuk customer ini.</small>';
+  $('#rList').innerHTML=l.length?l.map(r=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b>${tglWIB(r.tanggal)}</b><div class="row"><button onclick="editResep('${r.id}')">Ubah</button>${isM()?`<button class="del" onclick="delResep('${r.id}')">Hapus</button>`:''}</div></div><div class="mono" style="margin-top:4px">R&nbsp; ${esc(rEye(r.od))}</div><div class="mono">L&nbsp; ${esc(rEye(r.os))}</div><small>${r.pd?'PD '+esc(r.pd)+' · ':''}${r.catatan?esc(r.catatan)+' · ':''}oleh ${esc(r.oleh)}</small>${ptTxt(r.pt)?`<small style="display:block">${esc(ptTxt(r.pt))}</small>`:''}</div>`).join(''):'<small style="color:var(--mut)">Belum ada catatan ukuran untuk customer ini.</small>';
   window.__resep=l;
 }
 function resetResepForm(){
   ['r_id','r_od_sph','r_od_cyl','r_od_axis','r_od_add','r_od_prisma','r_od_base','r_os_sph','r_os_cyl','r_os_axis','r_os_add','r_os_prisma','r_os_base','r_pd','r_cat'].forEach(i=>$('#'+i).value='');
-  $('#r_tgl').value=hariIni();$('#rFormTitle').textContent='Tambah ukuran baru';
+  $('#r_tgl').value=hariIni();$('#rFormTitle').textContent='Tambah ukuran baru';ptSet('r',{});
 }
 function editResep(id){
   const r=(window.__resep||[]).find(x=>x.id===id);if(!r)return;
   $('#r_id').value=r.id;$('#r_tgl').value=tglISO(r.tanggal);
   ['sph','cyl','axis','add','prisma','base'].forEach(k=>{$('#r_od_'+k).value=r.od[k]||'';$('#r_os_'+k).value=r.os[k]||''});
-  $('#r_pd').value=r.pd||'';$('#r_cat').value=r.catatan||'';
+  $('#r_pd').value=r.pd||'';$('#r_cat').value=r.catatan||'';ptSet('r',r.pt);
   $('#rFormTitle').textContent='Ubah ukuran tanggal '+tglWIB(r.tanggal);
   $('#rFormTitle').scrollIntoView({behavior:'smooth',block:'center'});
 }
@@ -1016,7 +1047,7 @@ async function saveResep(){
   const resep={id:g('r_id')||undefined,cid:rCid,tanggal:g('r_tgl'),
     od:{sph:g('r_od_sph'),cyl:g('r_od_cyl'),axis:g('r_od_axis'),add:g('r_od_add'),prisma:g('r_od_prisma'),base:g('r_od_base')},
     os:{sph:g('r_os_sph'),cyl:g('r_os_cyl'),axis:g('r_os_axis'),add:g('r_os_add'),prisma:g('r_os_prisma'),base:g('r_os_base')},
-    pd:g('r_pd'),catatan:g('r_cat')};
+    pd:g('r_pd'),catatan:g('r_cat'),petugas:ptGet('r')};
   const j=await act({action:'saveResep',resep});
   if(j&&j.resep){renderResep(j.resep);resetResepForm()}
 }
@@ -1667,11 +1698,11 @@ function renderCust(){
   const q=$('#cq').value.trim(),r=RES.cust,l=r?r.items:[];
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
-function resetCust(){['c_id','c_nama','c_wa'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;$('#cFormTitle').textContent='Tambah customer'}
+function resetCust(){['c_id','c_nama','c_wa'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
 function editCust(id){
   const c=findC(id);if(!c)return;
   $('#c_id').value=c.id;$('#c_nama').value=c.nama;$('#c_wa').value=c.wa?'0'+c.wa.replace(/^62/,''):'';
@@ -1691,7 +1722,7 @@ async function saveCust(){
     customer.resep={tanggal:g('cr_tgl'),
       od:{sph:g('cr_od_sph'),cyl:g('cr_od_cyl'),axis:g('cr_od_axis'),add:g('cr_od_add'),prisma:g('cr_od_prisma'),base:g('cr_od_base')},
       os:{sph:g('cr_os_sph'),cyl:g('cr_os_cyl'),axis:g('cr_os_axis'),add:g('cr_os_add'),prisma:g('cr_os_prisma'),base:g('cr_os_base')},
-      pd:g('cr_pd'),catatan:g('cr_cat')};
+      pd:g('cr_pd'),catatan:g('cr_cat'),petugas:ptGet('cr')};
   }
   if(await act({action:'saveCustomer',customer}))resetCust();
 }
