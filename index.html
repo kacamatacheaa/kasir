@@ -1697,17 +1697,17 @@ function delCust(id){const c=findC(id);if(c&&confirm('Hapus customer "'+c.nama+'
   $('#c_lb').innerHTML='<option value="">Bulan</option>'+BLN.map((b,i)=>`<option value="${String(i+1).padStart(2,'0')}">${b}</option>`).join('');
 })();
 // ---- Ucapan ulang tahun (master) ----
-const UL_BUKA=['Halo Kak {n}','Hai Kak {n}','Salam sehat Kak {n}','Kak {n} yang baik','Halo {n}','Hai {n}','Assalamualaikum Kak {n}','Dear Kak {n}'];
+const UL_BUKA=['Halo Kak {n}','Hai Kak {n}','Salam sehat Kak {n}','Kak {n} yang baik','Halo {n}','Hai {n}','Hai hai Kak {n}','Dear Kak {n}'];
 const UL_INTI=['selamat ulang tahun ya! 🎂','hari ini hari spesial Kakak, selamat ulang tahun! 🎉','happy birthday! 🎂','selamat bertambah usia ya Kak! 🎈','kami ikut bahagia di hari ulang tahun Kakak 🎂','selamat ulang tahun, semoga hari ini penuh senyum! 😊','met ulang tahun ya Kak! 🎉','di hari ulang tahunnya, kami mengucapkan selamat! 🎂'];
-const UL_DOA=['Semoga selalu sehat, bahagia, dan dilimpahi rezeki.','Semoga panjang umur, sehat selalu, dan makin sukses.','Semoga mata Kakak selalu sehat dan penglihatan makin jernih 👓','Semoga tahun ini membawa banyak kebahagiaan dan kesehatan.','Semoga segala impian Kakak tahun ini terwujud.','Semoga sehat selalu dan selalu dikelilingi orang-orang tersayang.','Semoga diberi kesehatan, rezeki yang lancar, dan hati yang selalu tenang.','Semoga hari-hari Kakak ke depan makin cerah dan penuh berkah.'];
-const UL_TUTUP=['Salam hangat dari {t} 🙏','Terima kasih sudah menjadi bagian dari {t} 😊','Salam sehat dari kami di {t} 👓','Dari kami semua di {t}, sekali lagi selamat ya!','Ditunggu kunjungannya di {t} 😊','Salam hangat, {t} 🙏','Tetap semangat dan sehat selalu! {t}','Hangat selalu untuk Kakak dari {t} 🙏'];
+const UL_DOA=['Semoga selalu sehat, bahagia, dan dilimpahi rezeki.','Semoga panjang umur, sehat selalu, dan makin sukses.','Semoga mata Kakak selalu sehat dan penglihatan makin jernih 👓','Semoga tahun ini membawa banyak kebahagiaan dan kesehatan.','Semoga segala impian Kakak tahun ini terwujud.','Semoga sehat selalu dan selalu dikelilingi orang-orang tersayang.','Semoga sehat selalu, rezeki lancar, dan hati selalu tenang.','Semoga hari-hari Kakak ke depan makin cerah dan penuh kebahagiaan.'];
+const UL_PROMO=['Khusus untuk Kakak, ada diskon 20%. *Berlaku hanya hari ini saja* ya.','Sebagai hadiah dari kami, diskon 20% untuk Kakak. *Berlaku khusus hari ini saja*.','Hari ini Kakak mendapat diskon 20%. Yuk dimanfaatkan, karena *diskon ini berlaku khusus di hari ulang tahun saja*.','Ada hadiah kecil dari kami: diskon 20%. *Berlaku untuk hari ini saja*, kami tunggu kedatangannya ya.','Spesial di hari ulang tahun Kakak, kami beri diskon 20%. *Hanya berlaku hari ini saja* ya Kak.','Mampirlah hari ini ke toko kami, ada diskon 20% untuk Kakak. *Berlaku khusus di hari ini saja*.'];
+const UL_TUTUP=['Salam Sehat dan Sukses Selalu 😄','Salam Sehat dan Sukses Selalu 😊','Salam Sehat dan Sukses Selalu 👓','Salam Sehat dan Sukses Selalu ✨','Salam Sehat dan Sukses Selalu 🌟','Salam Sehat dan Sukses Selalu 🙌','Salam Sehat dan Sukses Selalu 💙','Salam Sehat dan Sukses Selalu 🎉'];
 function ulHash(str,salt){let h=2166136261^salt;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ulPesan(c){
-  const k=c.id+'|'+((RES.ult&&RES.ult.tanggal)||'').slice(0,4),first=String(c.nama).trim().split(/\s+/)[0],t=cfg.toko||'kami';
+  const k=c.id+'|'+((RES.ult&&RES.ult.tanggal)||'').slice(0,4),first=String(c.nama).trim().split(/\s+/)[0];
   const pick=(a,s)=>a[ulHash(k,s)%a.length];
-  const f=x=>x.replace('{n}',first).replace('{t}',t);
-  const sep=['\n\n',' ','\n'][ulHash(k,9)%3];
-  return f(pick(UL_BUKA,1))+', '+pick(UL_INTI,2)+(sep===' '?' ':'\n\n')+pick(UL_DOA,3)+sep+f(pick(UL_TUTUP,4));
+  const f=x=>x.replace('{n}',first);
+  return f(pick(UL_BUKA,1))+', '+pick(UL_INTI,2)+'\n\n'+pick(UL_DOA,3)+'\n\n'+pick(UL_PROMO,5)+'\n\n'+pick(UL_TUTUP,4)+'\nKacamata Cheaa Optical';
 }
 function renderUltah(){
   const r=RES.ult;if(!r)return;
