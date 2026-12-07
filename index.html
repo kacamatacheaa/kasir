@@ -447,7 +447,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   </div>
   <small style="color:var(--mut);display:block;margin-top:6px">SPH/CYL/ADD tanpa titik: -125 = -1,25 · +50 = +0,50 · PL = plano.</small>
   <span class="sec">Lainnya</span><div class="grid"><input id="aq_pd" placeholder="PD"><input id="aq_cat" maxlength="120" placeholder="Catatan"></div>
-  <div id="aq_pt"></div>
+  <span class="sec">Petugas</span><div class="grid"><input id="aq_pt_rf" maxlength="60" placeholder="Refraksionis" autocomplete="off"><input id="aq_pt_sf" maxlength="60" placeholder="Sales frame" autocomplete="off"><input id="aq_pt_sl" maxlength="60" placeholder="Sales lensa" autocomplete="off"><input id="aq_pt_fs" maxlength="60" placeholder="Faset" autocomplete="off"></div>
   <small style="color:var(--mut);display:block;margin-top:8px">Setelah disimpan, customer langsung dipilih di Kasir. Hasil cek mata hanya catatan internal dan tidak tampil di nota.</small>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="aqSimpan()" style="flex:1">Simpan dan pakai di kasir</button><button onclick="aqTutup()" style="flex:1">Tutup</button></div>
 </div></div>
@@ -1057,8 +1057,8 @@ async function ptTambah(px){
   const j=await act({action:'addPetugas',nama:n});
   if(j){const x=(D.petugas||[]).find(y=>y.toLowerCase()===n.replace(/\s+/g,' ').toLowerCase());ptRender('cr');ptRender('r');if(x)alert('Nama "'+x+'" sudah ada di daftar. Ketuk untuk memilihnya.')}
 }
-function ptGet(px){const s=PT[px]||{},o={};PTK.forEach(([k])=>o[k]=[...(s[k]||[])].join(', '));return o}
-function ptSet(px,o){PT[px]={rf:new Set(),sf:new Set(),sl:new Set(),fs:new Set()};PTK.forEach(([k])=>String((o||{})[k]||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>PT[px][k].add(x)));ptRender(px)}
+function ptGet(px){if(px==='aq'){const o={};PTK.forEach(([k])=>o[k]=($('#aq_pt_'+k).value||'').trim());return o}const s=PT[px]||{},o={};PTK.forEach(([k])=>o[k]=[...(s[k]||[])].join(', '));return o}
+function ptSet(px,o){if(px==='aq'){PTK.forEach(([k])=>$('#aq_pt_'+k).value=String((o||{})[k]||''));return}PT[px]={rf:new Set(),sf:new Set(),sl:new Set(),fs:new Set()};PTK.forEach(([k])=>String((o||{})[k]||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>PT[px][k].add(x)));ptRender(px)}
 const ptTxt=o=>o?PTK.filter(([k])=>o[k]).map(([k,n])=>n+': '+o[k]).join(' · '):'';
 async function apiResep(cid){
   const r=await fetch(cfg.url+'?user='+encodeURIComponent(cfg.user)+'&key='+encodeURIComponent(cfg.key)+'&resep='+encodeURIComponent(cid));
