@@ -227,6 +227,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <h3>Kas awal (shift pagi)</h3>
         <div id="kasAwalInfo" style="color:var(--mut)"></div>
         <div id="kasAwalForm" class="row"><input id="k_awal" type="number" inputmode="numeric" placeholder="Uang di laci saat buka (Rp)"><button class="pri" onclick="kasAwalSimpan()">Simpan kas awal</button></div>
+        <div id="hpA" class="hp" data-t="k_awal"></div>
         <h3>Catat pengeluaran / pemasukan lain</h3>
         <select id="k_jenis"><option value="keluar">Pengeluaran (uang keluar dari laci)</option><option value="masuk">Pemasukan lain (bukan dari penjualan)</option></select>
         <div class="grid" style="margin-top:6px"><input id="k_jumlah" type="number" inputmode="numeric" placeholder="Jumlah (Rp)"><input id="k_ket" maxlength="120" placeholder="Keterangan (mis. beli galon)" autocomplete="off"></div>
@@ -234,6 +235,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <h3>Tutup kas</h3>
         <small style="color:var(--mut)">Hitung uang fisik di laci, lalu isi di sini. Aplikasi menampilkan selisihnya.</small>
         <input id="k_tutup" type="number" inputmode="numeric" placeholder="Uang fisik di laci (Rp)" oninput="renderTutupPrev()" style="margin-top:6px">
+        <div id="hpT" class="hp" data-t="k_tutup"></div>
         <div id="k_tutupPrev" style="margin:6px 0;min-height:20px"></div>
         <button class="pri" onclick="kasTutup()">Simpan tutup kas</button>
       </div>
@@ -1110,9 +1112,56 @@ function renderTutupPrev(){
   const v=$('#k_tutup').value;
   $('#k_tutupPrev').innerHTML=v===''?'<small style="color:var(--mut)">Perkiraan uang di laci: '+rp(r.ringkas.perkiraan)+'</small>':'Perkiraan '+rp(r.ringkas.perkiraan)+' → <b class="'+(+v-r.ringkas.perkiraan<0?'low':'')+'">'+selTxt(+v-r.ringkas.perkiraan)+'</b>';
 }
+// Panel hitung uang (kas awal dan tutup kas): jumlah lembar/koin per pecahan -> total otomatis mengisi kolom uang, rincian ikut tercatat
+const HP_KERTAS=[100000,50000,20000,10000,5000,2000,1000],HP_KOIN=[1000,500,200,100];
+const hpRb=n=>n>=1000?(n/1000)+'rb':String(n);
+function hpInit(){
+  document.querySelectorAll('.hp').forEach(el=>{
+    const id=el.id,baris=(arr,k)=>arr.map(n=>`<div style="display:grid;grid-template-columns:84px minmax(0,1fr) 100px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span>${k==='k'?'Koin ':''}${rp(n)}</span><input type="number" inputmode="numeric" min="0" placeholder="0" data-k="${k}" data-n="${n}" oninput="hpHit('${id}')" style="text-align:right;min-width:0"><span data-j style="text-align:right;color:var(--mut);font-size:13px">Rp0</span></div>`).join('');
+    el.innerHTML=`<button type="button" onclick="hpTog('${id}','pn')" style="width:100%;margin-top:6px;text-align:left">🧮 Hitung uang <span data-st style="float:right;color:var(--mut)">▼</span></button>
+      <div data-pn class="hide" style="margin-top:6px"><small style="color:var(--mut)">Isi jumlah lembar tiap pecahan. Total otomatis masuk ke kolom di atas dan rinciannya ikut tercatat.</small>
+        ${baris(HP_KERTAS,'l')}
+        <button type="button" onclick="hpTog('${id}','kn')" style="width:100%;margin-top:6px;text-align:left">Uang koin <span data-st2 style="float:right;color:var(--mut)">▼</span></button>
+        <div data-kn class="hide">${baris(HP_KOIN,'k')}</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><span style="color:var(--mut)">Total dihitung</span><b data-tot style="font-size:20px">Rp0</b></div>
+        <div class="row" style="margin-top:6px"><button type="button" onclick="hpKosong('${id}')" style="flex:1">Kosongkan</button></div>
+      </div>`;
+  });
+}
+function hpTog(id,w){
+  const el=$('#'+id),x=el.querySelector('[data-'+w+']'),b=x.classList.toggle('hide');
+  const st=el.querySelector(w==='pn'?'[data-st]':'[data-st2]');if(st)st.textContent=b?'▼':'▲';
+}
+function hpData(id){
+  const el=$('#'+id);let tot=0;const bag=[];
+  el.querySelectorAll('input[data-n]').forEach(i=>{
+    const q=Math.max(0,parseInt(i.value)||0),n=+i.dataset.n,j=q*n;tot+=j;
+    i.parentElement.querySelector('[data-j]').textContent=rp(j);
+    if(q)bag.push((i.dataset.k==='k'?'koin ':'')+hpRb(n)+'×'+q);
+  });
+  return{tot,bag};
+}
+function hpHit(id){
+  const el=$('#'+id),d=hpData(id);
+  el.querySelector('[data-tot]').textContent=rp(d.tot);
+  const t=$('#'+el.dataset.t);t.value=d.bag.length?d.tot:'';
+  if(el.dataset.t==='k_tutup')renderTutupPrev();
+}
+function hpKosong(id){
+  const el=$('#'+id);el.querySelectorAll('input[data-n]').forEach(i=>i.value='');
+  hpHit(id);
+}
+// rincian hanya ikut dicatat kalau total panel sama dengan nominal yang disimpan
+function hpRincian(id){
+  const el=$('#'+id);if(!el)return '';
+  const d=hpData(id),t=$('#'+el.dataset.t).value;
+  return d.bag.length&&+t===d.tot?('Rincian '+d.bag.join(' ')).slice(0,120):'';
+}
+function hpBersih(id){const el=$('#'+id);if(el){el.querySelectorAll('input[data-n]').forEach(i=>i.value='');hpData(id);el.querySelector('[data-tot]').textContent='Rp0'}}
 async function kasAwalSimpan(){
   const v=$('#k_awal').value;if(v===''||!(+v>=0)||!Number.isInteger(+v))return alert('Isi uang kas awal (angka Rupiah)');
-  if(await act({action:'kasAdd',jenis:'awal',jumlah:+v}))$('#k_awal').value='';
+  const rc=hpRincian('hpA');
+  if(await act({action:'kasAdd',jenis:'awal',jumlah:+v,ket:rc})){$('#k_awal').value='';hpBersih('hpA')}
 }
 async function kasTambah(){
   const j=$('#k_jenis').value,v=$('#k_jumlah').value,ket=$('#k_ket').value.trim();
@@ -1124,7 +1173,8 @@ async function kasTutup(){
   const v=$('#k_tutup').value;if(v===''||!(+v>=0)||!Number.isInteger(+v))return alert('Isi uang fisik di laci (angka Rupiah)');
   const sel=+v-RES.kas.ringkas.perkiraan;
   if(!confirm('Simpan tutup kas?\nPerkiraan: '+rp(RES.kas.ringkas.perkiraan)+'\nUang fisik: '+rp(+v)+'\nSelisih: '+selTxt(sel)))return;
-  if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v})){$('#k_tutup').value='';renderTutupPrev()}
+  const rc=hpRincian('hpT');
+  if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v,ket:rc})){$('#k_tutup').value='';hpBersih('hpT');renderTutupPrev()}
 }
 function kasLompat(t){$('#k_tgl').value=t;gantiKas();window.scrollTo({top:0,behavior:'smooth'})}
 async function kasBelSimpan(){
@@ -1210,10 +1260,11 @@ function cekStatusTxt(i){
   const hasil=c?(c.hasil==='OK'?'Stok oke':'Koreksi '+c.sistem+' → '+c.fisik+' ('+esc(c.alasan||'tanpa alasan')+')'):'';
   if(i.status==='belum')return '<span class="low">Belum dicek</span>';
   if(i.status==='menunggu')return (i.tarik?'<span class="low">↩ Penarikan koreksi menunggu keputusan master</span>':'<span class="low">⏳ Menunggu persetujuan master</span>')+(i.terjualLagi?'<br><span class="low">Terjual lagi setelah diajukan, cek ulang</span>':'');
-  const info=c?' · '+jamWIB(c.waktu)+' · '+esc(c.kasir)+' · '+hasil:'';
+  const info=c?' · '+esc(c.kasir)+' · '+hasil:'';
+  const wkt=ms=>tglWIB(ms)+' '+jamWIB(ms);
   if(i.status==='ditolak')return '<span class="low">Koreksi ditolak master'+(c&&c.ketMaster?': '+esc(c.ketMaster):'')+'. Hitung ulang.</span>';
-  if(i.status==='ulang')return '<span class="low">Terjual lagi setelah dicek, cek ulang</span><br>Cek terakhir'+info;
-  return '<span style="color:var(--accD,var(--acc))">✓ Sudah dicek</span>'+info;
+  if(i.status==='ulang')return '<span class="low">Terjual lagi setelah dicek, cek ulang</span><br>Cek terakhir'+(c?' · '+wkt(c.waktu):'')+info;
+  return '<span style="color:var(--accD,var(--acc))">✓ Sudah distok</span>'+(c?' · '+wkt(c.waktu):'')+info;
 }
 function fotoTxt(e){return e.foto?(isM()&&e.fotoUrl?' · <a href="'+esc(e.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto</a>':' · 📷 foto terlampir'):''}
 function renderCek(){
@@ -1237,7 +1288,7 @@ function renderCek(){
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
-  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.dari?'<b class="low">Dari '+tglWIB(Date.parse(i.dari+'T00:00:00Z'))+'</b> · ':''}Terjual ${i.terjual}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}${h&&i.status==='menunggu'&&!i.tarik&&!isM()&&i.kode?`<div class="row"><button onclick="tkBuka('${esc(i.kode)}')">Tarik koreksi</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
+  $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.dari?'<b class="low">Dari '+tglWIB(Date.parse(i.dari+'T00:00:00Z'))+'</b> · ':''}Terjual ${i.terjual}${i.jual?' · '+tglWIB(i.jual)+' '+jamWIB(i.jual):''}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}${h&&i.status==='menunggu'&&!i.tarik&&!isM()&&i.kode?`<div class="row"><button onclick="tkBuka('${esc(i.kode)}')">Tarik koreksi</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
   $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
   $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
     const stt=e.status==='Ditarik'?' · <i>ditarik karyawan'+(e.ketMaster?' ('+esc(e.ketMaster)+')':'')+', tidak mengubah stok</i>':e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
@@ -2171,6 +2222,7 @@ function tagihToggle(m){histTagih.has(m)?histTagih.delete(m):histTagih.add(m);re
 function histHariToggle(k){histHari.has(k)?histHari.delete(k):histHari.add(k);renderHist()}
 function histBlnToggle(m){if(histBln.has(m)){histBln.delete(m);delete RES.rb[m];renderHist()}else{histBln.add(m);renderHist();loadView()}}
 
+hpInit();
 resetCust();
 cfg.url&&cfg.user&&cfg.key?start():showSetup();
 </script>
