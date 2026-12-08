@@ -1888,14 +1888,24 @@ const ulKirim=new Set();
 function ultahKirim(id,btn){
   const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||ulKirim.has(id))return;
   ulKirim.add(id);btn.disabled=true;btn.textContent='✓ Sudah diucapkan';      // langsung dikunci supaya tidak terklik dua kali
-  window.open('https://wa.me/'+c.wa+'?text='+encodeURIComponent(ulPesan(c)),'_blank');
+  bukaWA(c.wa,ulPesan(c));
   act({action:'ultahUcap',id}).then(ok=>{if(!ok)ulKirim.delete(id)});
 }
-function waCust(id){const c=findC(id);if(c&&c.wa)window.open('https://wa.me/'+c.wa,'_blank')}
+// Tombol WhatsApp: di HP Android pilih WhatsApp Business bila terpasang; kalau tidak ada, otomatis memakai WhatsApp biasa. Di iPhone/komputer tetap lewat wa.me.
+function bukaWA(no,teks){
+  no=String(no||'').replace(/\D/g,'');if(!no)return;
+  const q=teks?'text='+encodeURIComponent(teks):'',web='https://wa.me/'+no+(q?'?'+q:'');
+  if(/Android/i.test(navigator.userAgent)){
+    window.open('intent://send?phone='+no+(q?'&'+q:'')+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url='+encodeURIComponent(web)+';end','_blank');
+    return;
+  }
+  window.open(web,'_blank');
+}
+function waCust(id){const c=findC(id);if(c&&c.wa)bukaWA(c.wa,'')}
 function waTagih(id){
   const t=(D.tagihan||[]).find(x=>x.id===id);if(!t||!t.wa)return;
   const msg='Halo '+(t.pelanggan||'')+', kami dari '+(cfg.toko||'toko')+'. Mengingatkan sisa pembayaran Anda sebesar '+rp(t.sisa)+'.\n\nBarang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.\nSalam Sehat dan Sukses Selalu Sobat Cheaa';
-  window.open('https://wa.me/'+t.wa+'?text='+encodeURIComponent(msg),'_blank');
+  bukaWA(t.wa,msg);
 }
 
 // ---------- Diskon per barang (master dan karyawan) ----------
@@ -2039,7 +2049,7 @@ function kirimWA(){
     const x=prompt('Nomor WhatsApp tujuan (mis. 0812…):','');if(x===null)return;
     wa=normWa(x);if(wa.length<9||wa.length>15)return alert('Nomor WhatsApp tidak valid');
   }
-  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(notaText(t)),'_blank');
+  bukaWA(wa,notaText(t));
 }
 
 // ---------- Cetak langsung ke printer thermal lewat aplikasi RawBT (Android) ----------
