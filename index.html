@@ -130,7 +130,11 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses.tampak>div{opacity:1}
 #modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#edModal>div{max-width:560px}
+#edModal{padding:12px}
+#edModal>#edBox{max-width:960px;max-height:94vh;padding:22px 26px}
+#edModal input{font-size:16px}
+@media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
+@media(min-width:640px){#edModal .vrow .brk{display:none}#edModal .vrow{align-items:flex-end}#edModal .vrow .vf.nm{flex:2 1 0}}
 #modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
@@ -192,6 +196,10 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <p class="fld"><small>Kategori (kelompok produk, mis. Frame, Lensa, Sunglasses)</small><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
       <datalist id="katList"></datalist>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
+      <div id="f_bnWrap" class="hide" style="margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px">
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="f_bn" style="width:22px;height:22px;flex:none"><b>Dapat bonus penjualan karyawan</b></label>
+        <div class="fld" style="margin-top:6px"><small>Bonus per barang (Rp). Kosongkan jika ikut aturan kategori di tab Bonus.</small><input id="f_bnn" type="number" inputmode="numeric" placeholder="Kosong = ikut aturan"></div>
+      </div>
       <div class="row" style="margin:4px 0 8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
       <div class="grid">
         <div class="fld"><small>Harga jual</small><input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual"></div>
@@ -211,6 +219,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <button id="btnUr" class="hide" onclick="openUr()" style="margin:2px 0 6px;font-size:13px">⇅ Atur urutan kategori</button>
       <div id="bulkBar" class="hide item" style="display:block">
         <div class="row" style="justify-content:space-between"><b><span id="bulkN">0</span> produk dicentang</b><span class="row"><button onclick="bulkPilihSemua()">Pilih semua yang tampil</button><button onclick="bulkBatal()">Kosongkan</button></span></div>
+        <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><span style="align-self:center;font-size:13px">Bonus penjualan:</span><button onclick="bnpBulk('ya')">Dapat bonus</button><button onclick="bnpBulk('tidak')">Tidak dapat bonus</button><button onclick="bnpBulk('')">Ikut aturan</button></div>
         <div class="row" style="margin-top:6px"><input id="bulkKat" list="katList" maxlength="30" autocomplete="off" placeholder="Pindahkan ke kategori…"><button class="pri" onclick="bulkTerapkan()">Terapkan</button></div>
       </div>
       <div id="stokList"></div>
@@ -894,7 +903,7 @@ function start(){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
-  tabAktif=b.dataset.t;if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
+  tabAktif=b.dataset.t;if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
 });
 
 const isM=()=>!!(D.me&&D.me.peran==='master');
@@ -1967,6 +1976,48 @@ async function bnSimpanSet(){
   const pg=+$('#bn_pg').value.replace(',','.'),pb=+$('#bn_pb').value.replace(',','.');
   const j=await bnApi({action:'bonusSet',pengali:pg,pembagi:pb});if(j){BN.set=j.set;alert('Tersimpan. Perhitungan bonus memakai pengali '+j.set.pengali+' dan pembagi '+j.set.pembagi+'.');bnMuat()}
 }
+
+// ===== Bonus per produk (khusus master): dapat bonus atau tidak, dan nominal khusus bila ada =====
+let BNP={};
+async function bnpMuat(){if(!isM())return;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};renderStok()}catch(e){}}
+const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
+function bnpBadge(id){
+  if(!isM()||!BNP[id])return '';const x=BNP[id];
+  return `<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0;color:var(--mut)"><input type="checkbox" ${bnpEf(x)?'checked':''} onchange="bnpTog('${id}',this)" style="width:18px;height:18px;margin:0;flex:none">Dapat bonus${x.s==='ya'&&x.n>0?' · Rp'+Number(x.n).toLocaleString('id-ID')+' per barang':''}</label>`;
+}
+async function bnpTog(id,el){
+  const x=BNP[id];if(!x)return;let nominal;
+  if(el.checked&&!x.a&&!(x.n>0)){
+    const v=prompt('Produk ini tidak masuk aturan bonus kategori. Bonus per barang (Rp)?');
+    if(v===null||!(+v>0)){el.checked=false;return}
+    nominal=+v;
+  }
+  const j=await bnApi({action:'bonusProdukSimpan',id,status:el.checked?'ya':'tidak',nominal});
+  if(!j){el.checked=!el.checked;return}
+  x.s=el.checked?'ya':'tidak';if(nominal)x.n=nominal;renderStok();
+}
+async function bnpBulk(st){
+  if(!stokSel.size)return alert('Centang dulu produk yang ingin diatur');
+  const t=st==='ya'?'DAPAT bonus':st==='tidak'?'TIDAK dapat bonus':'ikut aturan kategori (pengaturan khusus dihapus)';
+  if(!confirm(stokSel.size+' produk dicentang akan '+t+'. Lanjutkan?'))return;
+  const j=await bnApi({action:'bonusProdukSimpan',ids:[...stokSel],status:st,nominal:st===''?0:undefined});
+  if(j){await bnpMuat()}
+}
+function bnpResetForm(){const c=$('#f_bn');if(!c)return;c.checked=false;c.dataset.awal='';$('#f_bnn').value='';$('#f_bnn').dataset.awal='';$('#f_bnWrap').classList.toggle('hide',!isM())}
+function bnpIsiForm(id){
+  const c=$('#f_bn'),x=BNP[id];if(!c||!isM())return;$('#f_bnWrap').classList.remove('hide');
+  if(!x){c.dataset.awal='';return}
+  c.checked=bnpEf(x);c.dataset.awal=c.checked?'1':'0';$('#f_bnn').value=x.s==='ya'&&x.n>0?x.n:(x.n>0?x.n:'');$('#f_bnn').dataset.awal=$('#f_bnn').value;
+}
+async function bnpSimpanForm(id){
+  if(!isM())return;const c=$('#f_bn'),n=$('#f_bnn').value.trim(),awalC=c.dataset.awal,awalN=$('#f_bnn').dataset.awal||'';
+  const ada=awalC!=='';                       // produk lama yang datanya sudah dimuat
+  if(ada&&String(c.checked?'1':'0')===awalC&&n===awalN)return;      // tidak ada yang diubah
+  if(!ada&&!c.checked&&!n)return;             // produk baru tanpa pengaturan: ikut aturan kategori
+  if(c.checked&&!n&&BNP[id]&&!BNP[id].a&&!(BNP[id].n>0)){alert('Produk ini tidak masuk aturan bonus kategori, jadi bonusnya 0 sampai kolom "Bonus per barang" diisi.')}
+  await bnApi({action:'bonusProdukSimpan',id,status:c.checked||n?'ya':'tidak',nominal:n===''?0:+n});
+  await bnpMuat();
+}
 function renderLengkap(paksa){
   const el=$('#lgList'),r=RES.lg;
   if(!r){el.innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
@@ -2426,7 +2477,7 @@ function renderStok(){
   $('#stokList').innerHTML=daftar.map(p=>{
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
     const det=vs.length?'<span class="vlist">'+vs.map(v=>`<span class="vsr"><span>${esc(v.n)}</span><span>${rp(vh(p,v))} · stok <b class="${v.s<=p.min?'low':''}">${stk(v.s)}</b>${isM()&&v.m!=null?' · modal '+rp(v.m):''}</span></span>`).join('')+'</span>':`stok <span class="${low?'low':''}">${stk(p.stok)}</span>${low?' (menipis)':''}`;
-    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="${p.kt==='a'?'pri':''}" style="white-space:nowrap;${p.kt==='s'?'border-style:dashed;color:var(--mut)':''}" onclick="openKt('${p.id}')" title="${p.kt==='a'?'Tampil di katalog online':p.kt==='s'?'Punya foto, tapi disembunyikan dari katalog':'Belum ada foto, belum tampil di katalog'}">${p.kt==='a'?'Katalog ✓':p.kt==='s'?'Katalog (sembunyi)':'Katalog'}</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
+    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}${bnpBadge(p.id)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="${p.kt==='a'?'pri':''}" style="white-space:nowrap;${p.kt==='s'?'border-style:dashed;color:var(--mut)':''}" onclick="openKt('${p.id}')" title="${p.kt==='a'?'Tampil di katalog online':p.kt==='s'?'Punya foto, tapi disembunyikan dari katalog':'Belum ada foto, belum tampil di katalog'}">${p.kt==='a'?'Katalog ✓':p.kt==='s'?'Katalog (sembunyi)':'Katalog'}</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||`<p style="color:var(--mut)">${!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
@@ -2460,10 +2511,10 @@ function addVarBtn(){
   }
   const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
-function resetForm(){['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
+function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
-  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;
+  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;bnpIsiForm(p.id);
   (p.varian||[]).forEach(v=>addVar(v.n,v.s,v.m!=null?v.m:p.modal,v.h!=null?v.h:p.harga));updStok();
   bukaEd();
 }
@@ -2479,7 +2530,7 @@ async function saveProduct(){
   const kode=$('#f_kode').value.trim(),baru=!$('#f_id').value&&!!kode;
   if(baru&&!/^[A-Za-z0-9_-]{1,30}$/.test(kode))return alert('Kode produk hanya boleh huruf, angka, strip (-) dan garis bawah (_)');
   const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked};
-  if(await act({action:'saveProduct',produk}))tutupEd();
+  if(await act({action:'saveProduct',produk})){await bnpSimpanForm(produk.id);tutupEd()}
 }
 function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id})}
 
