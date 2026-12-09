@@ -199,6 +199,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
       <div id="f_bnWrap" class="hide" style="margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px">
         <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="f_bn" style="width:22px;height:22px;flex:none"><b>Dapat bonus penjualan karyawan</b></label>
+        <small id="f_bnInfo" style="display:block;color:var(--mut);margin-top:4px"></small>
         <div class="fld" style="margin-top:6px"><small>Bonus per barang (Rp). Kosongkan jika ikut aturan kategori di tab Bonus.</small><input id="f_bnn" type="number" inputmode="numeric" placeholder="Kosong = ikut aturan"></div>
       </div>
       <div class="row" style="margin:4px 0 8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
@@ -1993,8 +1994,8 @@ async function bnSimpanSet(){
 }
 
 // ===== Bonus per produk (khusus master): dapat bonus atau tidak, dan nominal khusus bila ada =====
-let BNP={};
-async function bnpMuat(){if(!isM())return;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};renderStok()}catch(e){}}
+let BNP={},BNA=null;
+async function bnpMuat(){if(!isM())return;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;renderStok()}catch(e){}}
 const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
 function bnpBadge(id){
   if(!isM()||!BNP[id])return '';const x=BNP[id];
@@ -2018,19 +2019,39 @@ async function bnpBulk(st){
   const j=await bnApi({action:'bonusProdukSimpan',ids:[...stokSel],status:st,nominal:st===''?0:undefined});
   if(j){await bnpMuat()}
 }
-function bnpResetForm(){const c=$('#f_bn');if(!c)return;c.checked=false;c.dataset.awal='';$('#f_bnn').value='';$('#f_bnn').dataset.awal='';$('#f_bnWrap').classList.toggle('hide',!isM())}
+function bnpResetForm(){const c=$('#f_bn');if(!c)return;c.checked=false;c.dataset.awal='';c.dataset.sentuh='';$('#f_bnInfo').textContent='';$('#f_bnn').value='';$('#f_bnn').dataset.awal='';$('#f_bnWrap').classList.toggle('hide',!isM())}
 function bnpIsiForm(id){
   const c=$('#f_bn'),x=BNP[id];if(!c||!isM())return;$('#f_bnWrap').classList.remove('hide');
-  if(!x){c.dataset.awal='';return}
-  c.checked=bnpEf(x);c.dataset.awal=c.checked?'1':'0';$('#f_bnn').value=x.s==='ya'&&x.n>0?x.n:(x.n>0?x.n:'');$('#f_bnn').dataset.awal=$('#f_bnn').value;
+  if(!x){c.dataset.awal='';bnpInfoForm();return}
+  c.checked=bnpEf(x);c.dataset.awal=c.checked?'1':'0';$('#f_bnn').value=x.s==='ya'&&x.n>0?x.n:(x.n>0?x.n:'');$('#f_bnn').dataset.awal=$('#f_bnn').value;bnpInfoForm();
+}
+// Apakah kategori + nama yang diketik masuk aturan bonus otomatis (cermin dari perhitungan di server)
+function bnpAutoCek(kat,nama){
+  if(!BNA)return null;kat=String(kat||'').trim().toLowerCase();nama=String(nama||'').toLowerCase();if(!kat)return false;
+  if(BNA.kat.indexOf(kat)>=0)return true;
+  return BNA.lensa.some(r=>r.k===kat&&r.alt.some(a=>a.every(w=>nama.indexOf(w)>=0)));
+}
+function bnpInfoForm(){
+  const el=$('#f_bnInfo');if(!el||!isM())return;const a=bnpAutoCek($('#f_kat').value,$('#f_nama').value),c=$('#f_bn'),n=$('#f_bnn').value.trim();
+  if(a===null){el.textContent='';return}
+  el.textContent=n?'Memakai bonus khusus Rp'+Number(n).toLocaleString('id-ID')+' per barang.':a?(c.checked?'Kategori ini masuk aturan bonus, jadi otomatis dapat bonus.':'Kategori ini masuk aturan bonus, tetapi Anda mematikannya: produk ini tidak dapat bonus.'):(c.checked?'Kategori ini tidak masuk aturan bonus. Isi "Bonus per barang" di bawah, kalau tidak bonusnya Rp0.':'Kategori ini tidak masuk aturan bonus, jadi tidak dapat bonus.');
+}
+// kotak ikut kategori yang diketik, selama belum Anda ubah sendiri dan produk belum punya pengaturan khusus
+function bnpAutoForm(){
+  if(!isM())return;const c=$('#f_bn');if(!c)return;const id=$('#f_id').value,x=id&&BNP[id];
+  if(c.dataset.sentuh!=='1'&&!(x&&x.s!=='')){const a=bnpAutoCek($('#f_kat').value,$('#f_nama').value);if(a!==null)c.checked=a}
+  bnpInfoForm();
 }
 async function bnpSimpanForm(id){
-  if(!isM())return;const c=$('#f_bn'),n=$('#f_bnn').value.trim(),awalC=c.dataset.awal,awalN=$('#f_bnn').dataset.awal||'';
-  const ada=awalC!=='';                       // produk lama yang datanya sudah dimuat
-  if(ada&&String(c.checked?'1':'0')===awalC&&n===awalN)return;      // tidak ada yang diubah
-  if(!ada&&!c.checked&&!n)return;             // produk baru tanpa pengaturan: ikut aturan kategori
-  if(c.checked&&!n&&BNP[id]&&!BNP[id].a&&!(BNP[id].n>0)){alert('Produk ini tidak masuk aturan bonus kategori, jadi bonusnya 0 sampai kolom "Bonus per barang" diisi.')}
-  await bnApi({action:'bonusProdukSimpan',id,status:c.checked||n?'ya':'tidak',nominal:n===''?0:+n});
+  if(!isM())return;const c=$('#f_bn'),n=$('#f_bnn').value.trim();
+  const auto=bnpAutoCek($('#f_kat').value,$('#f_nama').value);if(auto===null)return;     // aturan belum termuat: jangan ubah apa pun
+  const x=BNP[id]||{s:'',n:0};let st,nominal=0;
+  if(n!==''&&+n>0){st='ya';nominal=+n}
+  else if(c.checked===auto){st=''}                 // sama dengan aturan kategori: tidak perlu pengaturan khusus
+  else st=c.checked?'ya':'tidak';
+  if(st===(x.s||'')&&nominal===(Number(x.n)||0))return;      // tidak ada yang berubah
+  if(st==='ya'&&!nominal)alert('Produk ini tidak masuk aturan bonus kategori, jadi bonusnya Rp0 sampai kolom "Bonus per barang" diisi.');
+  await bnApi({action:'bonusProdukSimpan',id,status:st,nominal});
   await bnpMuat();
 }
 function renderLengkap(paksa){
@@ -2565,6 +2586,7 @@ function addVarBtn(){
   }
   const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
+['f_kat','f_nama'].forEach(i=>$('#'+i).addEventListener('input',bnpAutoForm));$('#f_bn').addEventListener('change',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});$('#f_bnn').addEventListener('input',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});
 function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
