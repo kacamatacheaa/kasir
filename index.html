@@ -1873,7 +1873,7 @@ function bnJam(m,p){const a=/^(\d{1,2}):(\d{2})$/.exec(m||''),b=/^(\d{1,2}):(\d{
 async function bnApi(body){try{return await api(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
 async function bnMuat(){
   if(!isM())return;
-  const tgl=$('#bn_tgl').value||hariWIB();$('#bnKar').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
+  const tgl=$('#bn_tgl').value||hariWIB();if(BN.tgl!==tgl||!BN.kar.length)$('#bnKar').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
   const j=await bnApi({action:'bonusLihat',tgl});if(!j)return;
   if($('#bn_tgl').value!==tgl&&$('#bn_tgl').value)return;
   BN={kar:j.karyawan,absen:j.absen,hasil:j.hasil,set:j.set,tgl:j.tgl,nota:j.nota,custom:j.custom||[]};bnRender();
@@ -1912,7 +1912,7 @@ async function bnSimpan(id){
   const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam,ext:($('#bn_x_'+id).value||'1').replace(',','.'),manual:($('#bn_u_'+id).value||'0').replace(/\./g,'').replace(',','.')});if(j)bnMuat();
 }
 async function bnTambah(){const n=$('#bn_baru').value.trim();if(!n)return;const j=await bnApi({action:'bonusKaryawan',aksi:'tambah',nama:n,faktor:($('#bn_fbaru').value||'1').replace(',','.')});if(j){$('#bn_baru').value='';$('#bn_fbaru').value='1';bnMuat()}}
-async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n,faktor:($('#bn_f_'+id).value||'1').replace(',','.')});if(j){BN.kar=j.karyawan;bnMuat()}}
+async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n,faktor:($('#bn_f_'+id).value||'1').replace(',','.')});if(j){BN.kar=j.karyawan;const x=BN.kar.find(y=>y.id===id);if(x){$('#bn_f_'+id).value=x.faktor;$('#bn_nm_'+id).value=x.nama}}}
 async function bnHapus(id){const k=BN.kar.find(x=>x.id===id);if(!k||!confirm('Hapus '+k.nama+' dari daftar bonus? Data jam absennya di tab ini ikut terhapus.'))return;const j=await bnApi({action:'bonusKaryawan',aksi:'hapus',id});if(j)bnMuat()}
 function bnRinci(id){
   const k=BN.kar.find(x=>x.id===id),h=BN.hasil[id];if(!k||!h)return;
