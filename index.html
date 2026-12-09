@@ -413,6 +413,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <input id="v_kuota" type="number" inputmode="numeric" placeholder="Kuota pemakaian (kosong = tanpa batas)">
         <input id="v_cat" maxlength="80" placeholder="Catatan (mis. promo IG)">
       </div>
+      <div style="margin-top:8px"><small style="color:var(--mut)">Minimal pembelian (Rp), dihitung dari total belanja sebelum voucher. Kosong = tanpa syarat.</small><input id="v_min" type="number" inputmode="numeric" placeholder="mis. 150000"></div>
       <div class="row" style="margin-top:10px"><button class="pri" onclick="saveV()">Simpan voucher</button><button onclick="resetV()">Batal</button></div>
       <h3>Daftar voucher</h3>
       <div id="vList"></div>
@@ -821,6 +822,23 @@ async function act(body){
   }
   catch(e){if(e.srv){ridLepas(sig);alert(e.message)}else alert('Koneksi terputus atau terlalu lambat. Transaksi MUNGKIN sudah tercatat.\n\nTekan tombol yang sama sekali lagi. Sistem akan mencegah transaksi dobel.');return null}   // gagal tanpa jawaban server: kode dipertahankan untuk percobaan ulang
   finally{busy=false;gen++;actLock=false;ov.classList.add('hide');ov.classList.remove('tampak');if(bt)bt.classList.remove('bz')}
+}
+
+// Permintaan tulis di luar act() (tab Bonus, Promo, bonus produk, voucher per kategori): tampilkan "Memproses…" yang sama seperti tombol lain,
+// beri putaran pada tombol yang ditekan, dan antre supaya dua perubahan beruntun tidak saling menimpa.
+const BACA_SAJA=new Set(['bonusLihat','bonusBulan','bonusKeping','bonusAturan','bonusProduk','promoDaftar']);
+let bzN=0,bzQ=Promise.resolve();
+function apiBz(body){
+  if(BACA_SAJA.has(body.action))return api(body);
+  const bt=lastBtn&&Date.now()-lastBtnT<1500&&document.contains(lastBtn)?lastBtn:null;
+  const ov=$('#proses');
+  const jalan=async()=>{
+    bzN++;ov.classList.remove('hide');if(bzN===1){ov.classList.remove('tampak');setTimeout(()=>{if(bzN>0)ov.classList.add('tampak')},200)}
+    if(bt)bt.classList.add('bz');
+    try{return await api(body)}
+    finally{bzN--;if(bt)bt.classList.remove('bz');if(bzN===0){ov.classList.add('hide');ov.classList.remove('tampak')}}
+  };
+  const p=bzQ.then(jalan,jalan);bzQ=p.catch(()=>{});return p;
 }
 
 // ---------- Katalog online (master) ----------
@@ -1754,7 +1772,7 @@ let katV='__semua';
 function pilihKatV(e){katV=decodeURIComponent(e);$('#v_pq').value='';RES.vpick=null;LIM.vpick=30;renderVProd();loadView()}
 async function vKatCentang(on){
   if(katV==='__semua')return;
-  let j;try{j=await api({action:'idKategori',kat:katV})}catch(e){return alert(e.srv?e.message:'Koneksi terputus. Coba lagi.')}
+  let j;try{j=await apiBz({action:'idKategori',kat:katV})}catch(e){return alert(e.srv?e.message:'Koneksi terputus. Coba lagi.')}
   (j.ids||[]).forEach(id=>on?vSel.add(id):vSel.delete(id));renderVProd();loadView()
 }
 function vKosong(){if(!vSel.size||!confirm('Hapus centang semua '+vSel.size+' produk yang dipilih?'))return;vSel=new Set();renderVProd();loadView()}
@@ -1769,14 +1787,14 @@ function renderVProd(){
 }
 function togProd(id,on){on?vSel.add(id):vSel.delete(id);renderVProd()}
 function resetV(){
-  ['v_asli','v_kode','v_nilai','v_mulai','v_akhir','v_kuota','v_cat','v_pq'].forEach(i=>$('#'+i).value='');
+  ['v_asli','v_kode','v_nilai','v_mulai','v_akhir','v_kuota','v_cat','v_pq','v_min'].forEach(i=>$('#'+i).value='');
   $('#v_tipe').value='persen';$('#v_semua').checked=true;vSel=new Set();katV='__semua';$('#vFormTitle').textContent='Buat voucher';renderVForm();
 }
 async function saveV(){
   const kode=$('#v_kode').value.trim();if(!kode)return alert('Isi kode voucher, atau tekan Acak');
   const nilai=Number($('#v_nilai').value);if(!(nilai>0))return alert('Isi nilai voucher');
   const semua=$('#v_semua').checked;if(!semua&&!vSel.size)return alert('Pilih minimal satu produk, atau centang Berlaku untuk semua produk');
-  const j=await act({action:'saveVoucher',voucher:{asli:$('#v_asli').value||undefined,kode,tipe:$('#v_tipe').value,nilai,semua,produk:[...vSel],mulai:$('#v_mulai').value,berakhir:$('#v_akhir').value,kuota:$('#v_kuota').value,catatan:$('#v_cat').value}});
+  const j=await act({action:'saveVoucher',voucher:{asli:$('#v_asli').value||undefined,kode,tipe:$('#v_tipe').value,nilai,semua,produk:[...vSel],mulai:$('#v_mulai').value,berakhir:$('#v_akhir').value,kuota:$('#v_kuota').value,min:$('#v_min').value,catatan:$('#v_cat').value}});
   if(j)resetV();
 }
 function editV(kode){
@@ -1784,7 +1802,7 @@ function editV(kode){
   resetV();$('#v_asli').value=v.kode;$('#v_kode').value=v.kode;$('#v_tipe').value=v.tipe;$('#v_nilai').value=v.nilai;
   $('#v_semua').checked=!v.produk;vSel=new Set(v.produk||[]);
   $('#v_mulai').value=v.mulai?tglISO(v.mulai):'';$('#v_akhir').value=v.berakhir?tglISO(v.berakhir):'';
-  $('#v_kuota').value=v.kuota||'';$('#v_cat').value=v.catatan||'';
+  $('#v_kuota').value=v.kuota||'';$('#v_min').value=v.min||'';$('#v_cat').value=v.catatan||'';
   $('#vFormTitle').textContent='Ubah voucher '+v.kode;renderVForm();scrollTo({top:0,behavior:'smooth'});
 }
 function toggleV(kode,aktif){act({action:'toggleVoucher',kode,aktif})}
@@ -1797,7 +1815,7 @@ function renderVoucher(){
     const pr=v.produk?(v.produkTxt||'produk tertentu'):'Semua produk';
     const per=(v.mulai||v.berakhir)?((v.mulai?tglWIB(v.mulai):'…')+' – '+(v.berakhir?tglWIB(v.berakhir):'…')):'tanpa batas waktu';
     const st=!v.aktif?'Nonaktif':(v.berakhir&&now>v.berakhir)?'Kedaluwarsa':(v.kuota&&v.dipakai>=v.kuota)?'Kuota habis':(v.mulai&&now<v.mulai)?'Belum berlaku':'Aktif';
-    return `<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b class="mono" style="font-size:16px">${esc(v.kode)}</b><span class="${st==='Aktif'?'':'low'}">${st}</span></div><small>Diskon ${aturan} · ${esc(pr)}</small><small>${per} · terpakai ${v.dipakai}${v.kuota?' dari '+v.kuota:''}${v.catatan?' · '+esc(v.catatan):''}</small><div class="row" style="margin-top:8px"><button onclick="editV('${v.kode}')">Ubah</button><button onclick="toggleV('${v.kode}',${!v.aktif})">${v.aktif?'Nonaktifkan':'Aktifkan'}</button><button class="del" onclick="delV('${v.kode}')">Hapus</button></div></div>`;
+    return `<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b class="mono" style="font-size:16px">${esc(v.kode)}</b><span class="${st==='Aktif'?'':'low'}">${st}</span></div><small>Diskon ${aturan} · ${esc(pr)}${v.min>0?' · <b>min. belanja '+rp(v.min)+'</b>':''}</small><small>${per} · terpakai ${v.dipakai}${v.kuota?' dari '+v.kuota:''}${v.catatan?' · '+esc(v.catatan):''}</small><div class="row" style="margin-top:8px"><button onclick="editV('${v.kode}')">Ubah</button><button onclick="toggleV('${v.kode}',${!v.aktif})">${v.aktif?'Nonaktifkan':'Aktifkan'}</button><button class="del" onclick="delV('${v.kode}')">Hapus</button></div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada voucher.</p>';
 }
 
@@ -1913,7 +1931,7 @@ const LGD={};
 let BN={kar:[],absen:{},hasil:{},set:{pengali:0.8,pembagi:10}};
 const bnRp=n=>{n=Math.round(Number(n||0)*1e6)/1e6;return 'Rp'+n.toLocaleString('id-ID',{maximumFractionDigits:4})};
 function bnJam(m,p){const a=/^(\d{1,2}):(\d{2})$/.exec(m||''),b=/^(\d{1,2}):(\d{2})$/.exec(p||'');if(!a||!b)return '';const x=Math.ceil((+a[1]*60+ +a[2])/30)*30,y=Math.floor((+b[1]*60+ +b[2])/30)*30;return y>x?String((y-x)/60):''}
-async function bnApi(body){try{return await api(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
+async function bnApi(body){try{return await apiBz(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
 async function bnMuat(){
   if(!isM())return;
   const tgl=$('#bn_tgl').value||hariWIB();if(BN.tgl!==tgl||!BN.kar.length)$('#bnKar').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
@@ -2125,7 +2143,7 @@ async function pmPilih(cid){
 
 // ===== Promo untuk customer (master) =====
 let PROMO=[];
-async function promoApi(body){try{return await api(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
+async function promoApi(body){try{return await apiBz(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
 async function promoMuat(){const j=await promoApi({action:'promoDaftar'});if(j){PROMO=j.promo;promoRender()}}
 function promoRender(){
   $('#promoList').innerHTML=PROMO.map((p,i)=>`<div class="item" style="display:block;margin-bottom:6px"><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><img src="${fotoUrl(p.foto,240)}" alt="" style="width:84px;height:110px;object-fit:cover;border-radius:8px;flex:none;background:var(--line)"><div style="flex:1;min-width:0"><input value="${esc(p.judul)}" placeholder="Judul promo" maxlength="60" onchange="promoJudul('${p.id}',this.value)" style="width:100%"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px"><span style="color:var(--mut)">Berlaku sampai</span><input type="date" value="${esc(p.sampai||'')}" onchange="promoBerlaku('${p.id}',this)" style="flex:1 1 140px;min-width:0"></div>${promoStatus(p)}<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px"><input type="checkbox" ${p.aktif?'checked':''} onchange="promoAktif('${p.id}',this.checked)" style="width:20px;height:20px;flex:none">Tampil ke customer</label><div class="row" style="gap:6px"><button ${i===0?'disabled':''} onclick="promoGeser('${p.id}',-1)">▲</button><button ${i===PROMO.length-1?'disabled':''} onclick="promoGeser('${p.id}',1)">▼</button><button class="del" onclick="promoHapus('${p.id}')">Hapus</button></div></div></div></div>`).join('')||'<small style="color:var(--mut)">Belum ada promo. Ketik judul lalu pilih foto promo.</small>';
@@ -2287,9 +2305,9 @@ async function pakaiVoucher(){
   if(vch)return lepasVoucher();
   const kode=$('#vkode').value.trim();if(!kode)return;
   if(cartItems().some(i=>i.pot>0))return vMsg('Voucher tidak bisa dipakai bersamaan dengan diskon barang. Hapus diskon barang di keranjang dulu.',true);
-  $('#btnV').disabled=true;
+  $('#btnV').disabled=true;$('#btnV').textContent='Memeriksa…';
   try{vch=await cekV(kode);$('#vkode').value=vch.kode;$('#vkode').disabled=true;$('#btnV').textContent='Hapus';vOk()}
-  catch(e){vch=null;vMsg(esc(e.message),true)}
+  catch(e){vch=null;$('#btnV').textContent='Pakai';vMsg(esc(e.message),true)}
   $('#btnV').disabled=false;renderCheckoutTotals();
 }
 function lepasVoucher(){vch=null;$('#vkode').value='';$('#vkode').disabled=false;$('#btnV').textContent='Pakai';vMsg('');renderCheckoutTotals()}
