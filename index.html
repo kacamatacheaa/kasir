@@ -128,9 +128,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -458,6 +458,12 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="qrModal" class="hide" onclick="this.classList.add('hide')" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px"><div id="qrBox" style="background:#fff;border-radius:14px;padding:10px;width:min(88vw,88vh,520px);height:auto;aspect-ratio:1/1;box-sizing:border-box"></div></div>
+
+<div id="bModal" class="hide"><div>
+  <b id="bTitle"></b>
+  <div id="bList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:12px"><button onclick="bTutup()" style="width:100%">Tutup</button></div>
+</div></div>
 
 <div id="resepModal" class="hide"><div>
   <b id="rTitle"></b>
@@ -1073,6 +1079,27 @@ async function openResep(cid){
   $('#rList').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
   $('#resepModal').classList.remove('hide');
   try{renderResep(await apiResep(cid))}catch(e){$('#rList').innerHTML='<small class="low">'+esc(e.message)+'</small>'}
+}
+// ---- Riwayat nota per customer: 1 nota langsung terbuka; lebih dari 1 nota dilipat per tanggal transaksi ----
+function bTutup(){$('#bModal').classList.add('hide')}
+function bNota(t){
+  const brs=t.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(it.nama)}${it.vr&&it.vr!=='-'?' <small>('+esc(it.vr)+')</small>':''} <small>×${it.qty}</small></span><span style="white-space:nowrap">${rp(Math.max(0,it.harga*it.qty-(it.pot||0)))}</span></div>`).join('');
+  const ket=[t.voucher?'Voucher '+esc(t.voucher):'',t.sisa>0?'Belum lunas, sisa '+rp(t.sisa):'',t.metode?esc(t.metode):''].filter(Boolean).join(' · ');
+  return `<div style="padding:6px 0;border-top:1px dashed var(--line)"><small style="color:var(--mut)">${jamWIB(t.waktu)} · kasir ${esc(t.kasir)}</small>${brs}<div style="display:flex;justify-content:space-between;font-weight:700;margin-top:2px"><span>Total</span><span>${rp(t.total)}</span></div>${ket?`<small style="color:var(--mut)">${ket}</small>`:''}</div>`;
+}
+function bRender(l){
+  if(!l.length)return '<small style="color:var(--mut)">Belum ada nota atas nama customer ini. Riwayat hanya mencakup pembelian yang dicatat lewat aplikasi dengan customer dipilih.</small>';
+  const grp={};l.forEach(t=>{const h=new Date(t.waktu+7*3600000).toISOString().slice(0,10);(grp[h]=grp[h]||[]).push(t)});
+  const hari=Object.keys(grp).sort().reverse();
+  if(l.length===1)return `<div><b>${tglWIB(l[0].waktu)}</b>${bNota(l[0])}</div>`;
+  return hari.map(h=>{const g=grp[h],tot=g.reduce((a,t)=>a+t.total,0);
+    return `<details style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;list-style-position:inside"><b>${tglWIB(g[0].waktu)}</b><span>${g.length>1?g.length+' nota · ':''}${rp(tot)}</span></summary>${g.map(bNota).join('')}</details>`}).join('');
+}
+async function openBeli(cid){
+  const c=findC(cid);if(!c)return;
+  $('#bTitle').textContent='Riwayat: '+c.nama;$('#bList').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#bModal').classList.remove('hide');
+  try{const j=await api(null,'beli='+encodeURIComponent(cid));if($('#bModal').classList.contains('hide'))return;$('#bList').innerHTML=bRender(j.beli||[])}
+  catch(e){$('#bList').innerHTML='<small class="low">Gagal memuat: '+esc(e.message)+'</small>'}
 }
 function closeResep(){$('#resepModal').classList.add('hide');rCid=null}
 const rEye=m=>`${m.sph||'—'} / ${m.cyl||'—'} × ${m.axis||'—'}${m.add?'  ADD '+m.add:''}${m.prisma?'  P '+m.prisma+' '+(m.base||''):''}`;
@@ -1748,7 +1775,7 @@ function renderCust(){
   const q=$('#cq').value.trim(),r=RES.cust,l=r?r.items:[];
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
