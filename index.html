@@ -220,6 +220,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <input id="sq" placeholder="Cari nama / kode / varian / kategori…" oninput="cari('stok')" autocomplete="off" style="margin-bottom:6px">
       <div id="skbar" class="kbar"></div>
       <button id="btnUr" class="hide" onclick="openUr()" style="margin:2px 0 6px;font-size:13px">⇅ Atur urutan kategori</button>
+      <div id="bnpWarn" class="hide" style="margin:6px 0;padding:8px 10px;border:1px solid #e0a800;background:#fff8e1;border-radius:8px;font-size:13px;color:#7a5b00"></div>
       <div id="bulkBar" class="hide item" style="display:block">
         <div class="row" style="justify-content:space-between"><b><span id="bulkN">0</span> produk dicentang</b><span class="row"><button onclick="bulkPilihSemua()">Pilih semua yang tampil</button><button onclick="bulkBatal()">Kosongkan</button></span></div>
         <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><span style="align-self:center;font-size:13px">Bonus penjualan:</span><button onclick="bnpBulk('ya')">Dapat bonus</button><button onclick="bnpBulk('tidak')">Tidak dapat bonus</button><button onclick="bnpBulk('')">Ikut aturan</button></div>
@@ -1997,7 +1998,7 @@ async function bnSimpanSet(){
 // ===== Bonus per produk (khusus master): dapat bonus atau tidak, dan nominal khusus bila ada =====
 let BNP={},BNA=null;
 let bnpGalat='',bnpLagi=false;
-async function bnpMuat(){if(!isM())return;bnpLagi=true;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;bnpGalat=BNA?'':'Code.gs di Apps Script belum versi terbaru (belum mengirim aturan bonus). Deploy ulang dulu.';renderStok()}catch(e){bnpGalat='Aturan bonus gagal dimuat: '+(e&&e.message||e)}bnpLagi=false;bnpAutoForm()}
+async function bnpMuat(){if(!isM())return;bnpLagi=true;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;bnpGalat=BNA?'':'Code.gs di Apps Script belum versi terbaru (belum mengirim aturan bonus). Deploy ulang dulu.';renderStok()}catch(e){bnpGalat='Aturan bonus gagal dimuat: '+(e&&e.message||e)}bnpLagi=false;const w=$('#bnpWarn');if(w){w.textContent=bnpGalat?'Tanda "Dapat bonus" belum bisa ditampilkan. '+bnpGalat:'';w.classList.toggle('hide',!bnpGalat)}bnpAutoForm()}
 const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
 // data bonus satu produk; produk yang baru ditambah (belum ada di BNP) dihitung dari aturan kategori
 function bnpGet(id){
