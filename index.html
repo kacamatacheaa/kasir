@@ -128,14 +128,15 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
+#pmModal{z-index:12}
 #edModal{padding:12px}
 #edModal>#edBox{max-width:960px;max-height:94vh;padding:22px 26px}
 #edModal input{font-size:16px}
 @media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
 @media(min-width:640px){#edModal .vrow .brk{display:none}#edModal .vrow{align-items:flex-end}#edModal .vrow .vf.nm{flex:2 1 0}}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -463,6 +464,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
 <div id="aqModal" class="hide"><div>
   <b id="aqTitle"></b>
+  <div id="aqSamaWrap" class="hide" style="margin:6px 0"><small style="display:block;color:var(--mut)">Hasil cek mata ini disambungkan ke</small><select id="aqSambung" style="width:100%"></select></div>
   <div id="aqAda" class="hide" style="margin:6px 0;padding:8px;border-radius:8px;background:#fff3cd;color:#6b5200;font-size:13px"></div>
   <input type="hidden" id="aq_id">
   <span class="leg" style="margin-top:8px"><i></i>Kotak berwarna = sudah diisi · kotak polos = belum diisi</span>
@@ -494,6 +496,14 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="qrModal" class="hide" onclick="this.classList.add('hide')" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px"><div id="qrBox" style="background:#fff;border-radius:14px;padding:10px;width:min(88vw,88vh,520px);height:auto;aspect-ratio:1/1;box-sizing:border-box"></div></div>
+
+<div id="pmModal" class="hide"><div>
+  <b>Pindahkan data cek mata ke customer lain</b>
+  <small style="display:block;color:var(--mut);margin:4px 0 8px">Cari customer yang benar. Ukuran ini akan dipindahkan ke customer tersebut dan hilang dari customer yang sekarang.</small>
+  <input id="pm_q" placeholder="Cari nama atau nomor WA…" oninput="pmCari()" autocomplete="off">
+  <div id="pmList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:12px"><button onclick="$('#pmModal').classList.add('hide')" style="width:100%">Batal</button></div>
+</div></div>
 
 <div id="edModal" class="hide"><div id="edBox"></div></div>
 
@@ -1148,7 +1158,7 @@ async function openBeli(cid){
 function closeResep(){$('#resepModal').classList.add('hide');rCid=null}
 const rEye=m=>`${m.sph||'—'} / ${m.cyl||'—'} × ${m.axis||'—'}${m.add?'  ADD '+m.add:''}${m.prisma?'  P '+m.prisma+' '+(m.base||''):''}`;
 function renderResep(l){
-  $('#rList').innerHTML=l.length?l.map(r=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b>${tglWIB(r.tanggal)}</b><div class="row"><button onclick="editResep('${r.id}')">Ubah</button>${isM()?`<button class="del" onclick="delResep('${r.id}')">Hapus</button>`:''}</div></div><div class="mono" style="margin-top:4px">R&nbsp; ${esc(rEye(r.od))}</div><div class="mono">L&nbsp; ${esc(rEye(r.os))}</div><small>${r.pd?'PD '+esc(r.pd)+' · ':''}${r.catatan?esc(r.catatan)+' · ':''}oleh ${esc(r.oleh)}</small>${ptTxt(r.pt)?`<small style="display:block">${esc(ptTxt(r.pt))}</small>`:''}</div>`).join(''):'<small style="color:var(--mut)">Belum ada catatan ukuran untuk customer ini.</small>';
+  $('#rList').innerHTML=l.length?l.map(r=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between"><b>${tglWIB(r.tanggal)}</b><div class="row"><button onclick="editResep('${r.id}')">Ubah</button>${isU()?`<button onclick="pmBuka('${r.id}')">Pindahkan</button>`:''}${isM()?`<button class="del" onclick="delResep('${r.id}')">Hapus</button>`:''}</div></div><div class="mono" style="margin-top:4px">R&nbsp; ${esc(rEye(r.od))}</div><div class="mono">L&nbsp; ${esc(rEye(r.os))}</div><small>${r.pd?'PD '+esc(r.pd)+' · ':''}${r.catatan?esc(r.catatan)+' · ':''}oleh ${esc(r.oleh)}</small>${ptTxt(r.pt)?`<small style="display:block">${esc(ptTxt(r.pt))}</small>`:''}</div>`).join(''):'<small style="color:var(--mut)">Belum ada catatan ukuran untuk customer ini.</small>';
   window.__resep=l;
 }
 function resetResepForm(){
@@ -1866,7 +1876,7 @@ function aqItem(c){
   const btn=c.status==='Menunggu'?`<button onclick="aqStatus('${c.id}','Dicek')">Mulai cek</button><button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
     :c.status==='Dicek'?`<button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button onclick="aqStatus('${c.id}','Menunggu')">Kembali ke antrian</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
     :c.status==='Selesai'&&c.cid?`<button onclick="aqPakai('${c.cid}','${esc(c.wa)}')">Pakai di kasir</button>`:'';
-  return `<div class="item" style="display:block${c.status==='Batal'?';opacity:.55':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;gap:10px;min-width:0"><div class="aqNo">${aqNo(c.nomor)}</div><div style="min-width:0"><b>${esc(c.nama)}</b><small style="display:block">${esc(det)}</small>${c.alamat?`<small style="display:block">${esc(c.alamat)}</small>`:''}${c.terakhir?`<small style="display:block">Terakhir cek mata: ${esc(c.terakhir)}</small>`:''}<small style="display:block">Daftar ${jamWIB(c.dibuat)}${c.oleh?' · '+(c.status==='Selesai'?'selesai oleh ':c.status==='Dicek'?'dicek oleh ':'')+esc(c.oleh):''}</small></div></div><span class="aqSt ${st[0]}">${st[1]}</span></div>${c.ada?`<small style="display:block;margin-top:6px;color:#6b5200">Nomor WA ini sudah terdaftar atas nama "${esc(c.ada.nama)}". Hasil cek mata akan tersambung ke customer tersebut.</small>`:''}${(btn||isM())?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${btn}${isM()?`<button class="del" onclick="aqHapus('${c.id}')">Hapus</button>`:''}</div>`:''}</div>`;
+  return `<div class="item" style="display:block${c.status==='Batal'?';opacity:.55':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;gap:10px;min-width:0"><div class="aqNo">${aqNo(c.nomor)}</div><div style="min-width:0"><b>${esc(c.nama)}</b><small style="display:block">${esc(det)}</small>${c.alamat?`<small style="display:block">${esc(c.alamat)}</small>`:''}${c.terakhir?`<small style="display:block">Terakhir cek mata: ${esc(c.terakhir)}</small>`:''}<small style="display:block">Daftar ${jamWIB(c.dibuat)}${c.oleh?' · '+(c.status==='Selesai'?'selesai oleh ':c.status==='Dicek'?'dicek oleh ':'')+esc(c.oleh):''}</small></div></div><span class="aqSt ${st[0]}">${st[1]}</span></div>${(c.sama||[]).length?`<small style="display:block;margin-top:6px;color:#6b5200">${c.cid&&c.ada?'Customer lama dipilih: "'+esc(c.ada.nama)+'".':'Nomor WA ini sudah terdaftar atas nama: '+c.sama.map(x=>'"'+esc(x.nama)+'"').join(', ')+'.'} Saat menyimpan hasil, pilih disambungkan ke siapa.</small>`:''}${(btn||isM())?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${btn}${isM()?`<button class="del" onclick="aqHapus('${c.id}')">Hapus</button>`:''}</div>`:''}</div>`;
 }
 function renderAntri(){
   const r=RES.aq;if(!r){$('#aqList').innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
@@ -2047,6 +2057,24 @@ async function aqPakai(cid,wa){
   alert('Customer tidak ditemukan. Cari namanya di tab Customer.');
 }
 const AQ_ID=['aq_nama','aq_wa','aq_th','aq_alamat','aq_od_sph','aq_od_cyl','aq_od_axis','aq_od_add','aq_od_prisma','aq_od_base','aq_os_sph','aq_os_cyl','aq_os_axis','aq_os_add','aq_os_prisma','aq_os_base','aq_pd','aq_cat'];
+
+// ---- Pindahkan data cek mata ke customer lain (admin dan master) ----
+let pmId=null,pmT=null;
+function pmBuka(id){pmId=id;$('#pm_q').value='';$('#pmList').innerHTML='<small style="color:var(--mut)">Ketik nama atau nomor WA customer yang benar.</small>';$('#pmModal').classList.remove('hide');$('#pm_q').focus()}
+function pmCari(){
+  clearTimeout(pmT);const q=$('#pm_q').value.trim();if(q.length<2){$('#pmList').innerHTML='';return}
+  pmT=setTimeout(async()=>{
+    try{const j=await api(null,'ringan=1&cq='+encodeURIComponent(q)+'&clim=15&pk=__semua');
+      const l=((j.hasilCust&&j.hasilCust.items)||[]).filter(c=>c.id!==rCid);
+      $('#pmList').innerHTML=l.map(c=>`<div class="item" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0">${esc(c.nama)}<small>${esc(waTxt(c.wa))}</small></div><button class="pri" onclick="pmPilih('${c.id}')">Pilih</button></div>`).join('')||'<small style="color:var(--mut)">Tidak ada customer yang cocok.</small>';
+    }catch(e){$('#pmList').innerHTML='<small class="low">Gagal mencari. Coba lagi.</small>'}
+  },300);
+}
+async function pmPilih(cid){
+  if(!confirm('Pindahkan data cek mata ini ke customer yang dipilih?'))return;
+  const j=await act({action:'resepPindah',id:pmId,cid});
+  if(j){$('#pmModal').classList.add('hide');if(j.resep)renderResep(j.resep)}
+}
 function aqBuka(id){
   const c=((RES.aq&&RES.aq.items)||[]).find(x=>x.id===id);if(!c)return;
   AQ_ID.forEach(i=>$('#'+i).value='');
@@ -2055,7 +2083,10 @@ function aqBuka(id){
   $('#aq_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#aq_lt').value=c.lahir?c.lahir.slice(3):'';$('#aq_th').value=c.tahun||'';
   $('#aq_alamat').value=c.alamat||'';$('#aq_tgl').value=hariIni();
   $('#aqLast').textContent=c.terakhir?'Terakhir cek mata (menurut customer): '+c.terakhir:'';
-  const a=$('#aqAda');a.classList.toggle('hide',!c.ada);if(c.ada)a.textContent='Nomor WA ini sudah terdaftar atas nama "'+c.ada.nama+'". Data akan tersambung ke customer tersebut; nama lama tidak berubah.';
+  const sm=c.sama||[],a=$('#aqAda'),sw=$('#aqSamaWrap');a.classList.toggle('hide',!sm.length);sw.classList.toggle('hide',!sm.length);
+  if(sm.length){a.textContent='Nomor WA ini sudah terdaftar atas nama: '+sm.map(x=>x.nama).join(', ')+'. Pilih di bawah hasil ini milik siapa. Kalau orangnya berbeda (misalnya ibu memakai nomor anak), pilih customer baru.';
+    const nn=s=>String(s).toLowerCase().replace(/\s+/g,' ').trim(),pre=(c.ada&&c.ada.id&&c.cid)?c.ada.id:((sm.find(x=>nn(x.nama)===nn(c.nama))||{}).id||'baru');
+    $('#aqSambung').innerHTML=sm.map(x=>`<option value="${esc(x.id)}">${esc(x.nama)} (customer yang sudah ada)</option>`).join('')+'<option value="baru">Customer baru, dengan nama di atas</option>';$('#aqSambung').value=pre}
   ptSet('aq',{});
   if(c.status==='Menunggu')act({action:'antriStatus',id,status:'Dicek'});
   $('#aqModal').classList.remove('hide');
@@ -2070,7 +2101,7 @@ async function aqSimpan(){
   if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
   if(th&&(!/^\d{4}$/.test(th)||+th<1900||+th>new Date().getFullYear()))return alert('Tahun lahir tidak valid (4 angka, mis. 1990)');
   if(!['sph','cyl','axis','add'].some(k=>g('aq_od_'+k)||g('aq_os_'+k))&&!g('aq_pd'))return alert('Isi minimal satu ukuran hasil cek mata');
-  const j=await act({action:'antriSimpan',id:g('aq_id'),data:{nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:g('aq_alamat')},
+  const j=await act({action:'antriSimpan',id:g('aq_id'),sambung:$('#aqSamaWrap').classList.contains('hide')?'':$('#aqSambung').value,data:{nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:g('aq_alamat')},
     resep:{tanggal:g('aq_tgl'),
       od:{sph:g('aq_od_sph'),cyl:g('aq_od_cyl'),axis:g('aq_od_axis'),add:g('aq_od_add'),prisma:g('aq_od_prisma'),base:g('aq_od_base')},
       os:{sph:g('aq_os_sph'),cyl:g('aq_os_cyl'),axis:g('aq_os_axis'),add:g('aq_os_add'),prisma:g('aq_os_prisma'),base:g('aq_os_base')},
