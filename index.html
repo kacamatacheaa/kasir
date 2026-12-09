@@ -128,9 +128,10 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#edModal>div{max-width:560px}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -201,7 +202,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="vars"></div>
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         <button class="pri" onclick="saveProduct()">Simpan produk</button>
-        <button onclick="resetForm()">Batal</button>
+        <button onclick="tutupEd()">Batal</button>
       </div>
       </div>
       <h3>Daftar stok</h3>
@@ -484,6 +485,8 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="qrModal" class="hide" onclick="this.classList.add('hide')" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px"><div id="qrBox" style="background:#fff;border-radius:14px;padding:10px;width:min(88vw,88vh,520px);height:auto;aspect-ratio:1/1;box-sizing:border-box"></div></div>
+
+<div id="edModal" class="hide"><div id="edBox"></div></div>
 
 <div id="bnModal" class="hide"><div>
   <b id="bnTitle"></b>
@@ -2462,8 +2465,12 @@ function edit(id){
   const p=findP(id);resetForm();
   $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;
   (p.varian||[]).forEach(v=>addVar(v.n,v.s,v.m!=null?v.m:p.modal,v.h!=null?v.h:p.harga));updStok();
-  scrollTo({top:0,behavior:'smooth'});
+  bukaEd();
 }
+// Ubah produk: formulir dibuka sebagai jendela di atas daftar, jadi daftar tidak bergeser dan posisi layar tetap di produk itu
+let edHome=null;
+function bukaEd(){const f=$('#stokForm');if(!edHome)edHome={p:f.parentNode,n:f.nextSibling};if(f.parentNode!==$('#edBox')){const ph=document.createElement('div');ph.id='edPh';ph.style.height=f.offsetHeight+'px';f.parentNode.insertBefore(ph,f)}$('#edBox').appendChild(f);$('#edModal').classList.remove('hide')}
+function tutupEd(){const f=$('#stokForm');resetForm();const ph=$('#edPh');if(ph)ph.remove();if(edHome&&f.parentNode!==edHome.p)edHome.p.insertBefore(f,edHome.n);$('#edModal').classList.add('hide')}
 async function saveProduct(){
   const nama=$('#f_nama').value.trim();if(!nama)return alert('Nama produk wajib diisi');
   const varian=[...document.querySelectorAll('.vrow')].map(r=>({n:r.querySelector('.vn').value.trim(),s:+r.querySelector('.vs').value||0,m:+r.querySelector('.vm').value||0,h:+r.querySelector('.vh').value||0})).filter(x=>x.n);
@@ -2472,7 +2479,7 @@ async function saveProduct(){
   const kode=$('#f_kode').value.trim(),baru=!$('#f_id').value&&!!kode;
   if(baru&&!/^[A-Za-z0-9_-]{1,30}$/.test(kode))return alert('Kode produk hanya boleh huruf, angka, strip (-) dan garis bawah (_)');
   const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked};
-  if(await act({action:'saveProduct',produk}))resetForm();
+  if(await act({action:'saveProduct',produk}))tutupEd();
 }
 function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id})}
 
