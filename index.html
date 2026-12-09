@@ -1995,7 +1995,8 @@ async function bnSimpanSet(){
 
 // ===== Bonus per produk (khusus master): dapat bonus atau tidak, dan nominal khusus bila ada =====
 let BNP={},BNA=null;
-async function bnpMuat(){if(!isM())return;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;renderStok()}catch(e){}}
+let bnpGalat='',bnpLagi=false;
+async function bnpMuat(){if(!isM())return;bnpLagi=true;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;bnpGalat=BNA?'':'Code.gs di Apps Script belum versi terbaru (belum mengirim aturan bonus). Deploy ulang dulu.';renderStok()}catch(e){bnpGalat='Aturan bonus gagal dimuat: '+(e&&e.message||e)}bnpLagi=false;bnpAutoForm()}
 const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
 function bnpBadge(id){
   if(!isM()||!BNP[id])return '';const x=BNP[id];
@@ -2033,12 +2034,12 @@ function bnpAutoCek(kat,nama){
 }
 function bnpInfoForm(){
   const el=$('#f_bnInfo');if(!el||!isM())return;const a=bnpAutoCek($('#f_kat').value,$('#f_nama').value),c=$('#f_bn'),n=$('#f_bnn').value.trim();
-  if(a===null){el.textContent='';return}
+  if(a===null){el.textContent=bnpLagi?'Memuat aturan bonus…':(bnpGalat||'Aturan bonus belum dimuat.');return}
   el.textContent=n?'Memakai bonus khusus Rp'+Number(n).toLocaleString('id-ID')+' per barang.':a?(c.checked?'Kategori ini masuk aturan bonus, jadi otomatis dapat bonus.':'Kategori ini masuk aturan bonus, tetapi Anda mematikannya: produk ini tidak dapat bonus.'):(c.checked?'Kategori ini tidak masuk aturan bonus. Isi "Bonus per barang" di bawah, kalau tidak bonusnya Rp0.':'Kategori ini tidak masuk aturan bonus, jadi tidak dapat bonus.');
 }
 // kotak ikut kategori yang diketik, selama belum Anda ubah sendiri dan produk belum punya pengaturan khusus
 function bnpAutoForm(){
-  if(!isM())return;const c=$('#f_bn');if(!c)return;const id=$('#f_id').value,x=id&&BNP[id];
+  if(!isM())return;const c=$('#f_bn');if(!c)return;if(!BNA&&!bnpLagi)bnpMuat();const id=$('#f_id').value,x=id&&BNP[id];
   if(c.dataset.sentuh!=='1'&&!(x&&x.s!=='')){const a=bnpAutoCek($('#f_kat').value,$('#f_nama').value);if(a!==null)c.checked=a}
   bnpInfoForm();
 }
@@ -2586,7 +2587,7 @@ function addVarBtn(){
   }
   const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
 }
-['f_kat','f_nama'].forEach(i=>$('#'+i).addEventListener('input',bnpAutoForm));$('#f_bn').addEventListener('change',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});$('#f_bnn').addEventListener('input',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});
+['f_kat','f_nama'].forEach(i=>['input','change','blur'].forEach(e=>$('#'+i).addEventListener(e,bnpAutoForm)));$('#f_bn').addEventListener('change',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});$('#f_bnn').addEventListener('input',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});
 function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
