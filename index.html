@@ -400,6 +400,8 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="v_semua" checked onchange="renderVForm()"> Berlaku untuk semua produk</label>
       <div id="v_prodWrap" class="hide">
         <small style="color:var(--mut)">Pilih produk yang mendapat diskon <span id="v_selCount"></span></small>
+        <div id="v_kbar" class="kbar" style="margin-top:6px"></div>
+        <div id="v_kaksi" class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"></div>
         <input id="v_pq" placeholder="Cari nama atau kode produk…" oninput="cari('vpick')" autocomplete="off" style="margin:4px 0">
         <div id="v_prod" style="max-height:220px;overflow:auto"></div>
       </div>
@@ -717,7 +719,7 @@ function viewObj(){
   let ps='-',cs='-';
   if(tabAktif==='kasir'){const q=$('#q').value.trim();if(q){v.pq=q;v.pk='__semua';v.plim=LIM.kasir;ps='kasir'}else if(katAktif){v.pq='';v.pk=katAktif;v.plim=LIM.kasir;ps='kasir'}}
   else if(tabAktif==='stok'){v.pq=$('#sq').value.trim();v.pk=katStok;v.plim=LIM.stok;ps='stok'}
-  else if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked){v.pq=$('#v_pq').value.trim();v.pk='__semua';v.plim=LIM.vpick;ps='vpick'}
+  else if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked){v.pq=$('#v_pq').value.trim();v.pk=katV;v.plim=LIM.vpick;ps='vpick'}
   if(ck){const q=$('#ccari').value.trim();v.cq=q;v.clim=q?6:3;cs='cpick'}
   else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust'}
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
@@ -728,7 +730,7 @@ function viewObj(){
   if(tabAktif==='riwayat'){const l=[...histBln].filter(m=>!RES.rb[m]);if(l.length)v.rb=l.slice(0,3).join(',')}
   if(tabAktif==='cek'){const el=$('#o_tgl');if(el.dataset.auto==='1')el.value=hariWIB();v.os=el.value||hariWIB();if(isM()&&cekBuka.bulan)v.om=$('#o_bln').value||hariWIB().slice(0,7)}
   const ids=new Set(Object.keys(cart).map(k=>k.slice(0,k.indexOf('|'))));
-  if(tabAktif==='voucher')vSel.forEach(id=>ids.add(id));
+  if(tabAktif==='voucher')[...vSel].slice(0,80).forEach(id=>ids.add(id));
   if(ids.size)v.pid=[...ids].join(',');
   v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om,v.lm,v.rb,v.ub]);
   return v;
@@ -1748,16 +1750,27 @@ function renderVForm(){
   $('#v_nilai').placeholder=$('#v_tipe').value==='persen'?'Persen (1-100)':'Rupiah per barang';
   if(!semua){renderVProd();loadView()}
 }
+let katV='__semua';
+function pilihKatV(e){katV=decodeURIComponent(e);$('#v_pq').value='';RES.vpick=null;LIM.vpick=30;renderVProd();loadView()}
+async function vKatCentang(on){
+  if(katV==='__semua')return;
+  let j;try{j=await api({action:'idKategori',kat:katV})}catch(e){return alert(e.srv?e.message:'Koneksi terputus. Coba lagi.')}
+  (j.ids||[]).forEach(id=>on?vSel.add(id):vSel.delete(id));renderVProd();loadView()
+}
+function vKosong(){if(!vSel.size||!confirm('Hapus centang semua '+vSel.size+' produk yang dipilih?'))return;vSel=new Set();renderVProd();loadView()}
 function renderVProd(){
+  $('#v_kbar').innerHTML=chipsHtml(katV,'pilihKatV',true);
+  const nk=katV==='__semua'?0:(katV==='__none'?(D.kat.none||0):katN(katV)),namaK=katV==='__none'?KAT_NONE:katV;
+  $('#v_kaksi').innerHTML=(nk?`<button class="pri" onclick="vKatCentang(true)">Centang semua di "${esc(namaK)}" (${nk})</button><button onclick="vKatCentang(false)">Hapus centang kategori ini</button>`:'')+(vSel.size?`<button onclick="vKosong()">Kosongkan semua pilihan</button>`:'');
   const r=RES.vpick,l=r?r.items:[];
-  const sel=[...vSel].map(id=>`<span class="tag" style="cursor:pointer;margin:2px 4px 2px 0;display:inline-block" onclick="togProd('${id}',false)">${esc(PC[id]?PC[id].nama:id)} ✕</span>`).join('');
+  const sel=(vSel.size>12?`<div style="margin:4px 0;font-size:13px"><b>${vSel.size} produk dipilih.</b> Daftar yang dicentang tampil bertanda centang di bawah.</div>`:[...vSel].map(id=>`<span class="tag" style="cursor:pointer;margin:2px 4px 2px 0;display:inline-block" onclick="togProd('${id}',false)">${esc(PC[id]?PC[id].nama:id)} ✕</span>`).join(''));
   $('#v_prod').innerHTML=(sel?`<div style="margin:4px 0">${sel}</div>`:'')+(l.map(p=>`<label class="item" style="margin:3px 0;cursor:pointer"><span>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${kodeOf(p)?`<span class="mono">${esc(kodeOf(p))}</span> · `:''}${esc(p.nama)}</span><input type="checkbox" ${vSel.has(p.id)?'checked':''} onchange="togProd('${p.id}',this.checked)"></label>`).join('')||`<small style="color:var(--mut)">${r?'Tidak ada produk yang cocok.':'Memuat…'}</small>`)+moreBtn(r,'vpick');
   $('#v_selCount').textContent=vSel.size?'('+vSel.size+' dipilih)':'';
 }
 function togProd(id,on){on?vSel.add(id):vSel.delete(id);renderVProd()}
 function resetV(){
   ['v_asli','v_kode','v_nilai','v_mulai','v_akhir','v_kuota','v_cat','v_pq'].forEach(i=>$('#'+i).value='');
-  $('#v_tipe').value='persen';$('#v_semua').checked=true;vSel=new Set();$('#vFormTitle').textContent='Buat voucher';renderVForm();
+  $('#v_tipe').value='persen';$('#v_semua').checked=true;vSel=new Set();katV='__semua';$('#vFormTitle').textContent='Buat voucher';renderVForm();
 }
 async function saveV(){
   const kode=$('#v_kode').value.trim();if(!kode)return alert('Isi kode voucher, atau tekan Acak');
