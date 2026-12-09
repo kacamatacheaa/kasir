@@ -128,9 +128,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -164,6 +164,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <button data-t="voucher" id="navV" class="hide">Voucher</button>
     <button data-t="laporan" id="navL" class="hide">Laporan</button>
     <button data-t="ultah" id="navU" class="hide">Ulang tahun</button>
+    <button data-t="bonus" id="navB" class="hide">Bonus</button>
   </nav>
   <main>
     <section id="p_kasir">
@@ -321,6 +322,30 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <small style="color:var(--mut)">Tombol membuka WhatsApp dengan kalimat ucapan yang berbeda untuk tiap customer. Anda tinggal menekan kirim di WhatsApp. Setelah ditekan, tombol tidak bisa dipakai lagi untuk tahun ini.</small>
     </section>
 
+    <section id="p_bonus" class="hide">
+      <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><label style="margin:0">Tanggal</label><input type="date" id="bn_tgl" onchange="bnMuat()" style="width:auto"><button onclick="$('#bn_tgl').value=hariWIB();bnMuat()">Hari ini</button></div>
+      <div id="bnInfo" style="color:var(--mut);margin-bottom:8px"></div>
+      <div id="bnKar"></div>
+      <div class="row" style="margin:8px 0;gap:8px"><input id="bn_baru" placeholder="Nama karyawan baru" style="flex:1"><button onclick="bnTambah()">+ Tambah</button></div>
+      <details style="margin-top:10px" ontoggle="if(this.open)bnBulan()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Ringkasan bulan</summary>
+        <div class="row" style="gap:8px;margin:6px 0"><input type="month" id="bn_bln" onchange="bnBulan()" style="width:auto"></div>
+        <div id="bnBulan"></div>
+      </details>
+      <details style="margin-top:6px" ontoggle="if(this.open)bnKeping()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Lensa yang harganya per keping</summary>
+        <small style="color:var(--mut);display:block;margin-bottom:6px">Centang produk lensa yang harga di aplikasinya untuk 1 keping. Bonus dihitung per pasang, jadi 2 keping = 1 pasang dan 1 keping = setengah pasang. Yang tidak dicentang dianggap harga per pasang.</small>
+        <div id="bnKeping"></div>
+      </details>
+      <details style="margin-top:6px" ontoggle="if(this.open)bnAturan()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Pengaturan dan tarif bonus</summary>
+        <div class="row" style="gap:8px;margin:6px 0;flex-wrap:wrap;align-items:flex-end">
+          <div><small style="display:block">Pengali jam tumpang tindih</small><input id="bn_pg" inputmode="decimal" style="width:90px"></div>
+          <div><small style="display:block">Pembagi jam kerja</small><input id="bn_pb" inputmode="decimal" style="width:90px"></div>
+          <button class="pri" onclick="bnSimpanSet()">Simpan</button>
+        </div>
+        <small style="color:var(--mut);display:block">Bonus akhir = bonus nota × (jam kerja ÷ pembagi). Nota yang masuk jam kerja dua karyawan sekaligus dikali pengali untuk masing-masing.</small>
+        <div id="bnAturan" style="margin-top:8px"></div>
+        <small style="color:var(--mut);display:block;margin-top:6px">Tarif diubah langsung di Google Sheet, tab "Bonus Aturan". Perubahan berlaku pada perhitungan berikutnya, termasuk tanggal lama.</small>
+      </details>
+    </section>
     <section id="p_lengkap" class="hide">
       <div id="lgInfo" style="color:var(--mut);margin-bottom:8px"></div>
       <div id="lgList"></div>
@@ -458,6 +483,12 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="qrModal" class="hide" onclick="this.classList.add('hide')" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px"><div id="qrBox" style="background:#fff;border-radius:14px;padding:10px;width:min(88vw,88vh,520px);height:auto;aspect-ratio:1/1;box-sizing:border-box"></div></div>
+
+<div id="bnModal" class="hide"><div>
+  <b id="bnTitle"></b>
+  <div id="bnList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:12px"><button onclick="$('#bnModal').classList.add('hide')" style="width:100%">Tutup</button></div>
+</div></div>
 
 <div id="bModal" class="hide"><div>
   <b id="bTitle"></b>
@@ -858,15 +889,15 @@ function start(){
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
-  tabAktif=b.dataset.t;if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
+  ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
+  tabAktif=b.dataset.t;if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
 });
 
 const isM=()=>!!(D.me&&D.me.peran==='master');
 const isU=()=>!!(D.me&&(D.me.peran==='master'||D.me.peran==='admin'));      // admin = karyawan + tab Ulang tahun
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());$('#navB').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -1833,6 +1864,96 @@ function renderAntri(){
 }
 // ---- Lengkapi data petugas: ukuran yang nama petugasnya belum lengkap; cukup diisi dan disimpan satu kali ----
 const LGD={};
+
+// ===== Bonus penjualan (khusus master) =====
+let BN={kar:[],absen:{},hasil:{},set:{pengali:0.8,pembagi:10}};
+const bnRp=n=>{n=Math.round(Number(n||0)*1e6)/1e6;return 'Rp'+n.toLocaleString('id-ID',{maximumFractionDigits:4})};
+function bnJam(m,p){const a=/^(\d{1,2}):(\d{2})$/.exec(m||''),b=/^(\d{1,2}):(\d{2})$/.exec(p||'');if(!a||!b)return '';const x=Math.ceil((+a[1]*60+ +a[2])/30)*30,y=Math.floor((+b[1]*60+ +b[2])/30)*30;return y>x?String((y-x)/60):''}
+async function bnApi(body){try{return await api(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
+async function bnMuat(){
+  if(!isM())return;
+  const tgl=$('#bn_tgl').value||hariWIB();$('#bnKar').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
+  const j=await bnApi({action:'bonusLihat',tgl});if(!j)return;
+  if($('#bn_tgl').value!==tgl&&$('#bn_tgl').value)return;
+  BN={kar:j.karyawan,absen:j.absen,hasil:j.hasil,set:j.set,tgl:j.tgl,nota:j.nota};bnRender();
+}
+function bnRender(){
+  const tg=BN.tgl,jm=k=>BN.absen[k]||{};
+  $('#bnInfo').textContent=BN.kar.length?`${BN.nota} nota dengan bonus pada tanggal ini. Isi jam masuk dan pulang dari aplikasi absen, lalu Simpan.`:'Belum ada karyawan. Tambahkan nama karyawan yang menerima bonus di bawah.';
+  $('#bnKar').innerHTML=BN.kar.map(k=>{
+    const a=jm(k.id),h=BN.hasil[k.id];
+    return `<div class="item" style="display:block;margin-bottom:8px">
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="bn_nm_${k.id}" value="${esc(k.nama)}" style="flex:1;min-width:0;font-weight:700" onchange="bnUbahNama('${k.id}')"><button class="del" onclick="bnHapus('${k.id}')">Hapus</button></div>
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end">
+        <div><small style="display:block">Masuk</small><input type="time" id="bn_m_${k.id}" value="${esc(a.masuk||'')}" oninput="bnAuto('${k.id}')"></div>
+        <div><small style="display:block">Pulang</small><input type="time" id="bn_p_${k.id}" value="${esc(a.pulang||'')}" oninput="bnAuto('${k.id}')"></div>
+        <div><small style="display:block">Jam kerja</small><input id="bn_j_${k.id}" inputmode="decimal" value="${a.jam!=null?a.jam:''}" style="width:80px" oninput="this.dataset.man='1'"></div>
+        <button class="pri" onclick="bnSimpan('${k.id}')">Simpan</button>
+      </div>
+      <small style="color:var(--mut);display:block;margin-top:4px">Jam kerja terisi otomatis (masuk dibulatkan ke atas, pulang ke bawah, per 30 menit). Ubah jika angka di aplikasi absen berbeda.</small>
+      ${h?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)"><small style="color:var(--mut)">Bonus ${esc(k.nama)}, ${tglWIB(Date.parse(tg+'T00:00:00Z'))}</small><div style="font-size:22px;font-weight:800">${bnRp(h.total)}</div><button onclick="bnRinci('${k.id}')" style="margin-top:4px">Rincian nota (${h.rinci.length})</button></div>`:'<small style="display:block;margin-top:8px;color:var(--mut)">Belum ada jam absen tersimpan untuk tanggal ini.</small>'}
+    </div>`}).join('');
+}
+function bnAuto(id){const j=$('#bn_j_'+id);if(j.dataset.man==='1')return;j.value=bnJam($('#bn_m_'+id).value,$('#bn_p_'+id).value)}
+async function bnSimpan(id){
+  const m=$('#bn_m_'+id).value,p=$('#bn_p_'+id).value;let jam=$('#bn_j_'+id).value.replace(',','.').trim();
+  if(!m&&!p){if(!confirm('Jam masuk dan pulang kosong. Hapus data absen karyawan ini pada tanggal tersebut?'))return}
+  else if(!jam)jam=bnJam(m,p);
+  const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam});if(j)bnMuat();
+}
+async function bnTambah(){const n=$('#bn_baru').value.trim();if(!n)return;const j=await bnApi({action:'bonusKaryawan',aksi:'tambah',nama:n});if(j){$('#bn_baru').value='';bnMuat()}}
+async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n});if(j){BN.kar=j.karyawan}}
+async function bnHapus(id){const k=BN.kar.find(x=>x.id===id);if(!k||!confirm('Hapus '+k.nama+' dari daftar bonus? Data jam absennya di tab ini ikut terhapus.'))return;const j=await bnApi({action:'bonusKaryawan',aksi:'hapus',id});if(j)bnMuat()}
+function bnRinci(id){
+  const k=BN.kar.find(x=>x.id===id),h=BN.hasil[id];if(!k||!h)return;
+  const pg=BN.set.pembagi;
+  $('#bnTitle').textContent='Rincian bonus: '+k.nama+' · '+tglWIB(Date.parse(BN.tgl+'T00:00:00Z'));
+  const ns=h.rinci.slice().sort((a,b)=>a.waktu-b.waktu).map(n=>`<div style="padding:6px 0;border-top:1px dashed var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b>${jamWIB(n.waktu)}</b><span>${n.kali<1?'<small>(dua karyawan, ×'+n.kali+')</small> ':''}<b>${bnRp(n.kontribusi)}</b></span></div>${n.barang.map(b=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(b.nama)} <small style="color:var(--mut)">×${b.qty} · ${esc(b.ket)}</small></span><span style="white-space:nowrap">${bnRp(b.b)}</span></div>`).join('')}</div>`).join('');
+  $('#bnList').innerHTML=`<div style="margin-bottom:6px">Jumlah bonus nota <b>${bnRp(h.mentah)}</b> × jam kerja ${h.jam} ÷ ${pg} = <b>${bnRp(h.total)}</b></div>${ns||'<small style="color:var(--mut)">Tidak ada nota dengan bonus pada jam kerja ini.</small>'}`;
+  $('#bnModal').classList.remove('hide');
+}
+async function bnBulan(){
+  if(!$('#bn_bln').value)$('#bn_bln').value=hariWIB().slice(0,7);
+  const el=$('#bnBulan');el.innerHTML='<small style="color:var(--mut)">Memuat…</small>';
+  const j=await bnApi({action:'bonusBulan',bulan:$('#bn_bln').value});if(!j)return;
+  const ds=Object.keys(j.hari).sort(),tot={};
+  if(!ds.length){el.innerHTML='<small style="color:var(--mut)">Belum ada jam absen tersimpan pada bulan ini.</small>';return}
+  const th=j.karyawan.map(k=>`<th style="text-align:right;padding:4px 6px">${esc(k.nama)}</th>`).join('');
+  const rows=ds.map(d=>`<tr onclick="$('#bn_tgl').value='${d}';bnMuat();window.scrollTo(0,0)" style="cursor:pointer"><td style="padding:4px 6px">${tglWIB(Date.parse(d+'T00:00:00Z'))}</td>${j.karyawan.map(k=>{const v=j.hari[d][k.id];if(v!=null)tot[k.id]=(tot[k.id]||0)+v;return `<td style="text-align:right;padding:4px 6px">${v!=null?bnRp(v):'-'}</td>`}).join('')}</tr>`).join('');
+  el.innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:4px 6px">Tanggal</th>${th}</tr></thead><tbody>${rows}<tr style="border-top:2px solid var(--line);font-weight:700"><td style="padding:4px 6px">Total</td>${j.karyawan.map(k=>`<td style="text-align:right;padding:4px 6px">${bnRp(tot[k.id]||0)}</td>`).join('')}</tr></tbody></table></div><small style="color:var(--mut)">Ketuk tanggal untuk membuka rinciannya.</small>`;
+}
+let BNK=[];
+async function bnKeping(){
+  const el=$('#bnKeping');el.innerHTML='<small style="color:var(--mut)">Memuat…</small>';
+  const j=await bnApi({action:'bonusKeping'});if(!j)return;
+  BNK=j.lensa;bnKRender();
+}
+function bnKTampil(){const q=($('#bn_kq')?$('#bn_kq').value:'').trim().toLowerCase();return q?BNK.filter(x=>x.nama.toLowerCase().indexOf(q)===0):BNK}
+function bnKRender(){
+  const l=bnKTampil(),q=($('#bn_kq')?$('#bn_kq').value:'');
+  $('#bnKeping').innerHTML=`<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap"><input id="bn_kq" value="${esc(q)}" placeholder="Awalan nama, mis. SV" oninput="bnKRender2()" style="flex:1;min-width:140px"><button onclick="bnKSemua(true)">Centang semua yang tampil</button><button onclick="bnKSemua(false)">Hapus centang yang tampil</button></div><div id="bnKList"></div>`;
+  bnKRender2();
+}
+function bnKRender2(){
+  const l=bnKTampil();
+  $('#bnKList').innerHTML=(l.length?`<small style="color:var(--mut);display:block;margin-bottom:4px">${l.length} produk · ${l.filter(x=>x.keping).length} dicentang</small>`:'')+l.map(x=>`<label class="item" style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" ${x.keping?'checked':''} onchange="bnCentang('${x.id}',this)" style="width:22px;height:22px;flex:none"><span style="flex:1;min-width:0">${esc(x.nama)} <small style="color:var(--mut)">bonus ${bnRp(x.bonus)} per pasang</small></span></label>`).join('')||'<small style="color:var(--mut)">Tidak ada produk lensa yang cocok.</small>';
+}
+async function bnKSemua(v){
+  const l=bnKTampil();if(!l.length)return;
+  if(!confirm((v?'Centang ':'Hapus centang ')+l.length+' produk yang tampil sebagai harga per keping?'))return;
+  const j=await bnApi({action:'bonusKepingBanyak',ids:l.map(x=>x.id),keping:v});if(!j)return;
+  l.forEach(x=>{x.keping=v});bnKRender2();
+}
+async function bnCentang(id,el){const j=await bnApi({action:'bonusSimpanKeping',id,keping:el.checked});if(!j)el.checked=!el.checked;else{const x=BNK.find(y=>y.id===id);if(x)x.keping=el.checked}}
+async function bnAturan(){
+  const j=await bnApi({action:'bonusLihat',tgl:$('#bn_tgl').value||hariWIB()});if(j){$('#bn_pg').value=j.set.pengali;$('#bn_pb').value=j.set.pembagi}
+  const a=await bnApi({action:'bonusAturan'});if(!a)return;
+  $('#bnAturan').innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:3px 6px">Jenis</th><th style="text-align:left;padding:3px 6px">Kategori</th><th style="text-align:left;padding:3px 6px">Kata kunci / harga mulai</th><th style="text-align:right;padding:3px 6px">Bonus</th></tr></thead><tbody>'+a.aturan.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:3px 6px">${esc(r.jenis)}</td><td style="padding:3px 6px">${esc(r.kategori)}</td><td style="padding:3px 6px">${r.jenis==='lensa'?esc(r.kunci):r.jenis==='harga'?'mulai '+bnRp(r.dari):'per item'}</td><td style="text-align:right;padding:3px 6px">${bnRp(r.bonus)}</td></tr>`).join('')+'</tbody></table></div>';
+}
+async function bnSimpanSet(){
+  const pg=+$('#bn_pg').value.replace(',','.'),pb=+$('#bn_pb').value.replace(',','.');
+  const j=await bnApi({action:'bonusSet',pengali:pg,pembagi:pb});if(j){BN.set=j.set;alert('Tersimpan. Perhitungan bonus memakai pengali '+j.set.pengali+' dan pembagi '+j.set.pembagi+'.');bnMuat()}
+}
 function renderLengkap(paksa){
   const el=$('#lgList'),r=RES.lg;
   if(!r){el.innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
