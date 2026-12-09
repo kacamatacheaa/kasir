@@ -1888,9 +1888,10 @@ function bnRender(){
         <div><small style="display:block">Masuk</small><input type="time" id="bn_m_${k.id}" value="${esc(a.masuk||'')}" oninput="bnAuto('${k.id}')"></div>
         <div><small style="display:block">Pulang</small><input type="time" id="bn_p_${k.id}" value="${esc(a.pulang||'')}" oninput="bnAuto('${k.id}')"></div>
         <div><small style="display:block">Jam kerja</small><input id="bn_j_${k.id}" inputmode="decimal" value="${a.jam!=null?a.jam:''}" style="width:80px" oninput="this.dataset.man='1'"></div>
+        <div><small style="display:block">Pengali tambahan</small><input id="bn_x_${k.id}" inputmode="decimal" value="${a.ext!=null?a.ext:1}" style="width:80px"></div>
         <button class="pri" onclick="bnSimpan('${k.id}')">Simpan</button>
       </div>
-      <small style="color:var(--mut);display:block;margin-top:4px">Jam kerja terisi otomatis (masuk dibulatkan ke atas, pulang ke bawah, per 30 menit). Ubah jika angka di aplikasi absen berbeda.</small>
+      <small style="color:var(--mut);display:block;margin-top:4px">Jam kerja terisi otomatis (masuk dibulatkan ke atas, pulang ke bawah, per 30 menit). Ubah jika angka di aplikasi absen berbeda. Pengali tambahan: isi 1 jika tidak ada; mis. 1.1 untuk tambah 10%, 0.9 untuk kurang 10%.</small>
       ${h?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)"><small style="color:var(--mut)">Bonus ${esc(k.nama)}, ${tglWIB(Date.parse(tg+'T00:00:00Z'))}</small><div style="font-size:22px;font-weight:800">${bnRp(h.total)}</div><button onclick="bnRinci('${k.id}')" style="margin-top:4px">Rincian nota (${h.rinci.length})</button></div>`:'<small style="display:block;margin-top:8px;color:var(--mut)">Belum ada jam absen tersimpan untuk tanggal ini.</small>'}
     </div>`}).join('');
 }
@@ -1899,7 +1900,7 @@ async function bnSimpan(id){
   const m=$('#bn_m_'+id).value,p=$('#bn_p_'+id).value;let jam=$('#bn_j_'+id).value.replace(',','.').trim();
   if(!m&&!p){if(!confirm('Jam masuk dan pulang kosong. Hapus data absen karyawan ini pada tanggal tersebut?'))return}
   else if(!jam)jam=bnJam(m,p);
-  const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam});if(j)bnMuat();
+  const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam,ext:($('#bn_x_'+id).value||'1').replace(',','.')});if(j)bnMuat();
 }
 async function bnTambah(){const n=$('#bn_baru').value.trim();if(!n)return;const j=await bnApi({action:'bonusKaryawan',aksi:'tambah',nama:n});if(j){$('#bn_baru').value='';bnMuat()}}
 async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n});if(j){BN.kar=j.karyawan}}
@@ -1909,7 +1910,7 @@ function bnRinci(id){
   const pg=BN.set.pembagi;
   $('#bnTitle').textContent='Rincian bonus: '+k.nama+' · '+tglWIB(Date.parse(BN.tgl+'T00:00:00Z'));
   const ns=h.rinci.slice().sort((a,b)=>a.waktu-b.waktu).map(n=>`<div style="padding:6px 0;border-top:1px dashed var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b>${jamWIB(n.waktu)}</b><span>${n.kali<1?'<small>(dua karyawan, ×'+n.kali+')</small> ':''}<b>${bnRp(n.kontribusi)}</b></span></div>${n.barang.map(b=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(b.nama)} <small style="color:var(--mut)">×${b.qty} · ${esc(b.ket)}</small></span><span style="white-space:nowrap">${bnRp(b.b)}</span></div>`).join('')}</div>`).join('');
-  $('#bnList').innerHTML=`<div style="margin-bottom:6px">Jumlah bonus nota <b>${bnRp(h.mentah)}</b> × jam kerja ${h.jam} ÷ ${pg} = <b>${bnRp(h.total)}</b></div>${ns||'<small style="color:var(--mut)">Tidak ada nota dengan bonus pada jam kerja ini.</small>'}`;
+  $('#bnList').innerHTML=`<div style="margin-bottom:6px">Jumlah bonus nota <b>${bnRp(h.mentah)}</b> × jam kerja ${h.jam} ÷ ${pg}${h.ext!==1?' × pengali tambahan '+h.ext:''} = <b>${bnRp(h.total)}</b></div>${ns||'<small style="color:var(--mut)">Tidak ada nota dengan bonus pada jam kerja ini.</small>'}`;
   $('#bnModal').classList.remove('hide');
 }
 async function bnBulan(){
