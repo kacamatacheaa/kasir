@@ -369,8 +369,8 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div class="row" style="margin-bottom:8px;align-items:center;gap:8px"><button class="pri" onclick="aqQr()">Tampilkan QR</button><div id="aqInfo" style="color:var(--mut)"></div></div>
       <div id="aqList"></div>
       <details id="promoWrap" class="hide" style="margin-top:12px" ontoggle="if(this.open)promoMuat()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Promo untuk customer</summary>
-        <small style="color:var(--mut);display:block;margin-bottom:6px">Setelah mendapat nomor antrian, customer bisa menekan tombol "Lihat promo" dan membuka foto promo satu per satu. Maksimal 12 promo.</small>
-        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="pr_judul" placeholder="Judul promo (mis. Diskon Frame 20%)" maxlength="60" style="flex:1;min-width:180px"><button class="pri" onclick="$('#pr_file').click()">+ Pilih foto promo</button><input id="pr_file" type="file" accept="image/*" class="hide" onchange="promoTambah(this)"></div>
+        <small style="color:var(--mut);display:block;margin-bottom:6px">Setelah mendapat nomor antrian, customer melihat kartu promo (promo teratas) dan bisa membuka foto promo satu per satu. Maksimal 12 promo. Kalau diisi tanggal "Berlaku sampai", promo otomatis hilang dari layar customer setelah tanggal itu, dan dihapus sendiri 3 hari kemudian.</small>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="pr_judul" placeholder="Judul promo (mis. Diskon Frame 20%)" maxlength="60" style="flex:1;min-width:180px"><label style="display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px;flex:1 1 160px">Berlaku sampai (boleh kosong)<input id="pr_sampai" type="date"></label><button class="pri" onclick="$('#pr_file').click()">+ Pilih foto promo</button><input id="pr_file" type="file" accept="image/*" class="hide" onchange="promoTambah(this)"></div>
         <div id="promoList"></div>
       </details>
       <details style="margin-top:12px"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Alamat formulir untuk customer</summary>
@@ -2115,13 +2115,19 @@ let PROMO=[];
 async function promoApi(body){try{return await api(body)}catch(e){alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
 async function promoMuat(){const j=await promoApi({action:'promoDaftar'});if(j){PROMO=j.promo;promoRender()}}
 function promoRender(){
-  $('#promoList').innerHTML=PROMO.map((p,i)=>`<div class="item" style="display:block;margin-bottom:6px"><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><img src="${fotoUrl(p.foto,240)}" alt="" style="width:84px;height:110px;object-fit:cover;border-radius:8px;flex:none;background:var(--line)"><div style="flex:1;min-width:0"><input value="${esc(p.judul)}" placeholder="Judul promo" maxlength="60" onchange="promoJudul('${p.id}',this.value)" style="width:100%"><label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px"><input type="checkbox" ${p.aktif?'checked':''} onchange="promoAktif('${p.id}',this.checked)" style="width:20px;height:20px;flex:none">Tampil ke customer</label><div class="row" style="gap:6px"><button ${i===0?'disabled':''} onclick="promoGeser('${p.id}',-1)">▲</button><button ${i===PROMO.length-1?'disabled':''} onclick="promoGeser('${p.id}',1)">▼</button><button class="del" onclick="promoHapus('${p.id}')">Hapus</button></div></div></div></div>`).join('')||'<small style="color:var(--mut)">Belum ada promo. Ketik judul lalu pilih foto promo.</small>';
+  $('#promoList').innerHTML=PROMO.map((p,i)=>`<div class="item" style="display:block;margin-bottom:6px"><div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap"><img src="${fotoUrl(p.foto,240)}" alt="" style="width:84px;height:110px;object-fit:cover;border-radius:8px;flex:none;background:var(--line)"><div style="flex:1;min-width:0"><input value="${esc(p.judul)}" placeholder="Judul promo" maxlength="60" onchange="promoJudul('${p.id}',this.value)" style="width:100%"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px"><span style="color:var(--mut)">Berlaku sampai</span><input type="date" value="${esc(p.sampai||'')}" onchange="promoBerlaku('${p.id}',this)" style="flex:1 1 140px;min-width:0"></div>${promoStatus(p)}<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px"><input type="checkbox" ${p.aktif?'checked':''} onchange="promoAktif('${p.id}',this.checked)" style="width:20px;height:20px;flex:none">Tampil ke customer</label><div class="row" style="gap:6px"><button ${i===0?'disabled':''} onclick="promoGeser('${p.id}',-1)">▲</button><button ${i===PROMO.length-1?'disabled':''} onclick="promoGeser('${p.id}',1)">▼</button><button class="del" onclick="promoHapus('${p.id}')">Hapus</button></div></div></div></div>`).join('')||'<small style="color:var(--mut)">Belum ada promo. Ketik judul lalu pilih foto promo.</small>';
 }
+function promoStatus(p){
+  if(p.sisa===null||p.sisa===undefined)return '<div style="font-size:12px;color:var(--mut);margin-bottom:4px">Tanpa batas waktu</div>';
+  if(p.habis)return `<div style="font-size:12px;color:#b3261e;margin-bottom:4px"><b>Sudah berakhir</b>, tidak tampil ke customer. Dihapus otomatis dalam ${Math.max(0,3+p.sisa+1)} hari.</div>`;
+  return `<div style="font-size:12px;color:var(--mut);margin-bottom:4px">${p.sisa===0?'Hari terakhir: hari ini':'Sisa '+p.sisa+' hari'}</div>`;
+}
+async function promoBerlaku(id,el){const j=await promoApi({action:'promoBerlaku',id,sampai:el.value});if(j){PROMO=j.promo}promoRender()}
 async function promoTambah(inp){
   const f=inp.files[0];inp.value='';if(!f)return;
   let d;try{d=await ktKecil(f,1280)}catch(e){return alert(e.message)}
-  const j=await promoApi({action:'promoTambah',judul:$('#pr_judul').value.trim(),foto:d});
-  if(j){$('#pr_judul').value='';PROMO=j.promo;promoRender()}
+  const j=await promoApi({action:'promoTambah',judul:$('#pr_judul').value.trim(),foto:d,sampai:$('#pr_sampai').value});
+  if(j){$('#pr_judul').value='';$('#pr_sampai').value='';PROMO=j.promo;promoRender()}
 }
 async function promoJudul(id,v){const j=await promoApi({action:'promoJudul',id,judul:v});if(j){PROMO=j.promo}}
 async function promoAktif(id,on){const j=await promoApi({action:'promoAktif',id,aktif:on});if(j){PROMO=j.promo}else promoRender()}
