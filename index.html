@@ -326,7 +326,8 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><label style="margin:0">Tanggal</label><input type="date" id="bn_tgl" onchange="bnMuat()" style="width:auto"><button onclick="$('#bn_tgl').value=hariWIB();bnMuat()">Hari ini</button></div>
       <div id="bnInfo" style="color:var(--mut);margin-bottom:8px"></div>
       <div id="bnKar"></div>
-      <div class="row" style="margin:8px 0;gap:8px"><input id="bn_baru" placeholder="Nama karyawan baru" style="flex:1"><button onclick="bnTambah()">+ Tambah</button></div>
+      <div id="bnCus"></div>
+      <div class="row" style="margin:8px 0;gap:8px"><input id="bn_baru" placeholder="Nama karyawan baru" style="flex:1"><input id="bn_fbaru" inputmode="decimal" value="1" title="Faktor bonus: 1 = karyawan lama, 0.5 = karyawan baru" style="width:60px"><button onclick="bnTambah()">+ Tambah</button></div>
       <details style="margin-top:10px" ontoggle="if(this.open)bnBulan()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Ringkasan bulan</summary>
         <div class="row" style="gap:8px;margin:6px 0"><input type="month" id="bn_bln" onchange="bnBulan()" style="width:auto"></div>
         <div id="bnBulan"></div>
@@ -1875,42 +1876,50 @@ async function bnMuat(){
   const tgl=$('#bn_tgl').value||hariWIB();$('#bnKar').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
   const j=await bnApi({action:'bonusLihat',tgl});if(!j)return;
   if($('#bn_tgl').value!==tgl&&$('#bn_tgl').value)return;
-  BN={kar:j.karyawan,absen:j.absen,hasil:j.hasil,set:j.set,tgl:j.tgl,nota:j.nota};bnRender();
+  BN={kar:j.karyawan,absen:j.absen,hasil:j.hasil,set:j.set,tgl:j.tgl,nota:j.nota,custom:j.custom||[]};bnRender();
 }
 function bnRender(){
+  bnCusRender();
   const tg=BN.tgl,jm=k=>BN.absen[k]||{};
   $('#bnInfo').textContent=BN.kar.length?`${BN.nota} nota dengan bonus pada tanggal ini. Isi jam masuk dan pulang dari aplikasi absen, lalu Simpan.`:'Belum ada karyawan. Tambahkan nama karyawan yang menerima bonus di bawah.';
   $('#bnKar').innerHTML=BN.kar.map(k=>{
     const a=jm(k.id),h=BN.hasil[k.id];
     return `<div class="item" style="display:block;margin-bottom:8px">
       <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="bn_nm_${k.id}" value="${esc(k.nama)}" style="flex:1;min-width:0;font-weight:700" onchange="bnUbahNama('${k.id}')"><button class="del" onclick="bnHapus('${k.id}')">Hapus</button></div>
+      <div class="row" style="gap:8px;margin-top:6px;align-items:center"><small>Faktor bonus karyawan</small><input id="bn_f_${k.id}" inputmode="decimal" value="${k.faktor}" style="width:70px" onchange="bnUbahNama('${k.id}')"><small style="color:var(--mut)">1 = karyawan lama, 0.5 = karyawan baru (setengah)</small></div>
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end">
         <div><small style="display:block">Masuk</small><input type="time" id="bn_m_${k.id}" value="${esc(a.masuk||'')}" oninput="bnAuto('${k.id}')"></div>
         <div><small style="display:block">Pulang</small><input type="time" id="bn_p_${k.id}" value="${esc(a.pulang||'')}" oninput="bnAuto('${k.id}')"></div>
         <div><small style="display:block">Jam kerja</small><input id="bn_j_${k.id}" inputmode="decimal" value="${a.jam!=null?a.jam:''}" style="width:80px" oninput="this.dataset.man='1'"></div>
         <div><small style="display:block">Pengali tambahan</small><input id="bn_x_${k.id}" inputmode="decimal" value="${a.ext!=null?a.ext:1}" style="width:80px"></div>
+        <div><small style="display:block">Bonus manual (Rp)</small><input id="bn_u_${k.id}" inputmode="numeric" value="${a.manual||''}" placeholder="0" style="width:110px"></div>
         <button class="pri" onclick="bnSimpan('${k.id}')">Simpan</button>
       </div>
-      <small style="color:var(--mut);display:block;margin-top:4px">Jam kerja terisi otomatis (masuk dibulatkan ke atas, pulang ke bawah, per 30 menit). Ubah jika angka di aplikasi absen berbeda. Pengali tambahan: isi 1 jika tidak ada; mis. 1.1 untuk tambah 10%, 0.9 untuk kurang 10%.</small>
+      <small style="color:var(--mut);display:block;margin-top:4px">Jam kerja terisi otomatis (masuk dibulatkan ke atas, pulang ke bawah, per 30 menit). Ubah jika angka di aplikasi absen berbeda. Bonus manual: untuk custom order dan lainnya, dijumlahkan setelah semua pengali. Pengali tambahan: isi 1 jika tidak ada; mis. 1.1 untuk tambah 10%, 0.9 untuk kurang 10%.</small>
       ${h?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)"><small style="color:var(--mut)">Bonus ${esc(k.nama)}, ${tglWIB(Date.parse(tg+'T00:00:00Z'))}</small><div style="font-size:22px;font-weight:800">${bnRp(h.total)}</div><button onclick="bnRinci('${k.id}')" style="margin-top:4px">Rincian nota (${h.rinci.length})</button></div>`:'<small style="display:block;margin-top:8px;color:var(--mut)">Belum ada jam absen tersimpan untuk tanggal ini.</small>'}
     </div>`}).join('');
 }
+function bnCusRender(){
+  const l=BN.custom||[];
+  $('#bnCus').innerHTML=l.length?`<div style="margin:10px 0 4px;font-weight:700">Nota Custom Order hari ini</div><small style="color:var(--mut);display:block;margin-bottom:6px">Isi nilai bonus tiap nota. Nilainya masuk hitungan seperti bonus nota biasa: dibagi dua karyawan bila jam kerjanya tumpang tindih, lalu dikali jam kerja dan faktor. Nota di luar jam kerja tidak dihitung.</small>`+l.map(n=>`<div class="item" style="display:block;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${jamWIB(n.waktu)}</b><small style="color:var(--mut)">${n.oleh.length?'Jam kerja: '+n.oleh.map(esc).join(', '):'<span class="low">Di luar jam kerja, tidak dihitung</span>'}</small></div><div>${n.barang.map(esc).join(', ')}${n.pelanggan?' <small style="color:var(--mut)">· '+esc(n.pelanggan)+'</small>':''}</div><div class="row" style="gap:8px;margin-top:6px"><input id="bn_c_${n.id}" inputmode="numeric" value="${n.bonus!=null?n.bonus:''}" placeholder="Bonus (Rp), kosong = belum diisi" style="flex:1;min-width:0"><button class="pri" onclick="bnSimpanCus('${n.id}')">Simpan</button></div>${n.bonus==null?'<small class="low">Belum diisi</small>':''}</div>`).join(''):'';
+}
+async function bnSimpanCus(id){const j=await bnApi({action:'bonusCustom',id,bonus:($('#bn_c_'+id).value||'').replace(/\./g,'').replace(',','.')});if(j)bnMuat()}
 function bnAuto(id){const j=$('#bn_j_'+id);if(j.dataset.man==='1')return;j.value=bnJam($('#bn_m_'+id).value,$('#bn_p_'+id).value)}
 async function bnSimpan(id){
   const m=$('#bn_m_'+id).value,p=$('#bn_p_'+id).value;let jam=$('#bn_j_'+id).value.replace(',','.').trim();
   if(!m&&!p){if(!confirm('Jam masuk dan pulang kosong. Hapus data absen karyawan ini pada tanggal tersebut?'))return}
   else if(!jam)jam=bnJam(m,p);
-  const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam,ext:($('#bn_x_'+id).value||'1').replace(',','.')});if(j)bnMuat();
+  const j=await bnApi({action:'bonusAbsen',tgl:$('#bn_tgl').value,kid:id,masuk:m,pulang:p,jam:+jam,ext:($('#bn_x_'+id).value||'1').replace(',','.'),manual:($('#bn_u_'+id).value||'0').replace(/\./g,'').replace(',','.')});if(j)bnMuat();
 }
-async function bnTambah(){const n=$('#bn_baru').value.trim();if(!n)return;const j=await bnApi({action:'bonusKaryawan',aksi:'tambah',nama:n});if(j){$('#bn_baru').value='';bnMuat()}}
-async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n});if(j){BN.kar=j.karyawan}}
+async function bnTambah(){const n=$('#bn_baru').value.trim();if(!n)return;const j=await bnApi({action:'bonusKaryawan',aksi:'tambah',nama:n,faktor:($('#bn_fbaru').value||'1').replace(',','.')});if(j){$('#bn_baru').value='';$('#bn_fbaru').value='1';bnMuat()}}
+async function bnUbahNama(id){const n=$('#bn_nm_'+id).value.trim();if(!n){alert('Nama tidak boleh kosong');bnMuat();return}const j=await bnApi({action:'bonusKaryawan',aksi:'ubah',id,nama:n,faktor:($('#bn_f_'+id).value||'1').replace(',','.')});if(j){BN.kar=j.karyawan;bnMuat()}}
 async function bnHapus(id){const k=BN.kar.find(x=>x.id===id);if(!k||!confirm('Hapus '+k.nama+' dari daftar bonus? Data jam absennya di tab ini ikut terhapus.'))return;const j=await bnApi({action:'bonusKaryawan',aksi:'hapus',id});if(j)bnMuat()}
 function bnRinci(id){
   const k=BN.kar.find(x=>x.id===id),h=BN.hasil[id];if(!k||!h)return;
   const pg=BN.set.pembagi;
   $('#bnTitle').textContent='Rincian bonus: '+k.nama+' · '+tglWIB(Date.parse(BN.tgl+'T00:00:00Z'));
-  const ns=h.rinci.slice().sort((a,b)=>a.waktu-b.waktu).map(n=>`<div style="padding:6px 0;border-top:1px dashed var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b>${jamWIB(n.waktu)}</b><span>${n.kali<1?'<small>(dua karyawan, ×'+n.kali+')</small> ':''}<b>${bnRp(n.kontribusi)}</b></span></div>${n.barang.map(b=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(b.nama)} <small style="color:var(--mut)">×${b.qty} · ${esc(b.ket)}</small></span><span style="white-space:nowrap">${bnRp(b.b)}</span></div>`).join('')}</div>`).join('');
-  $('#bnList').innerHTML=`<div style="margin-bottom:6px">Jumlah bonus nota <b>${bnRp(h.mentah)}</b> × jam kerja ${h.jam} ÷ ${pg}${h.ext!==1?' × pengali tambahan '+h.ext:''} = <b>${bnRp(h.total)}</b></div>${ns||'<small style="color:var(--mut)">Tidak ada nota dengan bonus pada jam kerja ini.</small>'}`;
+  const ns=h.rinci.slice().sort((a,b)=>a.waktu-b.waktu).map(n=>`<div style="padding:6px 0;border-top:1px dashed var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b>${jamWIB(n.waktu)}</b><span>${n.kali<1?'<small>(dua karyawan, ×'+n.kali+')</small> ':''}<b>${bnRp(n.kontribusi)}</b></span></div>${n.barang.map(b=>`<div style="display:flex;justify-content:space-between;gap:10px"><span>${esc(b.nama)} <small style="color:var(--mut)">×${b.qty} · ${esc(b.ket)}</small></span><span style="white-space:nowrap">${bnRp(b.b)}</span></div>`).join('')}${n.custom&&n.custom.bonus==null?`<div class="low">Custom Order: ${n.custom.barang.map(esc).join(', ')} · bonus belum diisi</div>`:''}</div>`).join('');
+  $('#bnList').innerHTML=`<div style="margin-bottom:6px">Jumlah bonus nota <b>${bnRp(h.mentah)}</b> × jam kerja ${h.jam} ÷ ${pg}${h.faktor!==1?' × faktor karyawan '+h.faktor:''}${h.ext!==1?' × pengali tambahan '+h.ext:''}${h.manual?' '+(h.manual>0?'+':'−')+' bonus manual '+bnRp(Math.abs(h.manual)):''} = <b>${bnRp(h.total)}</b></div>${ns||'<small style="color:var(--mut)">Tidak ada nota dengan bonus pada jam kerja ini.</small>'}`;
   $('#bnModal').classList.remove('hide');
 }
 async function bnBulan(){
