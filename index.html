@@ -131,7 +131,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
 #pmModal{z-index:12}
-#edModal{padding:12px;align-items:flex-start}#edModal>#edBox{margin-top:max(0px,calc((100vh - 94vh)/2))}
+#stokForm.tutup{display:none}#edModal{padding:12px;align-items:flex-start}#edModal>#edBox{margin-top:max(0px,calc((100vh - 94vh)/2))}
 #edModal>#edBox{max-width:960px;max-height:94vh;padding:22px 26px}
 #edModal input{font-size:16px}
 @media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh;margin-top:0}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
@@ -189,8 +189,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     </section>
 
     <section id="p_stok" class="hide">
-      <div id="stokForm">
-      <h3>Tambah / ubah produk</h3>
+      <div id="tbProdBar" class="hide" style="margin-bottom:8px"><button id="tbProdBtn" class="pri" onclick="tbProd()">+ Tambah produk</button></div>
+      <div id="stokForm" class="tutup">
+      <h3 id="stokFormJudul">Tambah produk</h3>
       <input type="hidden" id="f_id">
       <input type="hidden" id="f_kode">
       <p class="fld"><small>Nama produk</small><input id="f_nama" placeholder="Nama produk"></p>
@@ -926,7 +927,7 @@ const isM=()=>!!(D.me&&D.me.peran==='master');
 const isU=()=>!!(D.me&&(D.me.peran==='master'||D.me.peran==='admin'));      // admin = karyawan + tab Ulang tahun
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());$('#navB').classList.toggle('hide',!isM());$('#promoWrap').classList.toggle('hide',!isM());renderVoucher()}
+function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#tbProdBar').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());$('#navB').classList.toggle('hide',!isM());$('#promoWrap').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -1998,12 +1999,17 @@ let BNP={},BNA=null;
 let bnpGalat='',bnpLagi=false;
 async function bnpMuat(){if(!isM())return;bnpLagi=true;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;bnpGalat=BNA?'':'Code.gs di Apps Script belum versi terbaru (belum mengirim aturan bonus). Deploy ulang dulu.';renderStok()}catch(e){bnpGalat='Aturan bonus gagal dimuat: '+(e&&e.message||e)}bnpLagi=false;bnpAutoForm()}
 const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
+// data bonus satu produk; produk yang baru ditambah (belum ada di BNP) dihitung dari aturan kategori
+function bnpGet(id){
+  if(BNP[id])return BNP[id];if(!BNA)return null;const p=findP(id);if(!p)return null;
+  return BNP[id]={s:'',n:0,a:bnpAutoCek(p.kategori,p.nama)?1:0};
+}
 function bnpBadge(id){
-  if(!isM()||!BNP[id])return '';const x=BNP[id];
-  return `<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0;color:var(--mut)"><input type="checkbox" ${bnpEf(x)?'checked':''} onchange="bnpTog('${id}',this)" style="width:18px;height:18px;margin:0;flex:none">Dapat bonus${x.s==='ya'&&x.n>0?' · Rp'+Number(x.n).toLocaleString('id-ID')+' per barang':''}</label>`;
+  if(!isM())return '';const x=bnpGet(id);if(!x)return '';
+  return `<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0;color:var(--mut)"><input type="checkbox" ${bnpEf(x)?'checked':''} onclick="return false" tabindex="-1" aria-readonly="true" style="width:18px;height:18px;margin:0;flex:none;pointer-events:none">Dapat bonus${x.s==='ya'&&x.n>0?' · Rp'+Number(x.n).toLocaleString('id-ID')+' per barang':''}</label>`;
 }
 async function bnpTog(id,el){
-  const x=BNP[id];if(!x)return;let nominal;
+  const x=bnpGet(id);if(!x)return;let nominal;
   if(el.checked&&!x.a&&!(x.n>0)){
     const v=prompt('Produk ini tidak masuk aturan bonus kategori. Bonus per barang (Rp)?');
     if(v===null||!(+v>0)){el.checked=false;return}
@@ -2022,7 +2028,7 @@ async function bnpBulk(st){
 }
 function bnpResetForm(){const c=$('#f_bn');if(!c)return;c.checked=false;c.dataset.awal='';c.dataset.sentuh='';$('#f_bnInfo').textContent='';$('#f_bnn').value='';$('#f_bnn').dataset.awal='';$('#f_bnWrap').classList.toggle('hide',!isM())}
 function bnpIsiForm(id){
-  const c=$('#f_bn'),x=BNP[id];if(!c||!isM())return;$('#f_bnWrap').classList.remove('hide');
+  const c=$('#f_bn'),x=bnpGet(id);if(!c||!isM())return;$('#f_bnWrap').classList.remove('hide');
   if(!x){c.dataset.awal='';bnpInfoForm();return}
   c.checked=bnpEf(x);c.dataset.awal=c.checked?'1':'0';$('#f_bnn').value=x.s==='ya'&&x.n>0?x.n:(x.n>0?x.n:'');$('#f_bnn').dataset.awal=$('#f_bnn').value;bnpInfoForm();
 }
@@ -2597,8 +2603,10 @@ function edit(id){
 }
 // Ubah produk: formulir dibuka sebagai jendela di atas daftar, jadi daftar tidak bergeser dan posisi layar tetap di produk itu
 let edHome=null;
-function bukaEd(){const f=$('#stokForm');if(!edHome)edHome={p:f.parentNode,n:f.nextSibling};if(f.parentNode!==$('#edBox')){const ph=document.createElement('div');ph.id='edPh';ph.style.height=f.offsetHeight+'px';f.parentNode.insertBefore(ph,f)}$('#edBox').appendChild(f);$('#edModal').classList.remove('hide')}
-function tutupEd(){const f=$('#stokForm');resetForm();const ph=$('#edPh');if(ph)ph.remove();if(edHome&&f.parentNode!==edHome.p)edHome.p.insertBefore(f,edHome.n);$('#edModal').classList.add('hide')}
+function tbProdUi(){const t=$('#stokForm').classList.contains('tutup');$('#tbProdBtn').textContent=t?'+ Tambah produk':'Tutup form tambah produk';$('#tbProdBtn').classList.toggle('pri',t)}
+function tbProd(){const f=$('#stokForm');if(f.classList.contains('tutup')){resetForm();f.classList.remove('tutup');tbProdUi();setTimeout(()=>$('#f_nama').focus(),50)}else{resetForm();f.classList.add('tutup');tbProdUi()}}
+function bukaEd(){const f=$('#stokForm');if(!edHome)edHome={p:f.parentNode,n:f.nextSibling};if(f.parentNode!==$('#edBox')){const ph=document.createElement('div');ph.id='edPh';ph.style.height=f.offsetHeight+'px';f.parentNode.insertBefore(ph,f)}$('#edBox').appendChild(f);f.classList.remove('tutup');$('#stokFormJudul').textContent='Ubah produk';$('#edModal').classList.remove('hide')}
+function tutupEd(){const f=$('#stokForm');const dariModal=f.parentNode===$('#edBox');resetForm();$('#stokFormJudul').textContent='Tambah produk';if(dariModal){f.classList.add('tutup');tbProdUi()}const ph=$('#edPh');if(ph)ph.remove();if(edHome&&f.parentNode!==edHome.p)edHome.p.insertBefore(f,edHome.n);$('#edModal').classList.add('hide')}
 async function saveProduct(){
   const nama=$('#f_nama').value.trim();if(!nama)return alert('Nama produk wajib diisi');
   const varian=[...document.querySelectorAll('.vrow')].map(r=>({n:r.querySelector('.vn').value.trim(),s:+r.querySelector('.vs').value||0,m:+r.querySelector('.vm').value||0,h:+r.querySelector('.vh').value||0})).filter(x=>x.n);
