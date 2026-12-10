@@ -2197,22 +2197,32 @@ function bnpBonusForm(id){
   return {status:st,nominal};
 }
 function bnpTerapLokal(id,b){const x=bnpGet(id);if(!x)return;x.s=b.status;x.n=b.nominal>0?b.nominal:(b.status===''?0:x.n);renderStok()}
+const LGK=['sph','cyl','axis','add'];
 function renderLengkap(paksa){
   const el=$('#lgList'),r=RES.lg;
   if(!r){el.innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
   const a=document.activeElement;if(!paksa&&a&&a.closest&&a.closest('#lgList'))return;   // jangan hapus ketikan yang sedang berjalan
   const l=r.items||[];
-  $('#lgInfo').textContent=l.length?(r.total||l.length)+' data belum lengkap. Isi nama petugas, lalu Simpan. Cukup satu kali, setelah disimpan tidak bisa diubah dari sini.':'';
-  el.innerHTML=l.map(c=>{const d=LGD[c.id]||c.pt;
-    return `<div class="item" data-id="${c.id}" style="display:block"><b>${esc(c.nama)}</b><small style="display:block">${tglWIB(c.tanggal)} · ${jamWIB(c.waktu)}${c.oleh?' · diinput '+esc(c.oleh):''}</small><div class="grid" style="margin-top:8px">${PTK.map(([k,n])=>`<input data-k="${k}" maxlength="60" placeholder="${n}" autocomplete="off" value="${esc(d[k]||'')}" oninput="lgIsi('${c.id}')">`).join('')}</div><div class="row" style="margin-top:8px"><button class="pri" onclick="lgSimpan('${c.id}')">Simpan</button></div></div>`}).join('')||'<p style="color:var(--mut)">Semua data petugas sudah lengkap. 👍</p>';
+  $('#lgInfo').textContent=l.length?(r.total||l.length)+' data belum lengkap. Lengkapi ukuran mata dan nama petugas, lalu Simpan. Cukup satu kali, setelah disimpan tidak bisa diubah dari sini.':'';
+  const inp=(id,k,ph,v)=>`<input data-k="${k}" maxlength="12" placeholder="${ph}" autocomplete="off" value="${esc(v||'')}" oninput="lgIsi('${id}')">`;
+  el.innerHTML=l.map(c=>{const d=LGD[c.id]||Object.assign({},c.pt,c.uk||{});
+    const mata=(p,n)=>`<span style="font-weight:700;text-align:center">${n}</span>${LGK.map(k=>inp(c.id,p+'_'+k,k.toUpperCase(),d[p+'_'+k])).join('')}`;
+    return `<div class="item" data-id="${c.id}" style="display:block"><b>${esc(c.nama)}</b><small style="display:block">${tglWIB(c.tanggal)} · ${jamWIB(c.waktu)}${c.oleh?' · diinput '+esc(c.oleh):''}</small>
+<span class="sec">Ukuran mata (tulis tanpa titik, contoh -125)</span><div class="eg">${mata('od','R')}${mata('os','L')}</div>
+<div class="row" style="margin-top:6px;align-items:center;gap:8px"><small style="flex:0 0 auto">PD</small><div style="flex:0 0 110px">${inp(c.id,'pd','contoh 62',d.pd)}</div><div style="flex:1;min-width:0"><input data-k="catatan" maxlength="120" placeholder="Catatan (opsional)" autocomplete="off" value="${esc(d.catatan||'')}" oninput="lgIsi('${c.id}')"></div></div>
+<span class="sec">Petugas</span><div class="grid">${PTK.map(([k,n])=>`<input data-k="${k}" maxlength="60" placeholder="${n}" autocomplete="off" value="${esc(d[k]||'')}" oninput="lgIsi('${c.id}')">`).join('')}</div><div class="row" style="margin-top:8px"><button class="pri" onclick="lgSimpan('${c.id}')">Simpan</button></div></div>`}).join('')||'<p style="color:var(--mut)">Semua data sudah lengkap. 👍</p>';
 }
 function lgVal(id){const o={},it=document.querySelector('#lgList .item[data-id="'+id+'"]');if(it)it.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim());return o}
 function lgIsi(id){LGD[id]=lgVal(id)}
 async function lgSimpan(id){
-  const o=lgVal(id),kosong=PTK.filter(([k])=>!o[k]).map(([,n])=>n);
-  const msg=kosong.length?'Masih kosong: '+kosong.join(', ')+'.\n\nApakah yakin datanya sudah diinput semua?\nSetelah disimpan tidak bisa diubah dari sini.':'Semua nama petugas sudah terisi.\n\nApakah yakin datanya sudah benar? Setelah disimpan tidak bisa diubah dari sini.';
+  const o=lgVal(id),petugas={},ukuran={};
+  PTK.forEach(([k])=>petugas[k]=o[k]||'');Object.keys(o).forEach(k=>{if(/^(od|os)_|^pd$|^catatan$/.test(k))ukuran[k]=o[k]});
+  const kosong=PTK.filter(([k])=>!o[k]).map(([,n])=>n);
+  if(!ukuran.od_sph)kosong.unshift('SPH kanan');if(!ukuran.os_sph)kosong.unshift('SPH kiri');if(!ukuran.pd)kosong.unshift('PD');
+  if(ukuran.od_cyl&&!ukuran.od_axis)kosong.unshift('AXIS kanan');if(ukuran.os_cyl&&!ukuran.os_axis)kosong.unshift('AXIS kiri');
+  const msg=kosong.length?'Masih kosong: '+kosong.join(', ')+'.\n\nApakah yakin datanya sudah diinput semua?\nSetelah disimpan tidak bisa diubah dari sini.':'Semua data sudah terisi.\n\nApakah yakin datanya sudah benar? Setelah disimpan tidak bisa diubah dari sini.';
   if(!confirm(msg))return;
-  const j=await act({action:'lengkapi',id,petugas:o});
+  const j=await act({action:'lengkapi',id,petugas,ukuran});
   if(j){delete LGD[id];RES.lg={...RES.lg,items:(RES.lg.items||[]).filter(x=>x.id!==id)};renderLengkap(true);loadView()}
 }
 function aqSalin(){const v=$('#aqUrl').value;try{navigator.clipboard.writeText(v)}catch(e){$('#aqUrl').select();document.execCommand('copy')}}
@@ -2309,7 +2319,7 @@ const UL_PROMO=['Khusus untuk Kakak, ada diskon 20%. *Berlaku hanya hari ini saj
 const UL_TUTUP=['Salam Sehat dan Sukses Selalu 😄','Salam Sehat dan Sukses Selalu 😊','Salam Sehat dan Sukses Selalu 👓','Salam Sehat dan Sukses Selalu ✨','Salam Sehat dan Sukses Selalu 🌟','Salam Sehat dan Sukses Selalu 🙌','Salam Sehat dan Sukses Selalu 💙','Salam Sehat dan Sukses Selalu 🎉'];
 function ulHash(str,salt){let h=2166136261^salt;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ulPesan(c){
-  const k=c.id+'|'+((RES.ult&&RES.ult.tanggal)||'').slice(0,4),first=String(c.nama).trim().split(/\s+/)[0];
+  const k=c.id+'|'+((RES.ult&&RES.ult.tanggal)||'').slice(0,4),first=String(c.nama).trim().replace(/\s+/g,' ');
   const pick=(a,s)=>a[ulHash(k,s)%a.length];
   const f=x=>x.replace('{n}',first);
   return f(pick(UL_BUKA,1))+', '+pick(UL_INTI,2)+'\n\n'+pick(UL_DOA,3)+'\n\n'+pick(UL_PROMO,5)+'\n\n'+pick(UL_TUTUP,4)+'\nKacamata Cheaa Optical';
