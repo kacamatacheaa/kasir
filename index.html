@@ -608,7 +608,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <select id="ckAlasan" style="margin-top:6px" onchange="ckAl()"></select>
     <div id="ckPasWrap" class="hide" style="margin-top:6px"><button type="button" onclick="psBuka(-1)" style="width:100%">Pilih barang yang tertukar di nota…</button><div id="ckPasTxt" style="margin-top:4px;font-size:13px"></div></div>
     <input id="ckKet" maxlength="120" placeholder="Catatan (wajib jika alasan Lainnya)" autocomplete="off" style="margin-top:6px">
-    <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (opsional, langsung membuka kamera)</small>
+    <div style="margin-top:8px"><small style="color:var(--mut)"><span id="ckFotoLbl">Foto bukti barang (opsional, langsung membuka kamera)</span></small>
       <input id="ckFoto" type="file" accept="image/*" capture="environment" onchange="ckFotoPilih()" style="margin-top:4px">
       <img id="ckFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   </div>
@@ -1800,6 +1800,7 @@ function renderCk(){
   const d=+f-c.s,sg=d>0?1:-1;
   $('#ckPrev').innerHTML=`Selisih <b class="${d<0?'low':''}">${d>0?'+':''}${d}</b> · stok di aplikasi akan menjadi <b>${+f}</b>`;
   wrap.classList.remove('hide');
+  $('#ckFotoLbl').innerHTML=isM()?'Foto bukti barang (opsional, langsung membuka kamera)':'<b style="color:var(--warn,#b3402a)">Foto bukti barang wajib</b> (langsung membuka kamera)';
   if(sg!==ckSign){
     ckSign=sg;
     const ops=sg<0?['Hilang','Rusak','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
@@ -1822,6 +1823,7 @@ async function saveCkMulti(){
   }
   if(!baris.length)return alert('Isi jumlah barang yang sebenarnya minimal untuk satu varian');
   if(lainnya&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
+  if(adaBeda&&!ckFotoData&&!isM())return alert('Ada stok yang tidak sesuai: lampirkan foto bukti barang terlebih dahulu');
   if(adaBeda){
     const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+(b.alasan?' ('+b.alasan+')':'')+(b._p?' ⇄ '+b._p.nama+(b._p.vr?' - '+b._p.vr:''):'')).join('\n');
     if(!confirm((isM()?'Stok '+ckS.nama+' diubah:\n':'Kirim koreksi '+ckS.nama+' ke master? Stok baru berubah setelah master menyetujui:\n')+ringkas+'\n\nLanjutkan?'))return;
@@ -1842,6 +1844,7 @@ async function saveCk(){
   else{
     const al=$('#ckAlasan').value,ket=$('#ckKet').value.trim();
     if(!al&&!isM())return alert('Pilih alasan selisih');
+    if(!ckFotoData&&!isM())return alert('Stok tidak sesuai: lampirkan foto bukti barang terlebih dahulu');
     if(al==='Lainnya'&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
     if(al==='Salah varian di nota'&&!ckPas&&!isM())return alert('Pilih barang yang tertukar di nota');
     const pTx=al==='Salah varian di nota'&&ckPas?' ⇄ '+ckPas.nama+(ckPas.vr?' - '+ckPas.vr:''):'';
