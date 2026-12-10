@@ -587,8 +587,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="tkInfo" style="color:var(--mut);margin:4px 0 8px"></div>
   <select id="tkAlasan"><option value="">Pilih alasan penarikan…</option><option>Barang ketemu</option><option>Salah hitung</option><option>Lainnya</option></select>
   <input id="tkKet" maxlength="120" placeholder="Catatan (wajib jika alasan Lainnya)" autocomplete="off" style="margin-top:6px">
-  <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (wajib, langsung membuka kamera)</small>
-    <input id="tkFoto" type="file" accept="image/*" capture="environment" onchange="tkFotoPilih()" style="margin-top:4px">
+  <div style="margin-top:8px"><small style="color:var(--mut)">Foto bukti barang (wajib, langsung dari kamera, tidak tersimpan di galeri HP)</small>
+    <button type="button" id="tkFotoBtn" onclick="kamBuka('tk')" style="margin-top:4px">📷 Ambil foto</button> <small id="tkFotoOk" class="hide" style="color:var(--acc)">✓ foto terlampir</small>
+    <input id="tkFoto" type="file" accept="image/*" capture="environment" class="hide" onchange="tkFotoPilih()">
     <img id="tkFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   <small style="color:var(--mut);display:block;margin-top:8px">Stok di aplikasi tidak berubah. Master yang memutuskan menerima penarikan ini.</small>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="tkKirim()" style="flex:1">Kirim penarikan</button><button onclick="tkTutup()" style="flex:1">Batal</button></div>
@@ -608,8 +609,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <select id="ckAlasan" style="margin-top:6px" onchange="ckAl()"></select>
     <div id="ckPasWrap" class="hide" style="margin-top:6px"><button type="button" onclick="psBuka(-1)" style="width:100%">Pilih barang yang tertukar di nota…</button><div id="ckPasTxt" style="margin-top:4px;font-size:13px"></div></div>
     <input id="ckKet" maxlength="120" placeholder="Catatan (wajib jika alasan Lainnya)" autocomplete="off" style="margin-top:6px">
-    <div style="margin-top:8px"><small style="color:var(--mut)"><span id="ckFotoLbl">Foto bukti barang (opsional, langsung membuka kamera)</span></small>
-      <input id="ckFoto" type="file" accept="image/*" capture="environment" onchange="ckFotoPilih()" style="margin-top:4px">
+    <div style="margin-top:8px"><small style="color:var(--mut)"><span id="ckFotoLbl">Foto bukti barang (opsional, langsung dari kamera, tidak tersimpan di galeri HP)</span></small>
+      <button type="button" id="ckFotoBtn" onclick="kamBuka('ck')" style="margin-top:4px">📷 Ambil foto</button> <small id="ckFotoOk" class="hide" style="color:var(--acc)">✓ foto terlampir</small>
+    <input id="ckFoto" type="file" accept="image/*" capture="environment" class="hide" onchange="ckFotoPilih()">
       <img id="ckFotoPrev" class="hide" alt="" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:6px"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
@@ -660,6 +662,11 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 </div></div>
 
 <div id="wpBg"></div>
+<div id="camModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px;z-index:60"><div style="width:100%;max-width:520px">
+  <video id="camV" playsinline muted autoplay style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>
+  <small id="camInfo" style="display:block;color:#ddd;margin:6px 0;text-align:center">Arahkan kamera ke barangnya, lalu tekan Ambil foto. Foto tidak disimpan di galeri HP.</small>
+  <div class="row"><button class="pri" onclick="kamAmbil()" style="flex:1">📸 Ambil foto</button><button onclick="kamTutup()" style="flex:1">Batal</button></div>
+</div></div>
 <div id="thModal" class="hide"><div>
   <b>Tema warna</b>
   <div id="thList" style="margin-top:10px;display:grid;gap:8px"></div>
@@ -1623,7 +1630,7 @@ function openCkMulti(p,vs,semua){
   $('#ckTitle').textContent='Cek stok: '+p.nama;$('#ckInfo').textContent=l.length+' varian';
   $('#ckVar').classList.add('hide');$('#ckFisik').classList.add('hide');$('#ckPrev').innerHTML='';$('#ckMulti').classList.remove('hide');
   $('#cmList').innerHTML=l.map((x,i)=>`<div class="cm" data-i="${i}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.n)||'(tanpa nama)'}<small style="display:block;color:var(--mut)">stok aplikasi ${x.s}</small></span><input class="cmf" type="number" inputmode="numeric" min="0" oninput="cmIn(${i})" style="width:90px;flex:0 0 90px"></div><div class="cmx hide" style="margin-top:4px"><div class="cmt" style="font-size:13px;margin-bottom:4px"></div><select class="cma" onchange="cmAl(${i})"></select><div class="cmp hide" style="margin-top:4px"><button type="button" onclick="psBuka(${i})" style="width:100%">Pilih barang yang tertukar di nota…</button><div class="cmpt" style="margin-top:4px;font-size:13px"></div></div></div></div>`).join('');
-  $('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');
+  $('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');kamReset('ck');
   $('#ckAlasanWrap').classList.add('hide');$('#ckAlasan').classList.add('hide');
   $('#ckModal').classList.remove('hide');cmSum();
 }
@@ -1651,6 +1658,29 @@ function cmSum(){
   const b=beda>0;$('#ckAlasanWrap').classList.toggle('hide',!b);$('#ckAlasan').classList.add('hide');
 }
 let ckS=null,ckSign=0,ckFotoData='';
+// ---------- Kamera langsung di halaman: foto tidak pernah tersimpan di galeri HP ----------
+let kamS=null,kamK='';
+async function kamBuka(k){
+  kamK=k;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){kamCadangan('Browser ini tidak mendukung kamera langsung.');return}
+  try{
+    kamS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});
+    const v=$('#camV');v.srcObject=kamS;$('#camModal').classList.remove('hide');try{await v.play()}catch(e){}
+  }catch(e){kamStop();kamCadangan(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser.':'Kamera tidak bisa dibuka.')}
+}
+function kamStop(){if(kamS){kamS.getTracks().forEach(t=>t.stop());kamS=null}const v=$('#camV');if(v)v.srcObject=null}
+function kamTutup(){kamStop();$('#camModal').classList.add('hide')}
+// cadangan bila kamera langsung tidak bisa: pakai aplikasi kamera bawaan HP (fotonya mungkin ikut tersimpan di galeri)
+function kamCadangan(pesan){if(confirm(pesan+'\n\nPakai aplikasi kamera bawaan HP sebagai gantinya? (foto mungkin tersimpan di galeri)'))$('#'+kamK+'Foto').click()}
+function kamAmbil(){
+  const v=$('#camV');if(!v.videoWidth)return alert('Kamera belum siap, tunggu sebentar');
+  const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const data=c.toDataURL('image/jpeg',0.7);kamTutup();
+  if(kamK==='ck')ckFotoData=data;else tkFotoData=data;
+  const p=$('#'+kamK+'FotoPrev');p.src=data;p.classList.remove('hide');$('#'+kamK+'FotoOk').classList.remove('hide');$('#'+kamK+'FotoBtn').textContent='📷 Ambil ulang';
+}
+function kamReset(k){const o=$('#'+k+'FotoOk'),b=$('#'+k+'FotoBtn');if(o)o.classList.add('hide');if(b)b.textContent='📷 Ambil foto'}
 function ckFotoPilih(){
   const f=$('#ckFoto').files[0];ckFotoData='';$('#ckFotoPrev').classList.add('hide');
   if(!f)return;
@@ -1660,7 +1690,7 @@ function ckFotoPilih(){
     c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     ckFotoData=c.toDataURL('image/jpeg',0.7);
-    const p=$('#ckFotoPrev');p.src=ckFotoData;p.classList.remove('hide');URL.revokeObjectURL(url);
+    $('#ckFotoOk').classList.remove('hide');const p=$('#ckFotoPrev');p.src=ckFotoData;p.classList.remove('hide');URL.revokeObjectURL(url);
   };
   img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#ckFoto').value='';URL.revokeObjectURL(url)};
   img.src=url;
@@ -1669,11 +1699,11 @@ const cekPilih=new Set();
 let tkKode='',tkFotoData='';
 function tkBuka(k){
   const e=((RES.opn&&RES.opn.pending)||[]).find(x=>x.kode===k);if(!e)return alert('Pengajuan tidak ditemukan, muat ulang halaman');
-  tkKode=k;tkFotoData='';$('#tkAlasan').value='';$('#tkKet').value='';$('#tkFoto').value='';$('#tkFotoPrev').classList.add('hide');
+  tkKode=k;tkFotoData='';$('#tkAlasan').value='';$('#tkKet').value='';$('#tkFoto').value='';$('#tkFotoPrev').classList.add('hide');kamReset('tk');
   $('#tkInfo').textContent=e.nama+(e.vr?' - '+e.vr:'')+': koreksi '+e.sistem+' → '+e.fisik+' ('+(e.alasan||'tanpa alasan')+')';
   $('#tkModal').classList.remove('hide');
 }
-function tkTutup(){$('#tkModal').classList.add('hide');tkKode=''}
+function tkTutup(){kamTutup();$('#tkModal').classList.add('hide');tkKode=''}
 function tkFotoPilih(){
   const f=$('#tkFoto').files[0];tkFotoData='';$('#tkFotoPrev').classList.add('hide');
   if(!f)return;
@@ -1683,7 +1713,7 @@ function tkFotoPilih(){
     c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
     tkFotoData=c.toDataURL('image/jpeg',0.7);
-    const p=$('#tkFotoPrev');p.src=tkFotoData;p.classList.remove('hide');URL.revokeObjectURL(url);
+    $('#tkFotoOk').classList.remove('hide');const p=$('#tkFotoPrev');p.src=tkFotoData;p.classList.remove('hide');URL.revokeObjectURL(url);
   };
   img.onerror=()=>{alert('File foto tidak bisa dibaca');$('#tkFoto').value='';URL.revokeObjectURL(url)};
   img.src=url;
@@ -1724,7 +1754,7 @@ function openCk(o){
   $('#ckTitle').textContent='Cek stok: '+o.nama+(o.vars?'':(o.vr?' - '+o.vr:''));
   const sel=$('#ckVar');sel.classList.toggle('hide',!o.vars);
   if(o.vars)sel.innerHTML=o.vars.map(x=>`<option value="${esc(x.n)}">${esc(x.n)}</option>`).join('');
-  $('#ckFisik').value='';$('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');
+  $('#ckFisik').value='';$('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');kamReset('ck');
   $('#ckModal').classList.remove('hide');renderCk();
 }
 let ckPas=null,psIdx=-1,psT=null;
@@ -1785,7 +1815,7 @@ function psPilih(n){
   if(psIdx<0){ckPas=o;ckPasTampil()}else{ckS.pas=ckS.pas||{};ckS.pas[psIdx]=o;cmPasTampil(psIdx)}
   psTutup();
 }
-function closeCk(){$('#ckModal').classList.add('hide');$('#psModal').classList.add('hide');ckS=null;ckPas=null}
+function closeCk(){kamTutup();$('#ckModal').classList.add('hide');$('#psModal').classList.add('hide');ckS=null;ckPas=null}
 function ckCur(){
   if(!ckS)return null;
   if(ckS.vars){const x=ckS.vars.find(y=>y.n===$('#ckVar').value)||ckS.vars[0];return{vr:x.n,s:x.s}}
@@ -1800,7 +1830,7 @@ function renderCk(){
   const d=+f-c.s,sg=d>0?1:-1;
   $('#ckPrev').innerHTML=`Selisih <b class="${d<0?'low':''}">${d>0?'+':''}${d}</b> · stok di aplikasi akan menjadi <b>${+f}</b>`;
   wrap.classList.remove('hide');
-  $('#ckFotoLbl').innerHTML=isM()?'Foto bukti barang (opsional, langsung membuka kamera)':'<b style="color:var(--warn,#b3402a)">Foto bukti barang wajib</b> (langsung membuka kamera)';
+  $('#ckFotoLbl').innerHTML=isM()?'Foto bukti barang (opsional, langsung dari kamera, tidak tersimpan di galeri HP)':'<b style="color:var(--warn,#b3402a)">Foto bukti barang wajib</b> (langsung dari kamera, tidak tersimpan di galeri HP)';
   if(sg!==ckSign){
     ckSign=sg;
     const ops=sg<0?['Hilang','Rusak','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
