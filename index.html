@@ -143,8 +143,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #edModal input{font-size:16px}
 @media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh;margin-top:0}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
 @media(min-width:640px){#edModal .vrow .brk{display:none}#edModal .vrow{align-items:flex-end}#edModal .vrow .vf.nm{flex:2 1 0}}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#imModal>div{max-width:560px!important}
-#psModal>div,#imModal>div,#kxModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#bnModal>div{max-width:560px}
+#imModal>div,#kxModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 #nota .r{display:flex;justify-content:space-between;gap:8px}
 #nota hr{border:0;border-top:1px dashed var(--mut)}
@@ -3153,6 +3154,40 @@ function histBlnToggle(m){if(histBln.has(m)){histBln.delete(m);delete RES.rb[m];
 hpInit();
 resetCust();
 cfg.url&&cfg.user&&cfg.key?start():showSetup();
+
+// ---- Tombol kembali di HP: menutup jendela pop-up teratas (bukan menutup aplikasi) ----
+// Tiap pop-up yang terbuka menambah satu entri riwayat; tombol kembali menutup pop-up teratas lewat tombol Tutup/Batal miliknya.
+// Pop-up yang ditutup lewat tombolnya sendiri mengembalikan entri riwayat itu, jadi riwayat tetap rapi.
+(function(){
+  if(!window.history||!history.pushState||!window.MutationObserver)return;
+  const sel='#modal,#checkout,[id$="Modal"]',st=[];let q=[],busy=false,tim=0,dariBack=null;
+  const els=()=>[...document.querySelectorAll(sel)];
+  function jalan(){
+    if(busy)return;const o=q.shift();if(!o)return;
+    if(o==='push'){try{history.pushState({pm:1},'')}catch(e){}jalan();return}
+    busy=true;clearTimeout(tim);tim=setTimeout(()=>{busy=false;jalan()},400);try{history.back()}catch(e){busy=false}
+  }
+  function cek(){
+    els().forEach(el=>{
+      const buka=!el.classList.contains('hide'),i=st.indexOf(el.id);
+      if(buka&&i<0){st.push(el.id);q.push('push')}
+      else if(!buka&&i>=0){st.splice(i,1);if(dariBack===el.id){dariBack=null}else q.push('back')}
+    });
+    jalan();
+  }
+  const mo=new MutationObserver(cek);
+  function pasang(){els().forEach(el=>mo.observe(el,{attributes:true,attributeFilter:['class']}));cek()}
+  window.addEventListener('popstate',()=>{
+    if(busy){busy=false;clearTimeout(tim);jalan();return}      // popstate dari history.back() kita sendiri
+    const id=st[st.length-1];if(!id)return;
+    const el=document.getElementById(id);if(!el)return;
+    dariBack=id;
+    const tb=[...el.querySelectorAll('button')].filter(b=>b.offsetParent!==null&&/^(Tutup|Batal|Selesai)$/i.test((b.textContent||'').trim()))[0];
+    if(tb)tb.click();else el.classList.add('hide');
+    setTimeout(()=>{if(dariBack===id){dariBack=null;if(!el.classList.contains('hide'))history.pushState({pm:1},'')}},60);   // pop-up menolak ditutup (mis. perlu konfirmasi): pasang kembali entri riwayatnya
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pasang);else pasang();
+})();
 </script>
 </body>
 </html>
