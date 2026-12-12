@@ -290,9 +290,6 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <h3>Barang terjual</h3>
       <div id="cekList"></div>
       <div id="cekSudahBtn"></div>
-      <h3>Riwayat cek</h3>
-      <div id="cekLogBtn"></div>
-      <div id="cekLog"></div>
       <div id="cekBulanWrap" class="hide">
         <h3>Rekap bulanan (tutup buku)</h3>
         <div id="cekBulanBtn"></div>
@@ -1540,7 +1537,7 @@ async function saveKe(){
 function kasHapus(id){if(confirm('Hapus catatan kas ini? Catatan yang dihapus tetap tersimpan di tab "Kas dihapus" pada Google Sheet.'))act({action:'kasDel',id})}
 
 // ---------- Cek stok harian ----------
-const cekBuka={sudah:false,log:false,bulan:false,blnAuto:true};
+const cekBuka={sudah:false,bulan:false,blnAuto:true};
 function cekToggle(k){
   cekBuka[k]=!cekBuka[k];
   if(k==='bulan'){const el=$('#o_bln');if(!el.value)el.value=hariWIB().slice(0,7);RES.bln=null;renderCek();if(cekBuka.bulan)loadView();return}
@@ -1597,7 +1594,7 @@ function cekStatusTxt(i){
 function fotoTxt(e){return e.foto?(isM()&&e.fotoUrl?' · <a href="'+esc(e.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto</a>':' · 📷 foto terlampir'):''}
 function renderCek(){
   const r=RES.opn;
-  if(!r){$('#cekRingkas').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#cekList').innerHTML='';$('#cekLog').innerHTML='';return}
+  if(!r){$('#cekRingkas').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#cekList').innerHTML='';return}
   const s=r.ringkas,h=r.hariIni;
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#cekRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
@@ -1617,12 +1614,6 @@ function renderCek(){
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
   $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.dari?'<b class="low">Dari '+tglWIB(Date.parse(i.dari+'T00:00:00Z'))+'</b> · ':''}Terjual ${i.terjual}${i.jual?' · '+tglWIB(i.jual)+' '+jamWIB(i.jual):''}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}${h&&i.status==='menunggu'&&!i.tarik&&!isM()&&i.kode?`<div class="row"><button onclick="tkBuka('${esc(i.kode)}')">Tarik koreksi</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
-  $('#cekLogBtn').innerHTML=r.log.length?`<button onclick="cekToggle('log')" style="width:100%;margin-bottom:6px">${cekBuka.log?'Sembunyikan':'Tampilkan'} riwayat cek (${r.log.length}) ${cekBuka.log?'▲':'▼'}</button>`:'';
-  $('#cekLog').innerHTML=!cekBuka.log&&r.log.length?'':r.log.map(e=>{
-    const stt=e.status==='Ditarik'?' · <i>ditarik karyawan'+(e.ketMaster?' ('+esc(e.ketMaster)+')':'')+', tidak mengubah stok</i>':e.status==='Digantikan'?' · <i>digantikan oleh cek yang lebih baru (tidak mengubah stok)</i>':e.status==='Menunggu'?' · <b>menunggu persetujuan</b>':e.status==='Ditolak'?' · <b>DITOLAK'+(e.oleh?' oleh '+esc(e.oleh):'')+(e.ketMaster?': '+esc(e.ketMaster):'')+'</b>':(e.oleh?' · disetujui '+esc(e.oleh):'');
-    const d=e.hasil==='OK'?'Stok oke ('+e.fisik+')':`Koreksi ${e.sistem} → <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.pasangan?' · ⇄ '+esc(e.pasangan.nama)+(e.pasangan.vr?' - '+esc(e.pasangan.vr):''):''}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}${stt}`;
-    return `<div class="item"><div>${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}<small>${jamWIB(e.waktu)} · ${esc(e.kasir)}</small><small class="${e.hasil==='OK'||e.status==='Disetujui'||e.status==='Digantikan'?'':'low'}">${d}</small></div></div>`;
-  }).join('')||'<p style="color:var(--mut)">Belum ada hasil cek pada tanggal ini.</p>';
 }
 function cekItem(b){return RES.opn&&RES.opn.items.find(i=>i.id===b.dataset.id&&i.vr===b.dataset.vr)}
 async function cekOk(b){
