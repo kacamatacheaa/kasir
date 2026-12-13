@@ -338,8 +338,9 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_ultah" class="hide">
       <h3 style="margin-top:0">Customer berulang tahun hari ini</h3>
       <small style="color:var(--mut)" id="ulInfo"></small>
+      <div id="ulJeda" class="low" style="margin-top:6px"></div>
       <div id="ulList" style="margin-top:8px"></div>
-      <small style="color:var(--mut)">Tombol membuka WhatsApp dengan kalimat ucapan yang berbeda untuk tiap customer. Anda tinggal menekan kirim di WhatsApp. Setelah ditekan, tombol tidak bisa dipakai lagi untuk tahun ini.</small>
+      <small style="color:var(--mut)">Tombol membuka WhatsApp dengan kalimat ucapan yang berbeda untuk tiap customer. Anda tinggal menekan kirim di WhatsApp. Setelah ditekan, tombol tidak bisa dipakai lagi untuk tahun ini, dan tombol customer lain terkunci 5 menit supaya WhatsApp tidak menandai sebagai spam.</small>
     </section>
 
     <section id="p_bonus" class="hide">
@@ -2569,11 +2570,29 @@ function renderUltah(){
   const l=r.items||[],sd=l.filter(x=>x.sudah).length;
   $('#ulInfo').textContent=l.length?l.length+' customer berulang tahun · '+sd+' sudah diberi ucapan':'';
   $('#ulList').innerHTML=l.map(c=>`<div class="item"><div style="flex:1;min-width:0">🎂 ${esc(c.nama)}<small>${c.wa?waTxt(c.wa)+(c.bersama?' · nomor bersama':''):'Tidak ada nomor WhatsApp'}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small></div><div class="row">${c.sudah?'<button disabled>✓ Sudah diucapkan</button>':c.wa?`<button class="pri" data-ul="${esc(c.id)}" onclick="ultahKirim('${esc(c.id)}',this)">Ucapkan selamat</button>`:'<button disabled>Tidak ada WA</button>'}</div></div>`).join('')||'<p style="color:var(--mut)">Tidak ada customer yang berulang tahun hari ini. Tanggal lahir diisi di tab Customer.</p>';
+  if(r.jedaMs>0)ulSampai=Math.max(ulSampai,Date.now()+r.jedaMs);      // ucapan terakhir (dari perangkat mana pun) masih dalam jarak 5 menit
+  ulTick();
 }
 const ulKirim=new Set();
+// Jarak 5 menit antar ucapan (supaya WhatsApp tidak menganggap spam). ulSampai = saat tombol boleh ditekan lagi; hanya bisa bertambah, tidak dipotong oleh data server.
+const UL_JEDA=300000;let ulSampai=0,ulTimer=null;
+function ulTick(){
+  const sisa=ulSampai-Date.now(),btns=document.querySelectorAll('#ulList button[data-ul]'),info=$('#ulJeda');
+  if(sisa>0){
+    const dt=Math.ceil(sisa/1000),t=Math.floor(dt/60)+':'+String(dt%60).padStart(2,'0');
+    btns.forEach(b=>{b.disabled=true;b.textContent='Tunggu '+t});
+    if(info)info.textContent='Ucapan berikutnya bisa dikirim '+t+' lagi. Jarak antar ucapan dibuat 5 menit supaya WhatsApp tidak menandai sebagai spam.';
+    clearTimeout(ulTimer);ulTimer=setTimeout(ulTick,Math.min(1000,sisa+20));
+  }else{
+    clearTimeout(ulTimer);ulTimer=null;
+    btns.forEach(b=>{b.disabled=false;b.textContent='Ucapkan selamat'});
+    if(info)info.textContent='';
+  }
+}
 function ultahKirim(id,btn){
-  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||ulKirim.has(id))return;
+  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||ulKirim.has(id)||ulSampai>Date.now())return;
   ulKirim.add(id);btn.disabled=true;btn.textContent='✓ Sudah diucapkan';      // langsung dikunci supaya tidak terklik dua kali
+  ulSampai=Date.now()+UL_JEDA;setTimeout(ulTick,0);      // tombol customer lain terkunci 5 menit
   bukaWA(c.wa,ulPesan(c));
   act({action:'ultahUcap',id}).then(ok=>{if(!ok)ulKirim.delete(id)});
 }
