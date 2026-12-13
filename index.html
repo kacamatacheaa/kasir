@@ -2596,7 +2596,7 @@ function ultahKirim(id,btn){
   bukaWA(c.wa,ulPesan(c));
   act({action:'ultahUcap',id}).then(ok=>{if(!ok)ulKirim.delete(id)});
 }
-// Tombol WhatsApp: di HP Android pilih WhatsApp Business bila terpasang; kalau tidak ada, otomatis memakai WhatsApp biasa. Di iPhone/komputer tetap lewat wa.me.
+// Tombol WhatsApp: di HP Android pilih WhatsApp Business bila terpasang; kalau tidak ada, otomatis memakai WhatsApp biasa. Di komputer (dengan teks) langsung ke WhatsApp Web supaya emoji tidak rusak; di iPhone tetap lewat wa.me.
 function bukaWA(no,teks){
   no=String(no||'').replace(/\D/g,'');if(!no)return;
   const q=teks?'text='+encodeURIComponent(teks):'',web='https://wa.me/'+no+(q?'?'+q:'');
@@ -2604,6 +2604,8 @@ function bukaWA(no,teks){
     window.open('intent://send?phone='+no+(q?'&'+q:'')+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url='+encodeURIComponent(web)+';end','_blank');
     return;
   }
+  // Komputer: wa.me membuat emoji di teks berubah jadi "�" (rusak sebelum terkirim), jadi dibuka langsung lewat WhatsApp Web. iPhone/iPad tidak punya WhatsApp Web di browser, tetap wa.me.
+  if(q&&!/iPhone|iPad|iPod/i.test(navigator.userAgent)){window.open('https://web.whatsapp.com/send?phone='+no+'&'+q,'_blank');return}
   window.open(web,'_blank');
 }
 function waCust(id){const c=findC(id);if(c&&c.wa)bukaWA(c.wa,'')}
