@@ -66,12 +66,26 @@ input[type=checkbox]{width:auto}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:3px;background:color-mix(in srgb,var(--acc) 24%,var(--card));border:1px solid var(--accD,var(--acc))}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 button:disabled{opacity:.5;cursor:default}
-#cartBar{position:sticky;top:var(--hh,53px);z-index:4;background:var(--bg);margin:0 -14px 8px;padding:8px 14px 8px;border-bottom:1px solid var(--line)}
-#cart{max-height:30vh;overflow-y:auto}
-.item.citem{padding:5px 10px;margin:4px 0}
-.citem .row{flex-shrink:0}
+#p_kasir{padding-bottom:84px}
+#cartBar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -3px 12px rgba(0,0,0,.12);padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px))}
+#cartBar>.cbi{max-width:760px;margin:auto;display:flex;gap:10px;align-items:center}
+#cartOpen{flex:1;min-width:0;text-align:left;background:none;border:0;padding:2px 0;cursor:pointer;color:var(--ink);font:inherit}
+#cartOpen small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cartOpen .tot{display:block;font-size:20px}
+#cartBar .pri{padding:12px 26px;font-size:16px;font-weight:700}
+#cartModal{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#cartSheet{background:var(--bg);width:100%;max-width:760px;max-height:88vh;display:flex;flex-direction:column;border-radius:16px 16px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 20px rgba(0,0,0,.25)}
+#cartSheet .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#cart{flex:1;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#cartSheet .ft{display:flex;gap:10px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#cartSheet .ft .pri{padding:12px 26px;font-size:16px;font-weight:700}
+.item.citem{padding:6px 10px;margin:4px 0;flex-wrap:nowrap}
+.citem>div:first-child{flex:1;min-width:0}
+.citem .cn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.citem .row{flex-shrink:0;gap:6px}
 .dk{color:var(--accD,var(--acc))}
-.citem button{padding:3px 12px}
+.citem button{padding:5px 10px;font-size:13px}
+.citem button:nth-child(n+2){min-width:34px;font-size:16px;padding:4px 10px}
 .row{display:flex;gap:8px;align-items:center}
 .item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0}
 .item small{color:var(--mut);display:block}
@@ -185,10 +199,18 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_kasir">
       <div id="kasWarn" class="hide" style="background:#fdecea;border:1px solid #d93025;color:#a50e0e;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px"><b>Kas awal hari ini belum diisi.</b> Hitung uang di laci dan isi di tab Kas dulu, baru bisa berjualan. <button class="pri" onclick="document.querySelector('nav button[data-t=kas]').click()" style="margin-top:6px">Isi kas awal</button></div>
       <div id="cartBar">
-        <b>Keranjang <span id="cartCount" style="color:var(--mut);font-weight:400"></span></b>
-        <div id="custKasir" class="hide" style="margin:4px 0"></div>
-        <div id="cart"></div>
-        <div class="row" style="margin-top:6px"><span>Total</span><span class="tot" id="total" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout" onclick="openCheckout()" disabled>Bayar</button></div>
+        <div class="cbi">
+          <button id="cartOpen" onclick="cartToggle(true)" aria-label="Buka keranjang"><small><span id="cartInfo">Keranjang kosong</span> ▲</small><span class="tot" id="total">Rp0</span></button>
+          <button class="pri" id="btnCheckout" onclick="openCheckout()" disabled>Bayar</button>
+        </div>
+      </div>
+      <div id="cartModal" class="hide" onclick="if(event.target===this)cartToggle(false)">
+        <div id="cartSheet">
+          <div class="sh"><b>Keranjang <span id="cartCount" style="color:var(--mut);font-weight:400"></span></b><button onclick="cartToggle(false)">Tutup</button></div>
+          <div id="custKasir" class="hide" style="margin:0 0 6px"></div>
+          <div id="cart"></div>
+          <div class="ft"><span>Total</span><span class="tot" id="total2" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout2" onclick="openCheckout()" disabled>Bayar</button></div>
+        </div>
       </div>
       <button onclick="openCo()" style="width:100%;margin-bottom:8px">+ Custom Order (barang di luar daftar)</button>
       <input id="q" placeholder="Cari nama atau kode barang…" oninput="cari('kasir')" autocomplete="off">
@@ -1062,6 +1084,7 @@ function start(){
 }
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  cartToggle(false);
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
   tabAktif=b.dataset.t;if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
@@ -1174,13 +1197,21 @@ function saveCo(){
   customs.push({n:++coN,ket,harga,qty});closeCo();renderCart();
 }
 function chgC(n,d){const c=customs.find(x=>x.n===n);if(!c)return;c.qty+=d;if(c.qty<=0){customs=customs.filter(x=>x.n!==n);delete cdisc['C#'+n]}renderCart()}
+function cartToggle(b){
+  if(b===undefined)b=$('#cartModal').classList.contains('hide');
+  if(b&&!cartItems().length)return;
+  $('#cartModal').classList.toggle('hide',!b);
+}
 function renderCart(){
   const it=cartItems();
-  $('#cart').innerHTML=it.length?it.map(i=>{const k=enc(ik(i));return `<div class="item citem"><div style="min-width:0">${esc(dn(i))}<small>${rp(i.harga)} × ${i.qty} = ${rp(i.harga*i.qty)}</small>${i.pot>0?`<small class="dk">Diskon ${dkLabel(i.disk)}: −${rp(i.pot)} → ${rp(i.harga*i.qty-i.pot)}</small>`:''}</div><div class="row"><button onclick="openDisk('${k}')" class="${i.pot>0?'dk':''}">${i.pot>0?'Diskon ✓':'Diskon'}</button>${i.custom?`<button onclick="chgC(${i.cn},-1)">−</button><button onclick="chgC(${i.cn},1)">+</button>`:`<button onclick="chg('${k}',-1)">−</button><button onclick="chg('${k}',1)">+</button>`}</div></div>`}).join(''):'<p style="color:var(--mut)">Keranjang kosong.</p>';
+  $('#cart').innerHTML=it.length?it.map(i=>{const k=enc(ik(i));return `<div class="item citem"><div style="min-width:0"><span class="cn">${esc(dn(i))}</span><small>${rp(i.harga)} × ${i.qty} = ${rp(i.harga*i.qty)}</small>${i.pot>0?`<small class="dk">Diskon ${dkLabel(i.disk)}: −${rp(i.pot)} → ${rp(i.harga*i.qty-i.pot)}</small>`:''}</div><div class="row"><button onclick="openDisk('${k}')" class="${i.pot>0?'dk':''}">${i.pot>0?'Diskon ✓':'Diskon'}</button>${i.custom?`<button onclick="chgC(${i.cn},-1)">−</button><button onclick="chgC(${i.cn},1)">+</button>`:`<button onclick="chg('${k}',-1)">−</button><button onclick="chg('${k}',1)">+</button>`}</div></div>`}).join(''):'<p style="color:var(--mut)">Keranjang kosong.</p>';
   const tt=rp(it.reduce((s,i)=>s+i.harga*i.qty-i.pot,0));
-  $('#total').textContent=tt;
-  $('#cartCount').textContent=it.length?'('+it.reduce((s,i)=>s+i.qty,0)+' barang)':'';
-  $('#btnCheckout').disabled=!it.length;
+  $('#total').textContent=tt;$('#total2').textContent=tt;
+  const nb=it.reduce((s,i)=>s+i.qty,0);
+  $('#cartCount').textContent=it.length?'('+nb+' barang)':'';
+  $('#cartInfo').textContent=it.length?nb+' barang'+(selCust?' · '+selCust.nama:''):'Keranjang kosong';
+  $('#btnCheckout').disabled=!it.length;$('#btnCheckout2').disabled=!it.length;
+  if(!it.length)cartToggle(false);
   renderCheckoutTotals();
 }
 function renderChange(){
@@ -2208,7 +2239,8 @@ function pakaiCust(id,obj){
 function renderCustKasir(){
   const e=$('#custKasir');if(!e)return;
   e.classList.toggle('hide',!selCust);
-  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6"><div>Customer: <b>${esc(selCust.nama)}</b><small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Lepas</button></div>`;
+  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6;flex-wrap:nowrap;padding:6px 10px"><div style="flex:1;min-width:0">Customer: <b>${esc(selCust.nama)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(custInfo(selCust))}</small></div><button onclick="clearCust()" style="padding:5px 12px;flex-shrink:0">Lepas</button></div>`;
+  if(typeof renderCart==='function'&&$('#cartInfo'))renderCart();
 }
 function toggleCBaru(){
   cBaruOpen=!cBaruOpen;
