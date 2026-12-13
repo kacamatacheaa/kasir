@@ -302,12 +302,14 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 
     <section id="p_customer" class="hide">
       <input id="cq" placeholder="Cari nama / no. WhatsApp…" oninput="cari('cust')" autocomplete="off">
+      <label id="cPerluWrap" class="hide" style="display:block;margin:6px 0"><input type="checkbox" id="cPerlu" onchange="cari('cust')"> Hanya yang nomor WhatsApp-nya perlu diperbaiki <span id="cPerluN" class="low"></span></label>
       <h3 id="cFormTitle">Tambah customer</h3>
       <input type="hidden" id="c_id">
       <div class="grid">
         <input id="c_nama" maxlength="60" placeholder="Nama">
-        <input id="c_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (mis. 0812…)">
+        <input id="c_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (mis. 0812…)" oninput="waKet('c_wa')">
       </div>
+      <small id="c_wa_k" style="display:block;margin-top:2px"></small><small style="color:var(--mut);display:block">Nomor luar negeri: awali dengan + dan kode negara, contoh +60123456789.</small>
       <input id="c_alamat" maxlength="120" placeholder="Alamat" style="margin-top:6px">
       <div style="margin-top:6px"><small style="color:var(--mut)">Tanggal lahir (opsional, untuk ucapan ulang tahun)</small>
         <div class="grid" style="margin-top:2px"><select id="c_lt"></select><select id="c_lb"></select></div><input id="c_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir (opsional, mis. 1990)" style="margin-top:6px"></div>
@@ -455,7 +457,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <button type="button" id="btnCBaru" onclick="toggleCBaru()" style="margin-top:6px">+ Customer baru</button>
       <div id="cBaru" class="hide">
         <input id="cn_nama" maxlength="60" placeholder="Nama customer" style="margin-top:6px">
-        <input id="cn_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (opsional)" style="margin-top:6px">
+        <input id="cn_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (opsional; luar negeri: +60…)" style="margin-top:6px" oninput="waKet('cn_wa')"><small id="cn_wa_k" style="display:block"></small>
       </div>
     </div>
   </div>
@@ -488,7 +490,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <span class="leg" style="margin-top:8px"><i></i>Kotak berwarna = sudah diisi · kotak polos = belum diisi</span>
   <span class="sec">Data customer</span>
   <input id="aq_nama" maxlength="60" placeholder="Nama lengkap">
-  <input id="aq_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp" style="margin-top:6px">
+  <input id="aq_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (luar negeri: +60…)" style="margin-top:6px" oninput="waKet('aq_wa')"><small id="aq_wa_k" style="display:block"></small>
   <div class="grid" style="margin-top:6px"><select id="aq_lt"></select><select id="aq_lb"></select></div>
   <input id="aq_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir" style="margin-top:6px">
   <input id="aq_alamat" maxlength="120" placeholder="Alamat" style="margin-top:6px">
@@ -765,7 +767,7 @@ function viewObj(){
   else if(tabAktif==='stok'){v.pq=$('#sq').value.trim();v.pk=katStok;v.plim=LIM.stok;ps='stok'}
   else if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked){v.pq=$('#v_pq').value.trim();v.pk=katV;v.plim=LIM.vpick;ps='vpick'}
   if(ck){const q=$('#ccari').value.trim();v.cq=q;v.clim=q?6:3;cs='cpick'}
-  else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust'}
+  else if(tabAktif==='customer'){v.cq=$('#cq').value.trim();v.clim=LIM.cust;cs='cust';if($('#cPerlu').checked)v.cp='1'}
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
   if(tabAktif==='ultah'&&isU()){v.ub=1}
   if(tabAktif==='antri'){v.aq=1}
@@ -776,7 +778,7 @@ function viewObj(){
   const ids=new Set(Object.keys(cart).map(k=>k.slice(0,k.indexOf('|'))));
   if(tabAktif==='voucher')[...vSel].slice(0,80).forEach(id=>ids.add(id));
   if(ids.size)v.pid=[...ids].join(',');
-  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.ks,v.os,v.om,v.lm,v.rb,v.ub]);
+  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.cp,v.ks,v.os,v.om,v.lm,v.rb,v.ub]);
   return v;
 }
 const qsOf=v=>Object.entries(v).map(([k,x])=>k+'='+encodeURIComponent(x)).join('&');
@@ -2158,7 +2160,21 @@ function renderVoucher(){
 
 // ---------- Customer ----------
 let selCust=null,cBaruOpen=false;
-function normWa(x){let d=String(x||'').replace(/\D/g,'');if(!d)return '';if(d[0]==='0')d='62'+d.slice(1);else if(d[0]==='8')d='62'+d;return d}
+// Nomor luar negeri diketik dengan + atau 00 di depan (mis. +60123456789): disimpan apa adanya. Nomor Indonesia: 0812… / 812… / 62812…
+function normWa(x){const t=String(x||'').trim();let d=t.replace(/\D/g,'');if(!d)return '';if(t[0]==='+')return d;if(d.slice(0,2)==='00')return d.slice(2);if(d[0]==='0')d='62'+d.slice(1);else if(d[0]==='8')d='62'+d;return d}
+function waValid(w){w=String(w||'');return w.slice(0,2)==='62'?/^628\d{8,11}$/.test(w):/^[1-9]\d{7,14}$/.test(w)}
+const WA_PESAN='Nomor WhatsApp tidak valid.\n\nNomor Indonesia: 0812xxxxxxxx\nNomor luar negeri: awali dengan + dan kode negara, contoh +60123456789';
+function waFmt(w){w=String(w||'');if(w.slice(0,2)==='62'){const r=w.slice(2);return '+62 '+r.slice(0,3)+'-'+r.slice(3,7)+(r.length>7?'-'+r.slice(7):'')}return '+'+w}
+// nomor di kolom isian: Indonesia ditulis 08…, luar negeri ditulis +kode negara
+const waInp=w=>w?(String(w).slice(0,2)==='62'?'0'+String(w).slice(2):'+'+w):'';
+// keterangan kecil di bawah isian nomor: menunjukkan bagaimana nomor terbaca
+function waKet(inp){
+  const el=$('#'+inp+'_k');if(!el)return;const v=$('#'+inp).value.trim();
+  if(!v){el.textContent='';return}
+  const n=normWa(v);
+  if(waValid(n)){el.style.color='var(--mut)';el.textContent='Terbaca: '+waFmt(n)}
+  else{el.style.color='var(--warn)';el.textContent='Nomor belum valid. Nomor luar negeri awali dengan + dan kode negara (+60123456789)'}
+}
 const fmtTgl=ms=>ms?new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';
 const waTxt=w=>w?'+'+w:'tanpa WA';
 function lhrTxt(c){if(!c.lahir)return '';const t=Number(c.lahir.slice(3))+' '+BLN[Number(c.lahir.slice(0,2))-1];if(!c.tahun)return t;const n=new Date(Date.now()+7*36e5),y=n.getUTCFullYear(),bm=n.getUTCMonth()+1,bd=n.getUTCDate();let u=y-c.tahun;if(bm<+c.lahir.slice(0,2)||(bm==+c.lahir.slice(0,2)&&bd<+c.lahir.slice(3)))u--;return t+' '+c.tahun+(u>=0&&u<120?' ('+u+' th)':'')}
@@ -2200,26 +2216,34 @@ function toggleCBaru(){
   $('#btnCBaru').textContent=cBaruOpen?'Batal customer baru':'+ Customer baru';
 }
 
+// Tanda di daftar customer: nomor format salah, atau nomor yang dilaporkan bermasalah (tidak terdaftar / salah sambung)
+function waBadge(c){
+  if(c.masalah)return `<small class="low">⚠ Nomor bermasalah: ${esc(c.masalah)}. Ubah nomornya.${isU()?` <a href="#" onclick="nomorHapusTanda('${c.id}');return false">Hapus tanda</a>`:''}</small>`;
+  if(c.wv===false)return '<small class="low">⚠ Nomor WhatsApp tidak valid. Ubah nomornya.</small>';
+  return '';
+}
+async function nomorHapusTanda(id){if(confirm('Hapus tanda "nomor bermasalah" untuk customer ini? Nomornya tidak berubah.'))await act({action:'nomorMasalah',id,alasan:'Hapus'})}
 const findC=id=>[RES.cust,RES.cpick].reduce((a,r)=>a||(r&&r.items.find(x=>x.id===id)),null)||(selCust&&selCust.id===id?selCust:null);
 function renderCust(){
   const q=$('#cq').value.trim(),r=RES.cust,l=r?r.items:[];
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
+  if(r){const pw=$('#cPerluWrap');pw.classList.toggle('hide',!(r.perlu>0)&&!$('#cPerlu').checked);$('#cPerluN').textContent=r.perlu?'('+r.perlu+' customer)':''}
   $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small></div><div class="row">${c.wa?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}</div><div class="row">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
-function resetCust(){['c_id','c_nama','c_wa','c_alamat'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
+function resetCust(){['c_id','c_nama','c_wa','c_alamat'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_wa').dataset.awal='';waKet('c_wa');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
 function editCust(id){
   const c=findC(id);if(!c)return;
-  $('#c_id').value=c.id;$('#c_nama').value=c.nama;$('#c_wa').value=c.wa?'0'+c.wa.replace(/^62/,''):'';
+  $('#c_id').value=c.id;$('#c_nama').value=c.nama;$('#c_wa').value=waInp(c.wa);$('#c_wa').dataset.awal=c.wa||'';waKet('c_wa');
   $('#c_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#c_lt').value=c.lahir?c.lahir.slice(3):'';$('#c_th').value=c.tahun||'';$('#c_alamat').value=c.alamat||'';
   $('#cFormTitle').textContent='Ubah customer';scrollTo({top:0,behavior:'smooth'});
 }
 async function saveCust(){
   const nama=$('#c_nama').value.trim();if(!nama)return alert('Nama customer wajib diisi');
   const wa=$('#c_wa').value.trim();
-  if(wa){const n=normWa(wa);if(n.length<9||n.length>15)return alert('Nomor WhatsApp tidak valid')}
+  if(wa){const n=normWa(wa);if(!waValid(n)&&n!==($('#c_wa').dataset.awal||''))return alert(WA_PESAN)}
   const lt=$('#c_lt').value,lb=$('#c_lb').value,th=$('#c_th').value.trim();
   if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
   if(th&&(!/^\d{4}$/.test(th)||+th<1900||+th>new Date().getFullYear()))return alert('Tahun lahir tidak valid (4 angka, mis. 1990)');
@@ -2523,7 +2547,7 @@ function aqBuka(id){
   const c=((RES.aq&&RES.aq.items)||[]).find(x=>x.id===id);if(!c)return;
   AQ_ID.forEach(i=>$('#'+i).value='');
   $('#aq_id').value=id;$('#aqTitle').textContent='Hasil cek mata · No. '+aqNo(c.nomor);
-  $('#aq_nama').value=c.nama;$('#aq_wa').value=c.wa?'0'+c.wa.replace(/^62/,''):'';
+  $('#aq_nama').value=c.nama;$('#aq_wa').value=waInp(c.wa);
   $('#aq_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#aq_lt').value=c.lahir?c.lahir.slice(3):'';$('#aq_th').value=c.tahun||'';
   $('#aq_alamat').value=c.alamat||'';$('#aq_tgl').value=hariIni();
   $('#aqLast').textContent=c.terakhir?'Terakhir cek mata (menurut customer): '+c.terakhir:'';
@@ -2539,7 +2563,7 @@ function aqTutup(){$('#aqModal').classList.add('hide')}
 async function aqSimpan(){
   const g=i=>$('#'+i).value.trim(),nama=g('aq_nama'),wa=g('aq_wa');
   if(!nama)return alert('Nama customer wajib diisi');
-  const n=normWa(wa);if(n.length<9||n.length>15)return alert('Nomor WhatsApp tidak valid');
+  const n=normWa(wa);if(!waValid(n))return alert(WA_PESAN);
   const lt=$('#aq_lt').value,lb=$('#aq_lb').value,th=g('aq_th');
   if(!!lt!==!!lb)return alert('Tanggal lahir: pilih tanggal DAN bulan, atau kosongkan keduanya');
   if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
@@ -2565,11 +2589,34 @@ function ulPesan(c){
   const f=x=>x.replace('{n}',first);
   return f(pick(UL_BUKA,1))+', '+pick(UL_INTI,2)+'\n\n'+pick(UL_DOA,3)+'\n\n'+pick(UL_PROMO,5)+'\n\n'+pick(UL_TUTUP,4)+'\nKacamata Cheaa Optical';
 }
+let ulLaporId=null;
+function ulItem(c){
+  const id=esc(c.id),bad=!!c.wa&&(c.wv===false||!!c.masalah);
+  const info=c.wa?waTxt(c.wa)+(c.bersama?' · nomor bersama':''):'Tidak ada nomor WhatsApp';
+  const warn=c.masalah?`<br><span class="low">⚠ Nomor bermasalah: ${esc(c.masalah)}. Perbaiki nomornya di tab Customer.</span>`:(c.wa&&c.wv===false?'<br><span class="low">⚠ Nomor WhatsApp tidak valid. Perbaiki nomornya.</span>':'');
+  let btn;
+  if(!c.wa)btn='<button disabled>Tidak ada WA</button>';
+  else if(bad)btn=`<button class="pri" onclick="ultahPerbaiki('${id}')">Perbaiki nomor</button>`;
+  else if(c.sudah)btn='<button disabled>✓ Sudah diucapkan</button>';
+  else btn=`<button class="pri" data-ul="${id}" onclick="ultahKirim('${id}',this)">Ucapkan selamat</button>`;
+  const lapor=c.wa&&!bad?`<button onclick="ulLapor('${id}')">Nomor bermasalah</button>`:'';
+  const panel=ulLaporId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Nomornya kenapa? Setelah ditandai, ucapan tahun ini dihitung belum terkirim sampai nomornya diperbaiki.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button onclick="ulLaporKirim('${id}','Tidak terdaftar')">Tidak terdaftar di WhatsApp</button><button onclick="ulLaporKirim('${id}','Salah sambung')">Salah sambung (milik orang lain)</button><button onclick="ulLapor(null)">Batal</button></div></div>`:'';
+  return `<div class="item" style="flex-wrap:wrap"><div style="flex:1;min-width:0">🎂 ${esc(c.nama)}<small>${info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row">${btn}${lapor}</div>${panel}</div>`;
+}
+function ulLapor(id){ulLaporId=id;renderUltah()}
+async function ulLaporKirim(id,alasan){ulLaporId=null;ulKirim.delete(id);await act({action:'nomorMasalah',id,alasan})}
+// Buka tab Customer langsung ke isian ubah customer ini, supaya nomornya bisa diperbaiki
+async function ultahPerbaiki(id){
+  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c)return;
+  document.querySelector('nav button[data-t=customer]').click();
+  $('#cq').value=c.nama;$('#cPerlu').checked=false;cari('cust');
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,150));if(findC(id)){editCust(id);$('#c_wa').scrollIntoView({block:'center'});$('#c_wa').focus();return}}
+}
 function renderUltah(){
   const r=RES.ult;if(!r)return;
   const l=r.items||[],sd=l.filter(x=>x.sudah).length;
   $('#ulInfo').textContent=l.length?l.length+' customer berulang tahun · '+sd+' sudah diberi ucapan':'';
-  $('#ulList').innerHTML=l.map(c=>`<div class="item"><div style="flex:1;min-width:0">🎂 ${esc(c.nama)}<small>${c.wa?waTxt(c.wa)+(c.bersama?' · nomor bersama':''):'Tidak ada nomor WhatsApp'}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small></div><div class="row">${c.sudah?'<button disabled>✓ Sudah diucapkan</button>':c.wa?`<button class="pri" data-ul="${esc(c.id)}" onclick="ultahKirim('${esc(c.id)}',this)">Ucapkan selamat</button>`:'<button disabled>Tidak ada WA</button>'}</div></div>`).join('')||'<p style="color:var(--mut)">Tidak ada customer yang berulang tahun hari ini. Tanggal lahir diisi di tab Customer.</p>';
+  $('#ulList').innerHTML=l.map(ulItem).join('')||'<p style="color:var(--mut)">Tidak ada customer yang berulang tahun hari ini. Tanggal lahir diisi di tab Customer.</p>';
   if(r.jedaMs>0)ulSampai=Math.max(ulSampai,Date.now()+r.jedaMs);      // ucapan terakhir (dari perangkat mana pun) masih dalam jarak 5 menit
   ulTick();
 }
@@ -2590,7 +2637,7 @@ function ulTick(){
   }
 }
 function ultahKirim(id,btn){
-  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||ulKirim.has(id)||ulSampai>Date.now())return;
+  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||c.wv===false||c.masalah||ulKirim.has(id)||ulSampai>Date.now())return;
   ulKirim.add(id);btn.disabled=true;btn.textContent='✓ Sudah diucapkan';      // langsung dikunci supaya tidak terklik dua kali
   ulSampai=Date.now()+UL_JEDA;setTimeout(ulTick,0);      // tombol customer lain terkunci 5 menit
   bukaWA(c.wa,ulPesan(c));
@@ -2753,8 +2800,8 @@ function kirimWA(){
   const t=notaT;if(!t)return;
   let wa=t.wa||'';
   if(!wa){
-    const x=prompt('Nomor WhatsApp tujuan (mis. 0812…):','');if(x===null)return;
-    wa=normWa(x);if(wa.length<9||wa.length>15)return alert('Nomor WhatsApp tidak valid');
+    const x=prompt('Nomor WhatsApp tujuan (mis. 0812…, luar negeri: +60123…):','');if(x===null)return;
+    wa=normWa(x);if(!waValid(wa))return alert(WA_PESAN);
   }
   bukaWA(wa,notaText(t));
 }
