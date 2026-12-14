@@ -373,7 +373,11 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     </section>
 
     <section id="p_pack" class="hide">
-      <div style="font-weight:700;margin-bottom:6px">Scan resi saat packing</div>
+      <div style="font-weight:700;margin-bottom:2px">1. Foto bukti packing</div>
+      <div style="color:var(--mut);font-size:13px;margin-bottom:6px">Foto isi paket langsung dari kamera sebelum ditutup, supaya semua barang terlihat. Boleh sampai 3 foto. Foto tidak bisa diambil dari galeri.</div>
+      <div class="row" style="gap:8px;margin-bottom:6px;align-items:center;flex-wrap:wrap"><button class="pri" id="pkFotoBtn" onclick="pkFotoBuka()">📷 Ambil foto</button><span id="pkFotoN" style="color:var(--mut)"></span></div>
+      <div id="pkFotoList" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <div style="font-weight:700;margin-bottom:6px">2. Scan resi saat packing</div>
       <div class="row" style="gap:8px;margin-bottom:6px"><input id="pk_resi" placeholder="Scan atau ketik nomor resi" autocomplete="off" autocapitalize="characters" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();pkKirim()}"><button class="pri" onclick="pkKirim()">Catat</button></div>
       <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap"><button onclick="pkKamBuka('scan')">📷 Scan dengan kamera</button><button onclick="pkGaleri('scan')">🖼 Dari gambar di galeri</button></div>
       <input id="pkImg" type="file" accept="image/*" class="hide" onchange="pkGambar(this)">
@@ -753,6 +757,15 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="kxPrev" style="margin-top:8px"></div>
   <div class="row" style="margin-top:10px"><button id="kxGo" class="pri" onclick="kxKirim()" style="flex:1" disabled>Simpan</button><button onclick="kxTutup()" style="flex:1">Tutup</button></div>
 </div></div>
+<div id="pkFotoModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;z-index:61"><div style="width:100%;max-width:520px">
+  <video id="pkFV" playsinline muted autoplay style="width:100%;max-height:68vh;border-radius:10px;background:#000"></video>
+  <div id="pkFotoInfo" style="color:#fff;margin:8px 0;text-align:center;min-height:24px;font-weight:600"></div>
+  <div class="row" style="gap:8px;justify-content:center"><button class="pri" onclick="pkFotoJepret()">📸 Ambil foto</button><button onclick="pkFotoTutup()">Selesai</button></div>
+</div></div>
+<div id="pkLihatModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;z-index:61"><div style="background:var(--bg,#fff);color:inherit;border-radius:12px;padding:14px;width:100%;max-width:560px;max-height:92vh;overflow:auto">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><b id="pkLihatJudul"></b><button onclick="$('#pkLihatModal').classList.add('hide')">Tutup</button></div>
+  <div id="pkLihatIsi"></div>
+</div></div>
 <div id="pkCamModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px;z-index:60"><div style="width:100%;max-width:520px">
   <video id="pkV" playsinline muted autoplay style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>
   <div id="pkCamNote" style="color:#fff;margin:8px 0;text-align:center;min-height:24px;font-weight:600">Arahkan kamera ke barcode resi.</div>
@@ -948,7 +961,7 @@ async function act(body){
 
 // Permintaan tulis di luar act() (tab Bonus, Promo, bonus produk, voucher per kategori): tampilkan "Memproses…" yang sama seperti tombol lain,
 // beri putaran pada tombol yang ditekan, dan antre supaya dua perubahan beruntun tidak saling menimpa.
-const BACA_SAJA=new Set(['packLihat','packBulan','bonusLihat','bonusBulan','bonusKeping','bonusAturan','bonusProduk','promoDaftar']);
+const BACA_SAJA=new Set(['packFoto','packLihat','packBulan','bonusLihat','bonusBulan','bonusKeping','bonusAturan','bonusProduk','promoDaftar']);
 let bzN=0,bzQ=Promise.resolve();
 function apiBz(body){
   if(BACA_SAJA.has(body.action))return api(body);
@@ -3326,14 +3339,58 @@ async function pkMuat(){
 }
 function pkCatat(el,teks,ok){el.textContent=teks;el.style.color=ok===true?'#1b6b3a':ok===false?'#a50e0e':'var(--mut)'}
 // ----- scan resi -----
+
+// ----- foto bukti packing (langsung dari kamera) -----
+let pkFS=null;PK.fotos=[];
+setTimeout(()=>{try{pkFotoRender()}catch(e){}},0);
+function pkFotoRender(){
+  const n=PK.fotos.length;
+  $('#pkFotoList').innerHTML=PK.fotos.map((f,i)=>`<div style="position:relative"><img src="${f}" style="width:76px;height:76px;object-fit:cover;border-radius:8px;display:block"><button onclick="pkFotoHapus(${i})" style="position:absolute;top:2px;right:2px;padding:0 6px;font-size:12px;line-height:20px">✕</button></div>`).join('');
+  $('#pkFotoN').textContent=n?n+' dari 3 foto siap':'Belum ada foto';
+  $('#pkFotoBtn').disabled=n>=3;
+}
+function pkFotoHapus(i){PK.fotos.splice(i,1);pkFotoRender()}
+function pkFotoStop(){if(pkFS){pkFS.getTracks().forEach(t=>t.stop());pkFS=null}const v=$('#pkFV');if(v)v.srcObject=null}
+function pkFotoTutup(){pkFotoStop();$('#pkFotoModal').classList.add('hide')}
+async function pkFotoBuka(){
+  if(PK.fotos.length>=3)return alert('Maksimal 3 foto per paket.');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert('Browser ini tidak mendukung kamera langsung. Buka aplikasi lewat Chrome atau Safari.');
+  try{
+    pkFS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}},audio:false});
+    const v=$('#pkFV');v.srcObject=pkFS;$('#pkFotoInfo').textContent='Arahkan kamera ke isi paket lalu tekan Ambil foto.';
+    $('#pkFotoModal').classList.remove('hide');try{await v.play()}catch(e){}
+  }catch(e){pkFotoStop();alert(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser.':'Kamera tidak bisa dibuka.')}
+}
+function pkFotoJepret(){
+  const v=$('#pkFV');if(!v||!v.videoWidth||PK.fotos.length>=3)return;
+  const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');
+  c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  PK.fotos.push(c.toDataURL('image/jpeg',0.7));pkFotoRender();
+  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
+  if(PK.fotos.length>=3)pkFotoTutup();else $('#pkFotoInfo').textContent=PK.fotos.length+' foto diambil. Ambil lagi atau tekan Selesai.';
+}
+function pkItemResi(resi){const j=PK.d||{};return [].concat(...(j.adm||[]).map(a=>a.items),j.lain||[]).find(i=>i.resi===resi)}
+async function pkLihatFoto(resi){
+  const it=pkItemResi(resi);if(!it)return;
+  $('#pkLihatJudul').textContent='Resi '+resi;
+  $('#pkLihatIsi').innerHTML=`<div style="font-weight:600;margin-bottom:2px">Isi pesanan menurut marketplace</div><div style="white-space:pre-wrap;margin-bottom:10px">${it.barang?esc(it.barang):'<span style="color:var(--mut)">Tidak ada data barang. Unggah Excel pesanan yang lebih baru.</span>'}</div><div style="font-weight:600;margin-bottom:4px">Foto bukti packing</div><div id="pkLihatFt">${(it.foto&&it.foto.length)?'<small style="color:var(--mut)">Memuat foto…</small>':'<small style="color:var(--mut)">Tidak ada foto untuk resi ini.</small>'}</div>`;
+  $('#pkLihatModal').classList.remove('hide');
+  for(let n=0;n<(it.foto||[]).length;n++){
+    const j=await pkApi({action:'packFoto',id:it.foto[n]},true),box=$('#pkLihatFt');if(!box)return;
+    if(n===0)box.innerHTML='';
+    box.insertAdjacentHTML('beforeend',j&&j.data?`<img src="${j.data}" style="width:100%;border-radius:8px;margin-bottom:8px;display:block">`:'<small style="color:#a50e0e;display:block;margin-bottom:8px">Foto '+(n+1)+' tidak bisa dibuka.</small>');
+  }
+}
 async function pkKirim(resiIn,dariKamera){
   const resi=pkNorm(resiIn||$('#pk_resi').value),nt=$('#pkNote'),cn=$('#pkCamNote');
   const tulis=(t,ok)=>{pkCatat(nt,t,ok);if(dariKamera)pkCatat(cn,t,ok)};
   if(!resi)return;
   if(!pkResiOk(resi)){tulis(dariKamera?'Bukan resi: '+resi.slice(0,30):'Resi tidak valid. Isi 8-40 huruf/angka tanpa spasi.',false);return}
+  if(!isM()&&!PK.fotos.length){tulis('Ambil foto bukti packing dulu (langkah 1), baru scan resi.',false);return}
   if(pkBusy)return;pkBusy=true;tulis('Mencatat '+resi+'…',null);
   try{
-    const j=await api({action:'packScan',resi,lihat:hariWIB()});
+    const j=await api({action:'packScan',resi,foto:PK.fotos.slice(),lihat:hariWIB()});
+    PK.fotos=[];pkFotoRender();
     tulis('✓ Tercatat: '+resi,true);$('#pk_resi').value='';
     if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
     PK.baru.unshift({resi,ms:Date.now()});PK.baru=PK.baru.slice(0,8);
@@ -3341,7 +3398,7 @@ async function pkKirim(resiIn,dariKamera){
     pkRender();
   }catch(e){
     const me=(D.me&&D.me.nama)||'';
-    if(e.srv&&me&&e.message.indexOf('sudah discan oleh '+me+' ')>=0)tulis('✓ Sudah tercatat sebelumnya: '+resi,true);
+    if(e.srv&&me&&e.message.indexOf('sudah discan oleh '+me+' ')>=0){PK.fotos=[];pkFotoRender();tulis('✓ Sudah tercatat sebelumnya: '+resi,true)}
     else tulis(e.srv?e.message:'Koneksi terputus. Scan lagi resi yang sama, tidak akan tercatat dobel.',false);
   }finally{pkBusy=false;if(!dariKamera){const i=$('#pk_resi');if(i)i.focus()}}
 }
@@ -3404,7 +3461,7 @@ async function pkGambar(el){
 const PK_CH={sah:['pkok','✓ Sah'],tolak:['pkno','✕ Ditolak'],tunggu:['pkw','⏳ Menunggu data'],lain:['pkx','Tanpa bonus']};
 function pkBaris(i,master){
   const c=PK_CH[i.k]||PK_CH.lain;
-  return `<div class="vsr" style="align-items:center"><span>${pkWkt(i.ms)} · <span class="mono">${esc(i.resi)}</span>${i.platform?' · '+esc(i.platform):''}${i.petugas&&master?' · '+esc(i.petugas):''}${i.alasan?`<small style="display:block;color:var(--mut)">${esc(i.alasan)}</small>`:''}${i.tanda?`<small style="display:block;color:#a50e0e">${esc(i.tanda)}</small>`:''}</span><span><span class="pkc ${c[0]}">${c[1]}</span> <button onclick="pkHapus('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></span></div>`;
+  return `<div class="vsr" style="align-items:center"><span>${pkWkt(i.ms)} · <span class="mono">${esc(i.resi)}</span>${i.platform?' · '+esc(i.platform):''}${i.petugas&&master?' · '+esc(i.petugas):''}${i.alasan?`<small style="display:block;color:var(--mut)">${esc(i.alasan)}</small>`:''}${i.tanda?`<small style="display:block;color:#a50e0e">${esc(i.tanda)}</small>`:''}</span><span><span class="pkc ${c[0]}">${c[1]}</span> <button onclick="pkLihatFoto('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Lihat foto${i.foto&&i.foto.length?' ('+i.foto.length+')':''}</button> <button onclick="pkHapus('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></span></div>`;
 }
 function pkRender(){
   const j=PK.d;if(!j)return;
@@ -3505,19 +3562,22 @@ function pkPesanan(mat,nama){
   for(let i=0;i<Math.min(mat.length,8);i++){const h=mat[i]||[];if(cari(h,'No. Pesanan')>=0&&cari(h,'No. Resi')>=0){hi=i;plat='Shopee';break}if(cari(h,'Order ID')>=0&&cari(h,'Tracking ID')>=0){hi=i;plat='TikTok';break}}
   if(hi<0)throw new Error('format tidak dikenali (bukan ekspor pesanan Shopee atau TikTok Shop)');
   const H=mat[hi],kol=plat==='Shopee'
-    ?{order:'No. Pesanan',resi:'No. Resi',status:'Status Pesanan',opsi:'Opsi Pengiriman',dibuat:'Waktu Pesanan Dibuat',diatur:'Waktu Pengiriman Diatur',batas:'Pesanan Harus Dikirimkan Sebelum',selesai:'Waktu Pesanan Selesai',retur:'Status Pembatalan/ Pengembalian'}
-    :{order:'Order ID',resi:'Tracking ID',status:'Order Status',sub:'Order Substatus',opsi:'Delivery Option',opsi2:'Shipping Provider Name',dibuat:'Created Time',diatur:'RTS Time',dikirim:'Shipped Time',selesai:'Delivered Time',retur:'Cancelation/Return Type'};
+    ?{order:'No. Pesanan',resi:'No. Resi',status:'Status Pesanan',opsi:'Opsi Pengiriman',dibuat:'Waktu Pesanan Dibuat',diatur:'Waktu Pengiriman Diatur',batas:'Pesanan Harus Dikirimkan Sebelum',selesai:'Waktu Pesanan Selesai',retur:'Status Pembatalan/ Pengembalian',prod:'Nama Produk',var:'Nama Variasi',qty:'Jumlah'}
+    :{order:'Order ID',resi:'Tracking ID',status:'Order Status',sub:'Order Substatus',opsi:'Delivery Option',opsi2:'Shipping Provider Name',dibuat:'Created Time',diatur:'RTS Time',dikirim:'Shipped Time',selesai:'Delivered Time',retur:'Cancelation/Return Type',prod:'Product Name',var:'Variation',qty:'Quantity'};
   const idx={},hilang=[];Object.keys(kol).forEach(k=>{const n=cari(H,kol[k]);idx[k]=n;if(n<0&&['order','resi','status','dibuat','diatur'].indexOf(k)>=0)hilang.push(kol[k])});
   if(hilang.length)throw new Error('kolom tidak ditemukan: '+hilang.join(', '));
   const g=(r,k)=>idx[k]>=0?String(r[idx[k]]==null?'':r[idx[k]]).trim():'',seen={},out=[];
   for(let i=hi+1;i<mat.length;i++){
     const r=mat[i];if(!r)continue;const no=g(r,'order');
-    if(!no||/^platform unique/i.test(no)||seen[no])continue;seen[no]=1;
+    if(!no||/^platform unique/i.test(no))continue;
+    const brg=(g(r,'prod')+(g(r,'var')?' ('+g(r,'var')+')':'')+(g(r,'qty')?' x'+g(r,'qty'):'')).trim();
+    if(seen[no]){if(brg)seen[no].barang=(seen[no].barang?seen[no].barang+'\n':'')+brg;continue}
     const resi=g(r,'resi');
     if(/e\+/i.test(no)||/e\+/i.test(resi))throw new Error('nomor pesanan atau resi terbaca sebagai angka (E+). Unduh ulang file dari '+plat+' tanpa membukanya di Excel.');
     let st=g(r,'status');if(plat==='TikTok'){const sb=g(r,'sub');if(sb&&sb!==st)st+=' - '+sb}
-    out.push({platform:plat,order:no,resi,status:st,opsi:plat==='TikTok'?(g(r,'opsi')+' | '+g(r,'opsi2')):g(r,'opsi'),dibuat:pkTgl(g(r,'dibuat')),diatur:pkTgl(g(r,'diatur')),batas:plat==='Shopee'?pkTgl(g(r,'batas')):'',dikirim:plat==='TikTok'?pkTgl(g(r,'dikirim')):'',selesai:pkTgl(g(r,'selesai')),retur:g(r,'retur')});
+    out.push({platform:plat,order:no,resi,status:st,opsi:plat==='TikTok'?(g(r,'opsi')+' | '+g(r,'opsi2')):g(r,'opsi'),dibuat:pkTgl(g(r,'dibuat')),diatur:pkTgl(g(r,'diatur')),batas:plat==='Shopee'?pkTgl(g(r,'batas')):'',dikirim:plat==='TikTok'?pkTgl(g(r,'dikirim')):'',selesai:pkTgl(g(r,'selesai')),retur:g(r,'retur'),barang:brg});seen[no]=out[out.length-1];
   }
+  out.forEach(o=>{o.barang=o.barang.slice(0,600)});
   return {plat,rows:out};
 }
 async function pkImpor(el){
