@@ -84,6 +84,8 @@ button:disabled{opacity:.5;cursor:default}
 .citem .cn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .citem .row{flex-shrink:0;gap:6px}
 .dk{color:var(--accD,var(--acc))}
+.pkc{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.pkok{background:#d9f2e3;color:#1b6b3a}.pkno{background:#fdecea;color:#a50e0e}.pkw{background:#fff3cd;color:#6b5200}.pkx{background:#eee;color:#555}
+#p_pack .vsr>span:only-child{text-align:left}
 .ulb{flex-shrink:0}
 @media(max-width:560px){.ulr .uln{flex:1 1 100%}.ulb{flex:1 1 100%;gap:8px}.ulb button{flex:1 1 0;padding:9px 6px;font-size:14px}}
 .citem button{padding:5px 10px;font-size:13px}
@@ -191,6 +193,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <button data-t="antri" id="navA">Antrian cek mata</button>
     <button data-t="lengkap" id="navLg">Lengkapi data</button>
     <button data-t="kas">Kas</button>
+    <button data-t="pack" id="navP">Packing</button>
     <button data-t="cek">Cek Stok</button>
     <button data-t="voucher" id="navV" class="hide">Voucher</button>
     <button data-t="laporan" id="navL" class="hide">Laporan</button>
@@ -367,6 +370,48 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="ulJeda" class="low" style="margin-top:6px"></div>
       <div id="ulList" style="margin-top:8px"></div>
       <small style="color:var(--mut)">Tombol membuka WhatsApp dengan kalimat ucapan yang berbeda untuk tiap customer. Anda tinggal menekan kirim di WhatsApp. Setelah ditekan, tombol tidak bisa dipakai lagi untuk tahun ini, dan tombol customer lain terkunci 5 menit supaya WhatsApp tidak menandai sebagai spam.</small>
+    </section>
+
+    <section id="p_pack" class="hide">
+      <div style="font-weight:700;margin-bottom:6px">Scan resi saat packing</div>
+      <div class="row" style="gap:8px;margin-bottom:6px"><input id="pk_resi" placeholder="Scan atau ketik nomor resi" autocomplete="off" autocapitalize="characters" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();pkKirim()}"><button class="pri" onclick="pkKirim()">Catat</button></div>
+      <div class="row" style="gap:8px;margin-bottom:6px;flex-wrap:wrap"><button onclick="pkKamBuka('scan')">📷 Scan dengan kamera</button><button onclick="pkGaleri('scan')">🖼 Dari gambar di galeri</button></div>
+      <input id="pkImg" type="file" accept="image/*" class="hide" onchange="pkGambar(this)">
+      <div id="pkNote" style="min-height:22px;margin:4px 0 8px;font-weight:600"></div>
+      <div id="pkHari"></div>
+      <details style="margin-top:12px" id="pkRetDet"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Catat paket retur</summary>
+        <div style="color:var(--mut);font-size:13px;margin:4px 0">Scan resi paket retur yang baru diterima di toko.</div>
+        <div class="row" style="gap:8px;margin-bottom:6px"><input id="pk_rresi" placeholder="Nomor resi paket retur" autocomplete="off" autocapitalize="characters" style="flex:1"><button onclick="pkKamBuka('retur')" title="Scan dengan kamera">📷</button><button onclick="pkGaleri('retur')" title="Dari gambar di galeri">🖼</button></div>
+        <input id="pk_rcat" placeholder="Catatan (boleh kosong)" style="width:100%;margin-bottom:6px">
+        <button class="pri" onclick="pkRetur()">Catat retur</button>
+        <div id="pkRetNote" style="min-height:22px;margin:6px 0;font-weight:600"></div>
+        <div id="pkRetList"></div>
+      </details>
+      <div id="pkMaster" class="hide" style="margin-top:14px;border-top:2px solid var(--line);padding-top:12px">
+        <div style="font-weight:700;margin-bottom:6px">Rekap packing (khusus master)</div>
+        <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><label style="margin:0">Tanggal</label><input type="date" id="pk_tgl" onchange="pkMuat()" style="width:auto"><button onclick="$('#pk_tgl').value=hariWIB();pkMuat()">Hari ini</button></div>
+        <div id="pkInfoData" style="color:var(--mut);margin-bottom:8px"></div>
+        <div id="pkAdm"></div>
+        <div id="pkLain"></div>
+        <div id="pkLap"></div>
+        <div id="pkRetM"></div>
+        <details style="margin-top:12px"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Unggah data pesanan (Excel Shopee / TikTok Shop)</summary>
+          <div style="color:var(--mut);font-size:13px;margin:4px 0">Pilih file ekspor "Semua pesanan" dari Shopee dan atau TikTok Shop (.xlsx). Boleh dua file sekaligus. Hanya nomor pesanan, resi, status, dan waktu yang dibaca; nama dan alamat pembeli tidak ikut dikirim.</div>
+          <input id="pkXls" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hide" onchange="pkImpor(this)">
+          <button class="pri" onclick="$('#pkXls').click()">Pilih file Excel</button>
+          <div id="pkImpInfo" style="margin-top:8px"></div>
+        </details>
+        <details style="margin-top:12px"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Pengaturan</summary>
+          <div class="row" style="gap:8px;margin:6px 0;flex-wrap:wrap;align-items:center"><label style="margin:0">Bonus per paket (Rp)</label><input id="pks_nom" inputmode="numeric" style="width:110px"></div>
+          <div class="row" style="gap:8px;margin:6px 0;flex-wrap:wrap;align-items:center"><label style="margin:0">Pesanan malam: masuk mulai jam</label><input id="pks_jam" inputmode="numeric" style="width:70px"><small style="color:var(--mut)">(non-instant boleh discan besok)</small></div>
+          <div class="row" style="gap:8px;margin:6px 0;flex-wrap:wrap;align-items:center"><label style="margin:0">Batas Instant bila tidak ada di data (menit)</label><input id="pks_mnt" inputmode="numeric" style="width:70px"></div>
+          <button class="pri" onclick="pkSimpan()">Simpan pengaturan</button>
+        </details>
+        <details style="margin-top:12px" ontoggle="if(this.open)pkBulan()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Ringkasan bulan</summary>
+          <div class="row" style="gap:8px;margin:6px 0"><input type="month" id="pk_bln" onchange="pkBulan()" style="width:auto"></div>
+          <div id="pkBulan"></div>
+        </details>
+      </div>
     </section>
 
     <section id="p_bonus" class="hide">
@@ -706,6 +751,11 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="kxPrev" style="margin-top:8px"></div>
   <div class="row" style="margin-top:10px"><button id="kxGo" class="pri" onclick="kxKirim()" style="flex:1" disabled>Simpan</button><button onclick="kxTutup()" style="flex:1">Tutup</button></div>
 </div></div>
+<div id="pkCamModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px;z-index:60"><div style="width:100%;max-width:520px">
+  <video id="pkV" playsinline muted autoplay style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>
+  <div id="pkCamNote" style="color:#fff;margin:8px 0;text-align:center;min-height:24px;font-weight:600">Arahkan kamera ke barcode resi.</div>
+  <div class="row"><button onclick="pkKamTutup()" style="flex:1">Selesai</button></div>
+</div></div>
 <div id="camModal" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px;z-index:60"><div style="width:100%;max-width:520px">
   <video id="camV" playsinline muted autoplay style="width:100%;max-height:70vh;border-radius:10px;background:#000"></video>
   <small id="camInfo" style="display:block;color:#ddd;margin:6px 0;text-align:center">Arahkan kamera ke barangnya, lalu tekan Ambil foto. Foto tidak disimpan di galeri HP.</small>
@@ -896,7 +946,7 @@ async function act(body){
 
 // Permintaan tulis di luar act() (tab Bonus, Promo, bonus produk, voucher per kategori): tampilkan "Memproses…" yang sama seperti tombol lain,
 // beri putaran pada tombol yang ditekan, dan antre supaya dua perubahan beruntun tidak saling menimpa.
-const BACA_SAJA=new Set(['bonusLihat','bonusBulan','bonusKeping','bonusAturan','bonusProduk','promoDaftar']);
+const BACA_SAJA=new Set(['packLihat','packBulan','bonusLihat','bonusBulan','bonusKeping','bonusAturan','bonusProduk','promoDaftar']);
 let bzN=0,bzQ=Promise.resolve();
 function apiBz(body){
   if(BACA_SAJA.has(body.action))return api(body);
@@ -1088,8 +1138,8 @@ function start(){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   cartToggle(false);
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
-  tabAktif=b.dataset.t;if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
+  ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus','pack'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
+  tabAktif=b.dataset.t;if(tabAktif!=='pack'&&pkS)pkKamTutup();if(tabAktif==='pack')pkMuat();if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();loadView();
 });
 
 const isM=()=>!!(D.me&&D.me.peran==='master');
@@ -3255,6 +3305,232 @@ function histBlnToggle(m){if(histBln.has(m)){histBln.delete(m);delete RES.rb[m];
 hpInit();
 resetCust();
 cfg.url&&cfg.user&&cfg.key?start():showSetup();
+
+// ---------- Packing: scan resi saat packing, rekap bonus (khusus master) ----------
+const pkWkt=ms=>{const d=new Date(Number(ms)+7*3600000),p=n=>String(n).padStart(2,'0');return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())};
+const pkJam=ms=>pkWkt(ms).slice(6);
+const pkRp=n=>n<0?'−'+rp(-n):rp(n);
+const pkNorm=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const pkResiOk=x=>/^[A-Z0-9]{8,40}$/.test(x);
+let PK={d:null,tgl:'',baru:[]},pkBusy=false,pkS=null,pkLoop=0,pkMode='scan',pkTerakhir={r:'',t:0},pkDetObj=null;
+async function pkApi(b,diam){try{return await api(b)}catch(e){if(!diam)alert(e.srv?e.message:'Koneksi terputus. Coba lagi.');return null}}
+async function pkMuat(){
+  const master=isM();$('#pkMaster').classList.toggle('hide',!master);
+  if(master&&!$('#pk_tgl').value)$('#pk_tgl').value=hariWIB();
+  const tgl=master?$('#pk_tgl').value:hariWIB();
+  const j=await pkApi({action:'packLihat',lihat:tgl},true);if(!j)return;
+  if(master&&$('#pk_tgl').value!==tgl)return;
+  PK.d=j;PK.tgl=tgl;pkRender();
+}
+function pkCatat(el,teks,ok){el.textContent=teks;el.style.color=ok===true?'#1b6b3a':ok===false?'#a50e0e':'var(--mut)'}
+// ----- scan resi -----
+async function pkKirim(resiIn,dariKamera){
+  const resi=pkNorm(resiIn||$('#pk_resi').value),nt=$('#pkNote'),cn=$('#pkCamNote');
+  const tulis=(t,ok)=>{pkCatat(nt,t,ok);if(dariKamera)pkCatat(cn,t,ok)};
+  if(!resi)return;
+  if(!pkResiOk(resi)){tulis(dariKamera?'Bukan resi: '+resi.slice(0,30):'Resi tidak valid. Isi 8-40 huruf/angka tanpa spasi.',false);return}
+  if(pkBusy)return;pkBusy=true;tulis('Mencatat '+resi+'…',null);
+  try{
+    const j=await api({action:'packScan',resi,lihat:hariWIB()});
+    tulis('✓ Tercatat: '+resi,true);$('#pk_resi').value='';
+    if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+    PK.baru.unshift({resi,ms:Date.now()});PK.baru=PK.baru.slice(0,8);
+    if(!isM()||$('#pk_tgl').value===hariWIB()){PK.d=j;PK.tgl=hariWIB()}
+    pkRender();
+  }catch(e){
+    const me=(D.me&&D.me.nama)||'';
+    if(e.srv&&me&&e.message.indexOf('sudah discan oleh '+me+' ')>=0)tulis('✓ Sudah tercatat sebelumnya: '+resi,true);
+    else tulis(e.srv?e.message:'Koneksi terputus. Scan lagi resi yang sama, tidak akan tercatat dobel.',false);
+  }finally{pkBusy=false;if(!dariKamera){const i=$('#pk_resi');if(i)i.focus()}}
+}
+async function pkRetur(){
+  const resi=pkNorm($('#pk_rresi').value),nt=$('#pkRetNote');
+  if(!resi)return;
+  if(!pkResiOk(resi)){pkCatat(nt,'Resi tidak valid. Isi 8-40 huruf/angka tanpa spasi.',false);return}
+  if(pkBusy)return;pkBusy=true;pkCatat(nt,'Mencatat…',null);
+  try{
+    const j=await api({action:'packRetur',resi,catatan:$('#pk_rcat').value.trim(),lihat:hariWIB()});
+    pkCatat(nt,'✓ Retur tercatat: '+resi,true);$('#pk_rresi').value='';$('#pk_rcat').value='';
+    if(!isM()||$('#pk_tgl').value===hariWIB()){PK.d=j;PK.tgl=hariWIB()}
+    pkRender();
+  }catch(e){pkCatat(nt,e.srv?e.message:'Koneksi terputus. Coba lagi.',false)}
+  finally{pkBusy=false}
+}
+// ----- kamera dan gambar: membaca barcode lewat fitur bawaan browser (BarcodeDetector) -----
+async function pkDetektor(){
+  if(pkDetObj)return pkDetObj;
+  if(!('BarcodeDetector' in window))return null;
+  try{const fm=await BarcodeDetector.getSupportedFormats(),pakai=fm.filter(f=>['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','qr_code','data_matrix'].indexOf(f)>=0);pkDetObj=new BarcodeDetector(pakai.length?{formats:pakai}:undefined)}catch(e){return null}
+  return pkDetObj;
+}
+const pkTakBisa='Browser ini belum bisa membaca barcode. Ketik nomor resinya, atau pakai Chrome terbaru di HP Android.';
+async function pkKamBuka(mode){
+  pkMode=mode;
+  const det=await pkDetektor();if(!det)return alert(pkTakBisa);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert('Browser ini tidak mendukung kamera langsung.');
+  try{
+    pkS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=$('#pkV');v.srcObject=pkS;pkTerakhir={r:'',t:0};pkCatat($('#pkCamNote'),mode==='scan'?'Arahkan kamera ke barcode resi. Kamera tetap menyala untuk paket berikutnya.':'Arahkan kamera ke barcode resi paket retur.',null);
+    $('#pkCamModal').classList.remove('hide');try{await v.play()}catch(e){}
+    clearInterval(pkLoop);pkLoop=setInterval(pkDeteksi,300);
+  }catch(e){pkKamStop();alert(e&&e.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser.':'Kamera tidak bisa dibuka.')}
+}
+function pkKamStop(){clearInterval(pkLoop);pkLoop=0;if(pkS){pkS.getTracks().forEach(t=>t.stop());pkS=null}const v=$('#pkV');if(v)v.srcObject=null}
+function pkKamTutup(){pkKamStop();$('#pkCamModal').classList.add('hide')}
+async function pkDeteksi(){
+  const v=$('#pkV');if(!v||!v.videoWidth||pkBusy||!pkDetObj)return;
+  let r;try{r=await pkDetObj.detect(v)}catch(e){return}
+  const t=r&&r.map(x=>pkNorm(x.rawValue)).find(pkResiOk);if(!t)return;
+  if(t===pkTerakhir.r&&Date.now()-pkTerakhir.t<4000)return;
+  pkTerakhir={r:t,t:Date.now()};
+  if(pkMode==='retur'){$('#pk_rresi').value=t;pkKamTutup();$('#pkRetDet').open=true;return}
+  await pkKirim(t,true);
+}
+function pkGaleri(mode){pkMode=mode;$('#pkImg').click()}
+async function pkGambar(el){
+  const f=el.files&&el.files[0];el.value='';if(!f)return;
+  const nt=pkMode==='retur'?$('#pkRetNote'):$('#pkNote'),det=await pkDetektor();
+  if(!det)return alert(pkTakBisa);
+  try{
+    const bmp=await createImageBitmap(f),r=await det.detect(bmp),t=r.map(x=>pkNorm(x.rawValue)).find(pkResiOk);
+    if(!t){pkCatat(nt,'Barcode tidak terbaca di gambar ini. Pakai gambar yang lebih jelas, atau ketik nomor resinya.',false);return}
+    if(pkMode==='retur'){$('#pk_rresi').value=t;pkCatat(nt,'Resi terbaca: '+t+'. Tekan Catat retur.',null)}
+    else await pkKirim(t);
+  }catch(e){pkCatat(nt,'Gambar tidak bisa dibaca.',false)}
+}
+// ----- tampilan -----
+const PK_CH={sah:['pkok','✓ Sah'],tolak:['pkno','✕ Ditolak'],tunggu:['pkw','⏳ Menunggu data'],lain:['pkx','Tanpa bonus']};
+function pkBaris(i,master){
+  const c=PK_CH[i.k]||PK_CH.lain;
+  return `<div class="vsr" style="align-items:center"><span>${pkWkt(i.ms)} · <span class="mono">${esc(i.resi)}</span>${i.platform?' · '+esc(i.platform):''}${i.petugas&&master?' · '+esc(i.petugas):''}${i.alasan?`<small style="display:block;color:var(--mut)">${esc(i.alasan)}</small>`:''}${i.tanda?`<small style="display:block;color:#a50e0e">${esc(i.tanda)}</small>`:''}</span><span><span class="pkc ${c[0]}">${c[1]}</span> <button onclick="pkHapus('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></span></div>`;
+}
+function pkRender(){
+  const j=PK.d;if(!j)return;
+  const master=isM();
+  if(!master){
+    $('#pkHari').innerHTML=`<div style="font-weight:600">Hari ini: ${j.jumlah||0} paket tercatat</div>`+(j.items&&j.items.length?`<div style="margin-top:4px">${j.items.slice().reverse().map(i=>`<div class="vsr"><span>${pkJam(i.ms)} · <span class="mono">${esc(i.resi)}</span></span></div>`).join('')}</div>`:'<small style="color:var(--mut)">Belum ada scan hari ini.</small>');
+    $('#pkRetList').innerHTML=(j.returHari&&j.returHari.length)?`<div style="margin-top:6px"><small style="color:var(--mut)">Retur dicatat hari ini</small>${j.returHari.slice().reverse().map(r=>`<div class="vsr"><span>${pkJam(r.ms)} · <span class="mono">${esc(r.resi)}</span>${r.catatan?' · '+esc(r.catatan):''}</span></div>`).join('')}</div>`:'';
+    return;
+  }
+  // master
+  $('#pkHari').innerHTML=PK.baru.length?`<small style="color:var(--mut)">Scan terakhir dari perangkat ini</small>${PK.baru.map(i=>`<div class="vsr"><span>${pkJam(i.ms)} · <span class="mono">${esc(i.resi)}</span></span></div>`).join('')}`:'';
+  $('#pkRetList').innerHTML='';
+  if(document.activeElement!==$('#pks_nom')&&document.activeElement!==$('#pks_jam')&&document.activeElement!==$('#pks_mnt')&&j.set){$('#pks_nom').value=j.set.nominal;$('#pks_jam').value=j.set.jamMalam;$('#pks_mnt').value=j.set.menitInstan}
+  $('#pkInfoData').innerHTML=j.nPesanan?`Data pesanan: ${j.nPesanan} pesanan, pesanan terbaru dibuat ${j.dataSampai?pkWkt(j.dataSampai):'-'}. Unggah Excel terbaru supaya scan terbaru bisa dinilai.`:'<b style="color:#a50e0e">Belum ada data pesanan.</b> Unggah Excel Shopee / TikTok Shop dulu supaya scan bisa dinilai.';
+  $('#pkAdm').innerHTML=(j.adm&&j.adm.length)?j.adm.map((a,n)=>{
+    const r=a.ringkas,by=a.bayar;
+    return `<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(a.nama)}</b><b>${pkRp(a.bonus)}</b></div>
+      <small>Sah ${r.sah} · Ditolak ${r.tolak} · Menunggu data ${r.tunggu}${a.potongan?` · Potongan retur ${rp(a.potongan)}`:''}</small>
+      ${a.burst?'<small style="display:block;color:#a50e0e">⚠ Ada banyak scan dalam waktu singkat (10 resi atau lebih dalam 5 menit). Periksa daftar jamnya.</small>':''}
+      <div class="row" style="gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">${by?`<span class="pkc pkok">✓ Dibayar ${rp(by.jumlah)}</span>${by.jumlah!==a.bonus?`<span class="pkc pkno">Angka berubah: sekarang ${pkRp(a.bonus)}</span>`:''}<button onclick="pkBayar('${esc(a.nama)}',false)">Batalkan</button>`:`<button class="pri" ${a.bonus>0?'':'disabled'} onclick="pkBayar('${esc(a.nama)}',true,${a.bonus})">Sudah dibayar ${a.bonus>0?rp(a.bonus):''}</button>`}</div>
+      <details style="margin-top:6px"${n===0&&a.items.length<=15?' open':''}><summary style="cursor:pointer">Daftar scan (${a.items.length})</summary>${a.items.map(i=>pkBaris(i,true)).join('')||'<small style="color:var(--mut)">Tidak ada scan.</small>'}</details></div>`;
+  }).join(''):'<small style="color:var(--mut)">Belum ada scan dari akun admin pada tanggal ini.</small>';
+  $('#pkLain').innerHTML=(j.lain&&j.lain.length)?`<details style="margin-top:8px"><summary style="cursor:pointer">Scan tanpa bonus: karyawan / master (${j.lain.length})</summary>${j.lain.map(i=>pkBaris(i,true)).join('')}</details>`:'';
+  let lap='';
+  if(j.nTerlambat)lap+=`<details style="margin-top:8px" open><summary style="cursor:pointer;font-weight:600;color:#a50e0e">Pesanan terlambat dikirim (${j.nTerlambat})</summary>${j.terlambat.map(t=>`<div class="vsr"><span><span class="mono">${esc(t.resi||'(belum ada resi)')}</span> · ${esc(t.platform)} · ${esc(t.opsi||'')}<small style="display:block;color:var(--mut)">Batas ${pkWkt(t.batas)} · ${t.belum?'belum diatur, lewat '+t.menit+' menit':'diatur '+pkWkt(t.diatur)+', terlambat '+t.menit+' menit'}</small></span></div>`).join('')}</details>`;
+  if(j.nTidakDiscan)lap+=`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Pesanan diatur hari ini tetapi tidak ada yang scan (${j.nTidakDiscan})</summary>${j.tidakDiscan.map(t=>`<div class="vsr"><span><span class="mono">${esc(t.resi)}</span> · ${esc(t.platform)} · diatur ${pkWkt(t.ms)}</span></div>`).join('')}</details>`;
+  $('#pkLap').innerHTML=lap;
+  $('#pkRetM').innerHTML=(j.returHari&&j.returHari.length)?`<details style="margin-top:8px" open><summary style="cursor:pointer;font-weight:600">Retur dicatat (${j.returHari.length})</summary>${j.returHari.map(r=>`<div class="vsr" style="align-items:center"><span>${pkWkt(r.ms)} · <span class="mono">${esc(r.resi)}</span> · dicatat ${esc(r.petugas)}${r.catatan?' · '+esc(r.catatan):''}<small style="display:block;color:var(--mut)">${r.pemacking?'Dipacking '+esc(r.pemacking)+(r.potongan?' · potongan '+rp(r.potongan):' · tanpa potongan'):'Resi ini tidak pernah discan · tanpa potongan'}</small></span><button onclick="pkReturHapus('${esc(r.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></div>`).join('')}</details>`:'';
+}
+async function pkBayar(nama,bayar,jumlah){
+  if(bayar&&!confirm('Tandai bonus '+nama+' tanggal '+PK.tgl+' sebesar '+rp(jumlah)+' sudah dibayar?'))return;
+  const j=await pkApi({action:'packBayar',tgl:PK.tgl,nama,bayar,lihat:PK.tgl});if(j){PK.d=j;pkRender()}
+}
+async function pkHapus(resi){
+  if(!confirm('Hapus catatan scan resi '+resi+'? Resi ini bisa discan lagi setelah dihapus.'))return;
+  const j=await pkApi({action:'packHapus',resi,lihat:PK.tgl});if(j){PK.d=j;pkRender()}
+}
+async function pkReturHapus(resi){
+  if(!confirm('Hapus catatan retur resi '+resi+'?'))return;
+  const j=await pkApi({action:'packReturHapus',resi,lihat:PK.tgl});if(j){PK.d=j;pkRender()}
+}
+async function pkSimpan(){
+  const j=await pkApi({action:'packSimpan',nominal:$('#pks_nom').value.trim(),jamMalam:$('#pks_jam').value.trim(),menitInstan:$('#pks_mnt').value.trim(),lihat:PK.tgl||hariWIB()});
+  if(j){PK.d=j;pkRender();alert('Pengaturan disimpan.')}
+}
+async function pkBulan(){
+  if(!$('#pk_bln').value)$('#pk_bln').value=hariWIB().slice(0,7);
+  const bl=$('#pk_bln').value;$('#pkBulan').innerHTML='<small style="color:var(--mut)">Memuat…</small>';
+  const j=await pkApi({action:'packBulan',bulan:bl},true);if(!j){$('#pkBulan').innerHTML='';return}
+  if($('#pk_bln').value!==bl)return;
+  if(!j.hari.length){$('#pkBulan').innerHTML='<small style="color:var(--mut)">Belum ada bonus packing pada bulan ini.</small>';return}
+  const tot={},blm={};j.hari.forEach(h=>{tot[h.nama]=(tot[h.nama]||0)+h.bonus;if(h.dibayar==null&&h.bonus>0)blm[h.nama]=(blm[h.nama]||0)+h.bonus});
+  $('#pkBulan').innerHTML=Object.keys(tot).map(n=>`<div class="row" style="justify-content:space-between"><b>${esc(n)}</b><span>Total ${pkRp(tot[n])} · belum dibayar ${rp(blm[n]||0)}</span></div>`).join('')+
+    j.hari.map(h=>`<div class="vsr"><span>${h.tgl.slice(8)}/${h.tgl.slice(5,7)} · ${esc(h.nama)} · sah ${h.sah}${h.tolak?', ditolak '+h.tolak:''}${h.tunggu?', menunggu '+h.tunggu:''}${h.potongan?', potongan '+rp(h.potongan):''}</span><span>${pkRp(h.bonus)} ${h.dibayar==null?(h.bonus>0?'<span class="pkc pkw">belum dibayar</span>':''):(h.berubah?'<span class="pkc pkno">berubah</span>':'<span class="pkc pkok">dibayar</span>')}</span></div>`).join('');
+}
+// ----- unggah Excel pesanan -----
+function xlsxMatriks(files){
+  const dom=s=>new DOMParser().parseFromString(s,'application/xml'),ss=[];
+  if(files['xl/sharedStrings.xml'])dom(files['xl/sharedStrings.xml']).querySelectorAll('si').forEach(si=>ss.push([...si.querySelectorAll('t')].map(t=>t.textContent).join('')));
+  const sh=Object.keys(files).filter(k=>/worksheets\/sheet\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/(\d+)\.xml/)[1])-parseInt(b.match(/(\d+)\.xml/)[1]))[0];
+  if(!sh)throw new Error('lembar kerja tidak ditemukan');
+  const out=[];
+  dom(files[sh]).querySelectorAll('sheetData > row').forEach(r=>{
+    // sebagian file (mis. ekspor TikTok Shop) menaruh tiap sel di elemen baris sendiri dengan nomor baris yang sama: gabungkan, jangan timpa
+    const rn=(parseInt(r.getAttribute('r'))||out.length+1)-1,cells=out[rn]||[];
+    r.querySelectorAll(':scope > c').forEach(c=>{
+      const ref=(c.getAttribute('r')||'').replace(/\d+/,''),t=c.getAttribute('t'),vEl=c.querySelector(':scope > v');let col=0;
+      for(const ch of ref)col=col*26+(ch.charCodeAt(0)-64);col--;
+      let v='';
+      if(t==='s')v=ss[parseInt(vEl&&vEl.textContent)]||'';
+      else if(t==='inlineStr')v=[...c.querySelectorAll('t')].map(x=>x.textContent).join('');
+      else if(vEl)v=vEl.textContent;
+      v=String(v).replace(/[\t\r\n]+/g,' ').trim();
+      if(v!==''&&col>=0&&col<300)cells[col]=v;
+    });
+    out[rn]=cells;
+  });
+  return out;
+}
+function pkTgl(v){
+  v=String(v==null?'':v).trim();if(!v)return '';let m;
+  if(/^\d+(\.\d+)?$/.test(v)&&+v>20000&&+v<90000)return new Date(Math.round((+v-25569)*86400000)).toISOString().slice(0,19).replace('T',' ');
+  if(m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(v))return m[1]+'-'+m[2]+'-'+m[3]+' '+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');
+  if(m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ ,]+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/.exec(v))return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')+' '+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');
+  return '';
+}
+// Mengubah isi lembar kerja Shopee atau TikTok Shop menjadi daftar pesanan (satu per nomor pesanan). Hanya kolom yang diperlukan yang diambil.
+function pkPesanan(mat,nama){
+  const cari=(h,k)=>Array.from(h||[],x=>String(x||'').trim().toLowerCase()).findIndex(x=>x.startsWith(k.toLowerCase()));let hi=-1,plat='';
+  for(let i=0;i<Math.min(mat.length,8);i++){const h=mat[i]||[];if(cari(h,'No. Pesanan')>=0&&cari(h,'No. Resi')>=0){hi=i;plat='Shopee';break}if(cari(h,'Order ID')>=0&&cari(h,'Tracking ID')>=0){hi=i;plat='TikTok';break}}
+  if(hi<0)throw new Error('format tidak dikenali (bukan ekspor pesanan Shopee atau TikTok Shop)');
+  const H=mat[hi],kol=plat==='Shopee'
+    ?{order:'No. Pesanan',resi:'No. Resi',status:'Status Pesanan',opsi:'Opsi Pengiriman',dibuat:'Waktu Pesanan Dibuat',diatur:'Waktu Pengiriman Diatur',batas:'Pesanan Harus Dikirimkan Sebelum',selesai:'Waktu Pesanan Selesai',retur:'Status Pembatalan/ Pengembalian'}
+    :{order:'Order ID',resi:'Tracking ID',status:'Order Status',sub:'Order Substatus',opsi:'Delivery Option',opsi2:'Shipping Provider Name',dibuat:'Created Time',diatur:'RTS Time',dikirim:'Shipped Time',selesai:'Delivered Time',retur:'Cancelation/Return Type'};
+  const idx={},hilang=[];Object.keys(kol).forEach(k=>{const n=cari(H,kol[k]);idx[k]=n;if(n<0&&['order','resi','status','dibuat','diatur'].indexOf(k)>=0)hilang.push(kol[k])});
+  if(hilang.length)throw new Error('kolom tidak ditemukan: '+hilang.join(', '));
+  const g=(r,k)=>idx[k]>=0?String(r[idx[k]]==null?'':r[idx[k]]).trim():'',seen={},out=[];
+  for(let i=hi+1;i<mat.length;i++){
+    const r=mat[i];if(!r)continue;const no=g(r,'order');
+    if(!no||/^platform unique/i.test(no)||seen[no])continue;seen[no]=1;
+    const resi=g(r,'resi');
+    if(/e\+/i.test(no)||/e\+/i.test(resi))throw new Error('nomor pesanan atau resi terbaca sebagai angka (E+). Unduh ulang file dari '+plat+' tanpa membukanya di Excel.');
+    let st=g(r,'status');if(plat==='TikTok'){const sb=g(r,'sub');if(sb&&sb!==st)st+=' - '+sb}
+    out.push({platform:plat,order:no,resi,status:st,opsi:plat==='TikTok'?(g(r,'opsi')+' | '+g(r,'opsi2')):g(r,'opsi'),dibuat:pkTgl(g(r,'dibuat')),diatur:pkTgl(g(r,'diatur')),batas:plat==='Shopee'?pkTgl(g(r,'batas')):'',dikirim:plat==='TikTok'?pkTgl(g(r,'dikirim')):'',selesai:pkTgl(g(r,'selesai')),retur:g(r,'retur')});
+  }
+  return {plat,rows:out};
+}
+async function pkImpor(el){
+  const fs=[...(el.files||[])];el.value='';if(!fs.length)return;
+  const info=$('#pkImpInfo'),semua=[],ket=[];
+  info.innerHTML='<small style="color:var(--mut)">Membaca file…</small>';
+  try{
+    for(const f of fs){
+      const p=pkPesanan(xlsxMatriks(await zipBaca(await f.arrayBuffer())),f.name);
+      ket.push(`${esc(f.name)}: ${p.rows.length} pesanan ${p.plat}`);p.rows.forEach(x=>semua.push(x));
+    }
+  }catch(e){info.innerHTML=`<span style="color:#a50e0e">File tidak bisa dibaca (${esc(e.message||e)}). Pastikan formatnya .xlsx hasil ekspor Shopee atau TikTok Shop.</span>`;return}
+  if(!semua.length){info.innerHTML='<span style="color:#a50e0e">Tidak ada pesanan di file ini.</span>';return}
+  let baru=0,ubah=0,lewat=0,last=null;
+  for(let i=0;i<semua.length;i+=400){
+    info.innerHTML=`<small style="color:var(--mut)">Mengirim ${Math.min(i+400,semua.length)} dari ${semua.length} pesanan…</small>`;
+    const j=await pkApi({action:'packImpor',rows:semua.slice(i,i+400),lihat:PK.tgl||hariWIB()});
+    if(!j){info.innerHTML=`<span style="color:#a50e0e">Pengiriman berhenti di ${i} dari ${semua.length} pesanan. Unggah ulang file yang sama; data yang sudah masuk tidak akan dobel.</span>`;return}
+    baru+=j.impor.baru;ubah+=j.impor.ubah;lewat+=j.impor.lewat;last=j;
+  }
+  PK.d=last;pkRender();
+  info.innerHTML=ket.map(x=>'<div>'+x+'</div>').join('')+`<div style="color:#1b6b3a;font-weight:600;margin-top:4px">✓ Selesai: ${baru} pesanan baru, ${ubah} diperbarui${lewat?', '+lewat+' dilewati':''}.</div>`;
+}
 
 // ---- Tombol kembali di HP: menutup jendela pop-up teratas (bukan menutup aplikasi) ----
 // Tiap pop-up yang terbuka menambah satu entri riwayat; tombol kembali menutup pop-up teratas lewat tombol Tutup/Batal miliknya.
