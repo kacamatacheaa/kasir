@@ -211,7 +211,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
           <div class="sh"><b>Keranjang <span id="cartCount" style="color:var(--mut);font-weight:400"></span></b><button onclick="cartToggle(false)">Tutup</button></div>
           <div id="custKasir" class="hide" style="margin:0 0 6px"></div>
           <div id="cart"></div>
-          <div class="ft"><span>Total</span><span class="tot" id="total2" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout2" onclick="openCheckout()" disabled>Bayar</button></div>
+          <div class="ft"><span>Total</span><span class="tot" id="cartTotal2" style="flex:1;text-align:right">Rp0</span><button class="pri" id="btnCheckout2" onclick="openCheckout()" disabled>Bayar</button></div>
         </div>
       </div>
       <button onclick="openCo()" style="width:100%;margin-bottom:8px">+ Custom Order (barang di luar daftar)</button>
@@ -1208,7 +1208,7 @@ function renderCart(){
   const it=cartItems();
   $('#cart').innerHTML=it.length?it.map(i=>{const k=enc(ik(i));return `<div class="item citem"><div style="min-width:0"><span class="cn">${esc(dn(i))}</span><small>${rp(i.harga)} × ${i.qty} = ${rp(i.harga*i.qty)}</small>${i.pot>0?`<small class="dk">Diskon ${dkLabel(i.disk)}: −${rp(i.pot)} → ${rp(i.harga*i.qty-i.pot)}</small>`:''}</div><div class="row"><button onclick="openDisk('${k}')" class="${i.pot>0?'dk':''}">${i.pot>0?'Diskon ✓':'Diskon'}</button>${i.custom?`<button onclick="chgC(${i.cn},-1)">−</button><button onclick="chgC(${i.cn},1)">+</button>`:`<button onclick="chg('${k}',-1)">−</button><button onclick="chg('${k}',1)">+</button>`}</div></div>`}).join(''):'<p style="color:var(--mut)">Keranjang kosong.</p>';
   const tt=rp(it.reduce((s,i)=>s+i.harga*i.qty-i.pot,0));
-  $('#total').textContent=tt;$('#total2').textContent=tt;
+  $('#total').textContent=tt;$('#cartTotal2').textContent=tt;
   const nb=it.reduce((s,i)=>s+i.qty,0);
   $('#cartCount').textContent=it.length?'('+nb+' barang)':'';
   $('#cartInfo').textContent=it.length?nb+' barang'+(selCust?' · '+selCust.nama:''):'Keranjang kosong';
