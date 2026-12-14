@@ -84,6 +84,8 @@ button:disabled{opacity:.5;cursor:default}
 .citem .cn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .citem .row{flex-shrink:0;gap:6px}
 .dk{color:var(--accD,var(--acc))}
+.ulb{flex-shrink:0}
+@media(max-width:560px){.ulr .uln{flex:1 1 100%}.ulb{flex:1 1 100%;gap:8px}.ulb button{flex:1 1 0;padding:9px 6px;font-size:14px}}
 .citem button{padding:5px 10px;font-size:13px}
 .citem button:nth-child(n+2){min-width:34px;font-size:16px;padding:4px 10px}
 .row{display:flex;gap:8px;align-items:center}
@@ -2641,7 +2643,7 @@ function ulItem(c){
   else btn=`<button class="pri" data-ul="${id}" onclick="ultahKirim('${id}',this)">Ucapkan selamat</button>`;
   const lapor=c.wa&&!bad?`<button onclick="ulLapor('${id}')">Nomor bermasalah</button>`:'';
   const panel=ulLaporId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Nomornya kenapa? Setelah ditandai, ucapan tahun ini dihitung belum terkirim sampai nomornya diperbaiki.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button onclick="ulLaporKirim('${id}','Tidak terdaftar')">Tidak terdaftar di WhatsApp</button><button onclick="ulLaporKirim('${id}','Salah sambung')">Salah sambung (milik orang lain)</button><button onclick="ulLapor(null)">Batal</button></div></div>`:'';
-  return `<div class="item" style="flex-wrap:wrap"><div style="flex:1;min-width:0">🎂 ${esc(c.nama)}<small>${info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row">${btn}${lapor}</div>${panel}</div>`;
+  return `<div class="item ulr" style="flex-wrap:wrap"><div class="uln" style="flex:1;min-width:0;overflow-wrap:anywhere">🎂 ${esc(c.nama)}<small>${info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row ulb">${btn}${lapor}</div>${panel}</div>`;
 }
 function ulLapor(id){ulLaporId=id;renderUltah()}
 async function ulLaporKirim(id,alasan){ulLaporId=null;ulKirim.delete(id);await act({action:'nomorMasalah',id,alasan})}
