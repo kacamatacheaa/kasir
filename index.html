@@ -2276,11 +2276,12 @@ function waKet(inp){
 const fmtTgl=ms=>ms?new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';
 const waTxt=w=>w?'+'+w:'tanpa WA';
 function lhrTxt(c){if(!c.lahir)return '';const t=Number(c.lahir.slice(3))+' '+BLN[Number(c.lahir.slice(0,2))-1];if(!c.tahun)return t;const n=new Date(Date.now()+7*36e5),y=n.getUTCFullYear(),bm=n.getUTCMonth()+1,bd=n.getUTCDate();let u=y-c.tahun;if(bm<+c.lahir.slice(0,2)||(bm==+c.lahir.slice(0,2)&&bd<+c.lahir.slice(3)))u--;return t+' '+c.tahun+(u>=0&&u<120?' ('+u+' th)':'')}
+const crown=c=>c&&c.vip?'👑 ':'';
 function custInfo(c){return waTxt(c.wa)+' · datang '+c.kunjungan+'× · terakhir '+fmtTgl(c.terakhir)+(c.lahir?' · lahir '+lhrTxt(c):'')}
 function renderCPick(){
   if($('#checkout').classList.contains('hide')&&!selCust&&!$('#ccari').value)return;
   const q=$('#ccari').value,l=RES.cpick?RES.cpick.items:[];
-  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${esc(c.nama)}<small>${esc(custInfo(c))}</small></div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
+  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${crown(c)}${esc(c.nama)}<small>${esc(custInfo(c))}</small></div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
 }
 function selectCust(id){
   selCust=(RES.cpick&&RES.cpick.items.find(c=>c.id===id))||null;
@@ -2291,7 +2292,7 @@ function showCustSel(){
   const has=!!selCust;
   $('#custSel').classList.toggle('hide',!has);
   $('#custPick').classList.toggle('hide',has);
-  if(has)$('#custSel').innerHTML=`<div>${esc(selCust.nama)}<small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Ganti</button>`;
+  if(has)$('#custSel').innerHTML=`<div>${crown(selCust)}${esc(selCust.nama)}<small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Ganti</button>`;
   renderCPick();renderCustKasir();
 }
 function clearCust(){selCust=null;cBaruOpen=false;$('#ccari').value='';$('#cn_nama').value='';$('#cn_wa').value='';$('#cBaru').classList.add('hide');$('#btnCBaru').textContent='+ Customer baru';showCustSel()}
@@ -2306,7 +2307,7 @@ function pakaiCust(id,obj){
 function renderCustKasir(){
   const e=$('#custKasir');if(!e)return;
   e.classList.toggle('hide',!selCust);
-  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6;flex-wrap:nowrap;padding:6px 10px"><div style="flex:1;min-width:0">Customer: <b>${esc(selCust.nama)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(custInfo(selCust))}</small></div><button onclick="clearCust()" style="padding:5px 12px;flex-shrink:0">Lepas</button></div>`;
+  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6;flex-wrap:nowrap;padding:6px 10px"><div style="flex:1;min-width:0">Customer: <b>${crown(selCust)}${esc(selCust.nama)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(custInfo(selCust))}</small></div><button onclick="clearCust()" style="padding:5px 12px;flex-shrink:0">Lepas</button></div>`;
   if(typeof renderCart==='function'&&$('#cartInfo'))renderCart();
 }
 function toggleCBaru(){
@@ -2328,7 +2329,7 @@ function renderCust(){
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   if(r){const pw=$('#cPerluWrap');pw.classList.toggle('hide',!(r.perlu>0)&&!$('#cPerlu').checked);$('#cPerluN').textContent=r.perlu?'('+r.perlu+' customer)':''}
   $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}</div><div class="row">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div>${crown(c)}${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}${c.meninggal?`<small style="display:block">🕊 Ditandai sudah meninggal, tidak diberi ucapan ulang tahun.</small>`:''}</div><div class="row">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button onclick="custVip('${c.id}'${c.vip?',true':''})">${c.vip?'Cabut VIP':'Jadikan VIP'}</button>`:''}${isU()?(c.meninggal?`<button onclick="ulMatiCust('${c.id}',true)">Batalkan tanda meninggal</button>`:`<button onclick="ulMatiCust('${c.id}')">Sudah meninggal</button>`):''}${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
@@ -2706,11 +2707,24 @@ function ulItem(c){
   else if(bad)btn=`<button class="pri" onclick="ultahPerbaiki('${id}')">Perbaiki nomor</button>`;
   else if(c.sudah)btn='<button disabled>✓ Sudah diucapkan</button>';
   else btn=`<button class="pri" data-ul="${id}" onclick="ultahKirim('${id}',this)">Ucapkan selamat</button>`;
-  const lapor=c.wa&&!bad?`<button onclick="ulLapor('${id}')">Nomor bermasalah</button>`:'';
-  const panel=ulLaporId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Nomornya kenapa? Setelah ditandai, ucapan tahun ini dihitung belum terkirim sampai nomornya diperbaiki.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button onclick="ulLaporKirim('${id}','Tidak terdaftar')">Tidak terdaftar di WhatsApp</button><button onclick="ulLaporKirim('${id}','Salah sambung')">Salah sambung (milik orang lain)</button><button onclick="ulLapor(null)">Batal</button></div></div>`:'';
-  return `<div class="item ulr" style="flex-wrap:wrap"><div class="uln" style="flex:1;min-width:0;overflow-wrap:anywhere">🎂 ${esc(c.nama)}<small>${info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row ulb">${btn}${lapor}</div>${panel}</div>`;
+  let lapor=c.wa&&!bad?`<button onclick="ulLapor('${id}')">Nomor bermasalah</button>`:'';
+  if(c.meninggal){btn=`<button onclick="ulMati('${id}',true)">Batalkan tanda meninggal</button>`;lapor=''}
+  else lapor+=`<button onclick="ulMatiTanya('${id}')">Sudah meninggal</button>`;
+  const panel=ulMatiId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Tandai ${esc(c.nama)} sudah meninggal dunia? Tahun depan dan seterusnya tidak muncul lagi di tab ulang tahun. Kalau salah, tanda bisa dibatalkan hari ini juga.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="pri" onclick="ulMati('${id}')">Ya, tandai</button><button onclick="ulMatiTanya(null)">Batal</button></div></div>`:ulLaporId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Nomornya kenapa? Setelah ditandai, ucapan tahun ini dihitung belum terkirim sampai nomornya diperbaiki.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button onclick="ulLaporKirim('${id}','Tidak terdaftar')">Tidak terdaftar di WhatsApp</button><button onclick="ulLaporKirim('${id}','Salah sambung')">Salah sambung (milik orang lain)</button><button onclick="ulLapor(null)">Batal</button></div></div>`:'';
+  return `<div class="item ulr" style="flex-wrap:wrap"><div class="uln" style="flex:1;min-width:0;overflow-wrap:anywhere">${c.meninggal?'🕊':'🎂'} ${crown(c)}${esc(c.nama)}<small>${c.meninggal?'Ditandai sudah meninggal oleh '+esc(c.meninggal.split(' · ')[0])+'. Tidak diberi ucapan lagi tahun depan.':info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row ulb">${btn}${lapor}</div>${panel}</div>`;
 }
-function ulLapor(id){ulLaporId=id;renderUltah()}
+let ulMatiId=null;
+function ulLapor(id){ulLaporId=id;ulMatiId=null;renderUltah()}
+function ulMatiTanya(id){ulMatiId=id;ulLaporId=null;renderUltah()}
+async function custVip(id,batal){
+  if(!isM())return;await act({action:'customerVip',id,batal:!!batal});cari('cust');
+}
+async function ulMatiCust(id,batal){
+  if(!isU())return;const c=(RES.cust&&RES.cust.items||[]).find(x=>x.id===id);
+  if(!batal&&!confirm('Tandai '+(c?c.nama:'customer ini')+' sudah meninggal dunia? Customer ini tidak akan muncul lagi di tab ulang tahun. Tandanya bisa dibatalkan kapan saja.'))return;
+  await act({action:'ultahMeninggal',id,batal:!!batal});cari('cust');
+}
+async function ulMati(id,batal){ulMatiId=null;await act({action:'ultahMeninggal',id,batal:!!batal})}
 async function ulLaporKirim(id,alasan){ulLaporId=null;ulKirim.delete(id);await act({action:'nomorMasalah',id,alasan})}
 // Buka tab Customer langsung ke isian ubah customer ini, supaya nomornya bisa diperbaiki
 async function ultahPerbaiki(id){
@@ -2721,8 +2735,8 @@ async function ultahPerbaiki(id){
 }
 function renderUltah(){
   const r=RES.ult;if(!r)return;
-  const l=r.items||[],sd=l.filter(x=>x.sudah).length;
-  $('#ulInfo').textContent=l.length?l.length+' customer berulang tahun · '+sd+' sudah diberi ucapan':'';
+  const l=r.items||[];
+  $('#ulInfo').textContent=l.length?l.filter(x=>!x.meninggal).length+' customer berulang tahun · '+l.filter(x=>x.sudah&&!x.meninggal).length+' sudah diberi ucapan':'';
   $('#ulList').innerHTML=l.map(ulItem).join('')||'<p style="color:var(--mut)">Tidak ada customer yang berulang tahun hari ini. Tanggal lahir diisi di tab Customer.</p>';
   if(r.jedaMs>0)ulSampai=Math.max(ulSampai,Date.now()+r.jedaMs);      // ucapan terakhir (dari perangkat mana pun) masih dalam jarak 5 menit
   ulTick();
@@ -2744,7 +2758,7 @@ function ulTick(){
   }
 }
 function ultahKirim(id,btn){
-  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||c.wv===false||c.masalah||ulKirim.has(id)||ulSampai>Date.now())return;
+  const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===id);if(!c||!c.wa||c.sudah||c.meninggal||c.wv===false||c.masalah||ulKirim.has(id)||ulSampai>Date.now())return;
   ulKirim.add(id);btn.disabled=true;btn.textContent='✓ Sudah diucapkan';      // langsung dikunci supaya tidak terklik dua kali
   ulSampai=Date.now()+UL_JEDA;setTimeout(ulTick,0);      // tombol customer lain terkunci 5 menit
   bukaWA(c.wa,ulPesan(c));
