@@ -895,13 +895,20 @@ function applyData(j,vk){
   if(j.kasMenunggu!==undefined)RES.kasMenunggu=j.kasMenunggu;
 }
 let inflight=0,viewSeq=0,gen=0;
+// Versi data dari server: bila tidak ada yang berubah sejak sinkron penuh terakhir, server cukup menjawab "sama" (tanpa membaca sheet). Tetap sinkron penuh paling lambat tiap 45 detik.
+let svVer=null,svKey='',svT=0;
 async function sync(){
   if(busy||inflight)return;          // jangan menumpuk permintaan saat pencarian masih berjalan
+  if(document.hidden)return;         // layar/tab tidak terlihat: tidak perlu sinkron
   inflight++;const g=gen;
-  try{const v=viewObj(),j=await api(null,qsOf(v));if(g!==gen)return;applyData(j,v.vk);err('');$('#st').textContent=(D.me?D.me.nama+' ('+(D.me.owner?'owner':D.me.peran)+') · ':'')+'Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
+  try{const v=viewObj(),kunci=v.vk+'|'+(v.pid||''),pakai=svVer&&svKey===kunci&&Date.now()-svT<45000,j=await api(null,qsOf(v)+(pakai?(qsOf(v)?'&':'')+'sv='+encodeURIComponent(svVer):''));if(g!==gen)return;
+    if(j.sama){err('');$('#st').textContent=(D.me?D.me.nama+' ('+(D.me.owner?'owner':D.me.peran)+') · ':'')+'Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});return}
+    if(j.ver){svVer=j.ver;svKey=kunci;svT=Date.now()}else svVer=null;
+    applyData(j,v.vk);err('');$('#st').textContent=(D.me?D.me.nama+' ('+(D.me.owner?'owner':D.me.peran)+') · ':'')+'Tersinkron '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});renderAll()}
   catch(e){err('Gagal sinkron: '+e.message);$('#st').textContent='Offline'}
   finally{inflight--}
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof start==='function'&&!$('#app').classList.contains('hide')){svVer=null;sync()}});
 // muat ulang hanya hasil pencarian (ringan, tanpa riwayat transaksi)
 let cariT=null;
 function cariTampil(on){
