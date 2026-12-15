@@ -3481,9 +3481,10 @@ async function pkGambar(el){
 }
 // ----- tampilan -----
 const PK_CH={sah:['pkok','✓ Sah'],tolak:['pkno','✕ Ditolak'],tunggu:['pkw','⏳ Menunggu data'],lain:['pkx','Tanpa bonus']};
+const pkDur=m=>m<60?m+' mnt':Math.floor(m/60)+' j '+(m%60)+' mnt';
 function pkBaris(i,master){
   const c=PK_CH[i.k]||PK_CH.lain;
-  return `<div class="vsr" style="align-items:center"><span>${pkWkt(i.ms)} · <span class="mono">${esc(i.resi)}</span>${i.platform?' · '+esc(i.platform):''}${i.petugas&&master?' · '+esc(i.petugas):''}${master&&i.cepat!=null?` · <span style="color:var(--mut)">diproses ${i.cepat} mnt</span>`:''}${i.alasan?`<small style="display:block;color:var(--mut)">${esc(i.alasan)}</small>`:''}${i.tanda?`<small style="display:block;color:#a50e0e">${esc(i.tanda)}</small>`:''}</span><span><span class="pkc ${c[0]}">${c[1]}</span> <button onclick="pkLihatFoto('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Lihat foto${i.foto&&i.foto.length?' ('+i.foto.length+')':''}</button> <button onclick="pkHapus('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></span></div>`;
+  return `<div class="vsr" style="align-items:center"><span>${pkWkt(i.ms)} · <span class="mono">${esc(i.resi)}</span>${i.platform?' · '+esc(i.platform):''}${i.petugas&&master?' · '+esc(i.petugas):''}${master&&i.cepat!=null?` · <span style="color:var(--mut)">diproses ${pkDur(i.cepat)}</span>`:''}${i.alasan?`<small style="display:block;color:var(--mut)">${esc(i.alasan)}</small>`:''}${i.tanda?`<small style="display:block;color:#a50e0e">${esc(i.tanda)}</small>`:''}</span><span><span class="pkc ${c[0]}">${c[1]}</span> <button onclick="pkLihatFoto('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Lihat foto${i.foto&&i.foto.length?' ('+i.foto.length+')':''}</button> <button onclick="pkHapus('${esc(i.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></span></div>`;
 }
 function pkRender(){
   const j=PK.d;if(!j)return;
@@ -3502,7 +3503,7 @@ function pkRender(){
   $('#pkAdm').innerHTML=(j.adm&&j.adm.length)?j.adm.map((a,n)=>{
     const r=a.ringkas,by=a.bayar;
     return `<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:center"><b>${esc(a.nama)}</b><b>${pkRp(a.bonus)}</b></div>
-      <small>Sah ${r.sah} · Ditolak ${r.tolak} · Menunggu data ${r.tunggu}${a.rata!=null?` · Rata-rata diproses ${a.rata} mnt (${a.nRata} pesanan)`:''}${a.potongan?` · Potongan retur ${rp(a.potongan)}`:''}</small>
+      <small>Sah ${r.sah} · Ditolak ${r.tolak} · Menunggu data ${r.tunggu}${a.rata!=null?` · Rata-rata diproses ${pkDur(a.rata)} (${a.nRata} pesanan)`:''}${a.potongan?` · Potongan retur ${rp(a.potongan)}`:''}</small>
       ${a.burst?'<small style="display:block;color:#a50e0e">⚠ Ada banyak scan dalam waktu singkat (10 resi atau lebih dalam 5 menit). Periksa daftar jamnya.</small>':''}
       <div class="row" style="gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap">${by?`<span class="pkc pkok">✓ Dibayar ${rp(by.jumlah)}</span>${by.jumlah!==a.bonus?`<span class="pkc pkno">Angka berubah: sekarang ${pkRp(a.bonus)}</span>`:''}<button onclick="pkBayar('${esc(a.nama)}',false)">Batalkan</button>`:`<button class="pri" ${a.bonus>0?'':'disabled'} onclick="pkBayar('${esc(a.nama)}',true,${a.bonus})">Sudah dibayar ${a.bonus>0?rp(a.bonus):''}</button>`}</div>
       <details style="margin-top:6px"${n===0&&a.items.length<=15?' open':''}><summary style="cursor:pointer">Daftar scan (${a.items.length})</summary>${a.items.map(i=>pkBaris(i,true)).join('')||'<small style="color:var(--mut)">Tidak ada scan.</small>'}</details></div>`;
@@ -3510,7 +3511,6 @@ function pkRender(){
   $('#pkLain').innerHTML=(j.lain&&j.lain.length)?`<details style="margin-top:8px"><summary style="cursor:pointer">Scan tanpa bonus: karyawan / master (${j.lain.length})</summary>${j.lain.map(i=>pkBaris(i,true)).join('')}</details>`:'';
   let lap='';
   if(j.nTerlambat)lap+=`<details style="margin-top:8px" open><summary style="cursor:pointer;font-weight:600;color:#a50e0e">Pesanan terlambat dikirim (${j.nTerlambat})</summary>${j.terlambat.map(t=>`<div class="vsr"><span><span class="mono">${esc(t.resi||'(belum ada resi)')}</span> · ${esc(t.platform)} · ${esc(t.opsi||'')}<small style="display:block;color:var(--mut)">Batas ${pkWkt(t.batas)} · ${t.belum?'belum diatur, lewat '+t.menit+' menit':(t.scan?'discan '+pkWkt(t.scan)+', lewat batas '+t.menit+' menit':'belum ada scan, kurir ambil '+pkWkt(t.diatur))}</small></span></div>`).join('')}</details>`;
-  if(j.nKurir)lap+=`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Menunggu kurir, bukan keterlambatan admin (${j.nKurir})</summary>${j.kurir.map(t=>`<div class="vsr"><span><span class="mono">${esc(t.resi||'')}</span> · ${esc(t.platform)} · ${esc(t.opsi||'')}<small style="display:block;color:var(--mut)">Discan ${pkWkt(t.scan)} (sebelum batas ${pkWkt(t.batas)}) · kurir ambil ${pkWkt(t.diatur)}, menunggu ${t.menit} menit</small></span></div>`).join('')}</details>`;
   if(j.nTidakDiscan)lap+=`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Pesanan diatur hari ini tetapi tidak ada yang scan (${j.nTidakDiscan})</summary>${j.tidakDiscan.map(t=>`<div class="vsr"><span><span class="mono">${esc(t.resi)}</span> · ${esc(t.platform)} · diatur ${pkWkt(t.ms)}</span></div>`).join('')}</details>`;
   $('#pkLap').innerHTML=lap;
   $('#pkRetM').innerHTML=(j.returHari&&j.returHari.length)?`<details style="margin-top:8px" open><summary style="cursor:pointer;font-weight:600">Retur dicatat (${j.returHari.length})</summary>${j.returHari.map(r=>`<div class="vsr" style="align-items:center"><span>${pkWkt(r.ms)} · <span class="mono">${esc(r.resi)}</span> · dicatat ${esc(r.petugas)}${r.catatan?' · '+esc(r.catatan):''}<small style="display:block;color:var(--mut)">${r.pemacking?'Dipacking '+esc(r.pemacking)+(r.potongan?' · potongan '+rp(r.potongan):' · tanpa potongan'):'Resi ini tidak pernah discan · tanpa potongan'}</small></span><button onclick="pkReturHapus('${esc(r.resi)}')" style="padding:2px 8px;font-size:12px">Hapus</button></div>`).join('')}</details>`:'';
@@ -3585,8 +3585,8 @@ function pkPesanan(mat,nama){
   for(let i=0;i<Math.min(mat.length,8);i++){const h=mat[i]||[];if(cari(h,'No. Pesanan')>=0&&cari(h,'No. Resi')>=0){hi=i;plat='Shopee';break}if(cari(h,'Order ID')>=0&&cari(h,'Tracking ID')>=0){hi=i;plat='TikTok';break}}
   if(hi<0)throw new Error('format tidak dikenali (bukan ekspor pesanan Shopee atau TikTok Shop)');
   const H=mat[hi],kol=plat==='Shopee'
-    ?{order:'No. Pesanan',resi:'No. Resi',status:'Status Pesanan',opsi:'Opsi Pengiriman',dibuat:'Waktu Pesanan Dibuat',diatur:'Waktu Pengiriman Diatur',batas:'Pesanan Harus Dikirimkan Sebelum',selesai:'Waktu Pesanan Selesai',retur:'Status Pembatalan/ Pengembalian',prod:'Nama Produk',var:'Nama Variasi',qty:'Jumlah'}
-    :{order:'Order ID',resi:'Tracking ID',status:'Order Status',sub:'Order Substatus',opsi:'Delivery Option',opsi2:'Shipping Provider Name',dibuat:'Created Time',diatur:'RTS Time',dikirim:'Shipped Time',selesai:'Delivered Time',retur:'Cancelation/Return Type',prod:'Product Name',var:'Variation',qty:'Quantity'};
+    ?{order:'No. Pesanan',resi:'No. Resi',status:'Status Pesanan',opsi:'Opsi Pengiriman',dibuat:'Waktu Pesanan Dibuat',bayar:'Waktu Pembayaran Dilakukan',diatur:'Waktu Pengiriman Diatur',batas:'Pesanan Harus Dikirimkan Sebelum',selesai:'Waktu Pesanan Selesai',retur:'Status Pembatalan/ Pengembalian',prod:'Nama Produk',var:'Nama Variasi',qty:'Jumlah'}
+    :{order:'Order ID',resi:'Tracking ID',status:'Order Status',sub:'Order Substatus',opsi:'Delivery Option',opsi2:'Shipping Provider Name',dibuat:'Created Time',bayar:'Paid Time',diatur:'RTS Time',dikirim:'Shipped Time',selesai:'Delivered Time',retur:'Cancelation/Return Type',prod:'Product Name',var:'Variation',qty:'Quantity'};
   const idx={},hilang=[];Object.keys(kol).forEach(k=>{const n=cari(H,kol[k]);idx[k]=n;if(n<0&&['order','resi','status','dibuat','diatur'].indexOf(k)>=0)hilang.push(kol[k])});
   if(hilang.length)throw new Error('kolom tidak ditemukan: '+hilang.join(', '));
   const g=(r,k)=>idx[k]>=0?String(r[idx[k]]==null?'':r[idx[k]]).trim():'',seen={},out=[];
@@ -3598,7 +3598,7 @@ function pkPesanan(mat,nama){
     const resi=g(r,'resi');
     if(/e\+/i.test(no)||/e\+/i.test(resi))throw new Error('nomor pesanan atau resi terbaca sebagai angka (E+). Unduh ulang file dari '+plat+' tanpa membukanya di Excel.');
     let st=g(r,'status');if(plat==='TikTok'){const sb=g(r,'sub');if(sb&&sb!==st)st+=' - '+sb}
-    out.push({platform:plat,order:no,resi,status:st,opsi:plat==='TikTok'?(g(r,'opsi')+' | '+g(r,'opsi2')):g(r,'opsi'),dibuat:pkTgl(g(r,'dibuat')),diatur:pkTgl(g(r,'diatur')),batas:plat==='Shopee'?pkTgl(g(r,'batas')):'',dikirim:plat==='TikTok'?pkTgl(g(r,'dikirim')):'',selesai:pkTgl(g(r,'selesai')),retur:g(r,'retur'),barang:brg});seen[no]=out[out.length-1];
+    out.push({platform:plat,order:no,resi,status:st,opsi:plat==='TikTok'?(g(r,'opsi')+' | '+g(r,'opsi2')):g(r,'opsi'),dibuat:pkTgl(g(r,'dibuat')),bayar:pkTgl(g(r,'bayar')),diatur:pkTgl(g(r,'diatur')),batas:plat==='Shopee'?pkTgl(g(r,'batas')):'',dikirim:plat==='TikTok'?pkTgl(g(r,'dikirim')):'',selesai:pkTgl(g(r,'selesai')),retur:g(r,'retur'),barang:brg});seen[no]=out[out.length-1];
   }
   out.forEach(o=>{o.barang=o.barang.slice(0,600)});
   return {plat,rows:out};
