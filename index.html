@@ -479,7 +479,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <input type="hidden" id="v_asli">
       <div class="row"><input id="v_kode" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="Kode voucher (huruf/angka)" style="text-transform:uppercase"><button onclick="acakKode()">Acak</button></div>
       <div class="grid" style="margin-top:6px">
-        <select id="v_tipe" onchange="renderVForm()"><option value="persen">Diskon persen (%)</option><option value="nominal">Potongan Rp per barang</option></select>
+        <select id="v_tipe" onchange="renderVForm()"><option value="persen">Diskon persen (%)</option><option value="nominal">Potongan Rp per barang</option><option value="nota">Potongan Rp untuk seluruh nota</option></select>
         <input id="v_nilai" type="number" inputmode="numeric" placeholder="Persen (1-100)">
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="v_semua" checked onchange="renderVForm()"> Berlaku untuk semua produk</label>
@@ -2210,7 +2210,7 @@ function acakKode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let k='';for(let 
 function renderVForm(){
   const semua=$('#v_semua').checked;
   $('#v_prodWrap').classList.toggle('hide',semua);
-  $('#v_nilai').placeholder=$('#v_tipe').value==='persen'?'Persen (1-100)':'Rupiah per barang';
+  $('#v_nilai').placeholder=$('#v_tipe').value==='persen'?'Persen (1-100)':$('#v_tipe').value==='nota'?'Rupiah untuk seluruh nota':'Rupiah per barang';
   if(!semua){renderVProd();loadView()}
 }
 let katV='__semua';
@@ -2256,7 +2256,7 @@ function renderVoucher(){
   if(!isM())return;
   const now=Date.now();
   $('#vList').innerHTML=(D.voucher||[]).map(v=>{
-    const aturan=v.tipe==='persen'?v.nilai+'%':rp(v.nilai)+' per barang';
+    const aturan=v.tipe==='persen'?v.nilai+'%':rp(v.nilai)+(v.tipe==='nota'?' per nota':' per barang');
     const pr=v.produk?(v.produkTxt||'produk tertentu'):'Semua produk';
     const per=(v.mulai||v.berakhir)?((v.mulai?tglWIB(v.mulai):'…')+' – '+(v.berakhir?tglWIB(v.berakhir):'…')):'tanpa batas waktu';
     const st=!v.aktif?'Nonaktif':(v.berakhir&&now>v.berakhir)?'Kedaluwarsa':(v.kuota&&v.dipakai>=v.kuota)?'Kuota habis':(v.mulai&&now<v.mulai)?'Belum berlaku':'Aktif';
