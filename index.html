@@ -512,6 +512,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="notaMetode" class="hide" style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"></div>
   <div class="row" style="margin-top:12px"><button class="pri" onclick="cetakBT()" style="flex:1">Cetak nota (RawBT)</button></div>
   <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Lebar kertas</small><select id="kertas" onchange="setKertas()" style="flex:1"><option value="32">58 mm</option><option value="48">80 mm</option></select></div>
+  <div class="row" style="margin-top:8px;align-items:center"><small style="color:var(--mut)">Jarak kosong bawah</small><select id="feed" onchange="setKertas()" style="flex:1"><option value="0">Paling rapat</option><option value="1">Rapat</option><option value="2">Sedang (bawaan)</option><option value="3">Agak longgar</option><option value="4">Longgar (cara lama)</option></select></div>
   <div class="row" style="margin-top:8px"><button onclick="kirimWA()" style="flex:1">Kirim WA</button></div>
   <div class="row" style="margin-top:8px"><button id="btnBatal" class="del hide" onclick="batalNota()" style="flex:1">Batalkan nota</button><button onclick="closeNota()" style="flex:1">Tutup</button></div>
 </div></div>
@@ -2937,7 +2938,9 @@ function kirimWA(){
 
 // ---------- Cetak langsung ke printer thermal lewat aplikasi RawBT (Android) ----------
 const kertasCols=()=>{let v=32;try{v=Number(localStorage.getItem('posKertas'))||32}catch(e){}return v===48?48:32};
-function setKertas(){try{localStorage.setItem('posKertas',$('#kertas').value)}catch(e){}}
+function setKertas(){try{localStorage.setItem('posKertas',$('#kertas').value);localStorage.setItem('posFeed',$('#feed').value)}catch(e){}}
+// Jarak kertas kosong di bawah nota (baris). Sebelumnya tetap 4; sekarang bawaan 2 dan bisa diatur per perangkat.
+const feedBaris=()=>{let v=2;try{const s=localStorage.getItem('posFeed');if(s!==null&&s!=='')v=Number(s)}catch(e){}return v>=0&&v<=6?Math.floor(v):2}
 function asciiP(x){
   return String(x==null?'':x).replace(/[×]/g,'x').replace(/[–—−]/g,'-').replace(/[·•]/g,'-').replace(/…/g,'...').replace(/[‘’]/g,"'").replace(/[“”]/g,'"')
     .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7e]/g,'?');
@@ -2988,7 +2991,7 @@ function escposNota(t,w){
   sep();
   ctr('Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.');
   ln();ctr('Salam Sehat dan Sukses Selalu Sobat Cheaa');
-  raw(0x1b,0x64,4);                       // dorong kertas
+  const fd=feedBaris();if(fd>0)raw(0x1b,0x64,fd);                       // dorong kertas secukupnya agar baris terakhir lewat pisau sobek
   return B;
 }
 function cetakBT(){
@@ -3054,7 +3057,7 @@ async function batalNota(){
   if(j&&j.last)showNota(j.last);
 }
 function showNota(t){
-  notaT=t;try{$('#kertas').value=String(kertasCols())}catch(e){}
+  notaT=t;try{$('#kertas').value=String(kertasCols());$('#feed').value=String(feedBaris())}catch(e){}
   const d=new Date(Number(t.waktu));
   $('#nota').innerHTML=`<div style="text-align:center"><b>${esc(cfg.toko||'Toko')}</b><br>${d.toLocaleString('id-ID')}<br>${esc(t.id)}${t.kasir?' · '+esc(t.kasir):''}</div>${t.pelanggan?`<div>Pelanggan: ${esc(t.pelanggan)}</div>`:''}<hr>${t.status==='Dibatalkan'?`<div style="text-align:center"><b>*** DIBATALKAN ***</b></div><div>${esc(t.batal||'')}</div><hr>`:''}`
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>${i.pot>0?`<div class="r"><span>&nbsp; Diskon ${dkLabel(i.disk)}</span><span>-${rp(i.pot)}</span></div>`:''}`).join('')
