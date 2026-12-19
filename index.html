@@ -1155,10 +1155,37 @@ function saveCfg(){
   try{localStorage.setItem('pos',JSON.stringify(cfg))}catch(e){}
   start();
 }
+// Muat lebih awal: beberapa menit setelah aplikasi dibuka, tab yang berat (Stok, Customer, Lengkapi data, Kas, Cek stok) diminta satu per satu di latar belakang
+// supaya saat diklik pertama kali isinya sudah ada. Berjalan hanya bila aplikasi terlihat dan tidak sedang sibuk.
+let pfT=0;
+async function prefetch(){
+  if(document.hidden||busy||inflight||Date.now()-pfT<240000)return;
+  pfT=Date.now();
+  const ok=t=>{const b=document.querySelector('nav button[data-t="'+t+'"]');return b&&!b.classList.contains('hide')};
+  const L=[];
+  if(ok('stok'))L.push(['stok',{pq:'',pk:'__semua',plim:LIM.stok}]);
+  if(ok('customer'))L.push(['cust',{cq:'',clim:LIM.cust}]);
+  if(ok('lengkap')&&isU())L.push(['lg',{lg:1}]);
+  if(ok('kas'))L.push(['kas',{ks:hariWIB()}]);
+  if(ok('cek'))L.push(['opn',{os:hariWIB()}]);
+  for(const [k,o] of L){
+    if(document.hidden||busy||inflight)break;
+    try{
+      const j=await api(null,qsOf(Object.assign({vk:'pf'},o)));
+      if(j.hasilProduk){j.hasilProduk.items.forEach(p=>{PC[p.id]=p});if(k==='stok'&&!RES.stok)RES.stok=j.hasilProduk}
+      if(j.hasilCust&&k==='cust'&&!RES.cust)RES.cust=j.hasilCust;
+      if(j.hasilLengkap&&k==='lg'&&!RES.lg)RES.lg=j.hasilLengkap;
+      if(j.hasilKas&&k==='kas'&&!RES.kas)RES.kas=j.hasilKas;
+      if(j.hasilOpname&&k==='opn'&&!RES.opn)RES.opn=j.hasilOpname;
+    }catch(e){break}
+    await new Promise(z=>setTimeout(z,1500));
+  }
+}
 function start(){
   $('#setup').classList.add('hide');$('#app').classList.remove('hide');
   $('#tk').textContent=cfg.toko||'Kasir';
   sync();timer=setInterval(sync,5000);
+  setTimeout(prefetch,6000);setInterval(prefetch,300000);
 }
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
