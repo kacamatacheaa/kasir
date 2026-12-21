@@ -845,7 +845,7 @@ async function api(body,qs){
     ?await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,user:cfg.user,key:cfg.key})})
     :await fetch(cfg.url+'?user='+encodeURIComponent(cfg.user)+'&key='+encodeURIComponent(cfg.key)+q);
   let j;try{j=await r.json()}catch(_){throw new Error('Jawaban dari server tidak terbaca (sinyal lemah atau server sibuk). Coba lagi.')}
-  if(j.error){const e=new Error(j.error);e.srv=true;throw e}      // srv: server sudah menjawab dengan jelas
+  if(j.error){const e=new Error(j.error);e.srv=true;e.j=j;throw e}      // srv: server sudah menjawab dengan jelas
   return j;
 }
 function err(m){const e=$('#err');e.textContent=m;e.classList.toggle('hide',!m)}
@@ -3237,7 +3237,8 @@ async function saveProduct(){
   if(baru&&!/^[A-Za-z0-9_-]{1,30}$/.test(kode))return alert('Kode produk hanya boleh huruf, angka, strip (-) dan garis bawah (_)');
   const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked};
   const bonus=bnpBonusForm(produk.id),body={action:'saveProduct',produk};if(bonus)body.bonus=bonus;
-  if(await act(body)){if(bonus)bnpTerapLokal(produk.id,bonus);tutupEd()}
+  const hs=await act(body);
+  if(hs){if(bonus)bnpTerapLokal(produk.id,bonus);tutupEd()}
 }
 function del(id){if(confirm('Hapus produk ini?'))act({action:'deleteProduct',id})}
 
