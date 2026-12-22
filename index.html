@@ -1168,6 +1168,7 @@ async function prefetch(){
   if(ok('lengkap')&&isU())L.push(['lg',{lg:1}]);
   if(ok('kas'))L.push(['kas',{ks:hariWIB()}]);
   if(ok('cek'))L.push(['opn',{os:hariWIB()}]);
+  if(ok('antri'))L.push(['aq',{aq:1}]);
   for(const [k,o] of L){
     if(document.hidden||busy||inflight)break;
     try{
@@ -1177,6 +1178,7 @@ async function prefetch(){
       if(j.hasilLengkap&&k==='lg'&&!RES.lg)RES.lg=j.hasilLengkap;
       if(j.hasilKas&&k==='kas'&&!RES.kas)RES.kas=j.hasilKas;
       if(j.hasilOpname&&k==='opn'&&!RES.opn)RES.opn=j.hasilOpname;
+      if(j.hasilAntri&&k==='aq'&&!RES.aq)RES.aq=j.hasilAntri;
     }catch(e){break}
     await new Promise(z=>setTimeout(z,1500));
   }
