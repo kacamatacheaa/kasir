@@ -101,6 +101,9 @@ button:disabled{opacity:.5;cursor:default}
 .vsr b{font-weight:600}
 .low{color:var(--warn)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+/* pilihan varian di kasir: kolom sama lebar (maks 3) supaya tepi kiri, tengah, dan kanan lurus; --vw = perkiraan lebar tulisan terpanjang */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(var(--vw,200px),(100% - 12px)/3)),1fr));gap:6px;margin-top:8px}
+.vgrid button{min-width:0;overflow-wrap:anywhere}.vgrid .hg{white-space:nowrap}
 .vrow{margin-top:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .vrow .vf{display:flex;flex-direction:column;gap:2px;flex:1 1 70px;min-width:0}
 .vrow .vf.nm{flex:1 1 0;min-width:110px}
@@ -1250,7 +1253,8 @@ function itemHtml(p,tag){
   const vs=p.varian||[],t=tag&&katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:'';
   const kd=kodeOf(p)?`<span class="mono">${esc(kodeOf(p))}</span> · `:'';
   if(!vs.length)return `<div class="item"><div>${esc(p.nama)}<small>${t}${kd}${rp(p.harga)} · stok <span class="${p.stok<=p.min?'low':''}">${stk(p.stok)}</span></small></div><button onclick="add('${p.id}','')" ${p.stok<1?'disabled':''}>Tambah</button></div>`;
-  return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${t}${kd}${rng(p)} · ${vs.some(v=>v.s>=TAK)?'stok tak terhingga':'total stok '+p.stok}</small></div><div class="chips">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1?'disabled':''}>${esc(v.n)} · ${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${stk(v.s)})</span></button>`).join('')}</div></div>`;
+  const vw=Math.min(310,Math.round(Math.max(...vs.map(v=>(v.n+' · '+rp(vh(p,v))+' ('+stk(v.s)+')').length))*7.6)+30);
+  return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${t}${kd}${rng(p)} · ${vs.some(v=>v.s>=TAK)?'stok tak terhingga':'total stok '+p.stok}</small></div><div class="vgrid" style="--vw:${vw}px">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1?'disabled':''}>${esc(v.n)} · <span class="hg">${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${stk(v.s)})</span></span></button>`).join('')}</div></div>`;
 }
 function moreBtn(r,sc){return r&&r.total>r.items.length?`<button onclick="lebih('${sc}')" style="width:100%;margin-top:8px">Tampilkan lebih banyak (${r.items.length} dari ${r.total})</button>`:''}
 function renderList(){
