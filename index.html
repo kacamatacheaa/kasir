@@ -157,7 +157,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mtModal,#psModal,#imModal,#kxModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#hkModal,#mtModal,#psModal,#imModal,#kxModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
 #pmModal{z-index:12}
 #stokForm.tutup{display:none}#edModal{padding:12px;align-items:flex-start}#edModal>#edBox{margin-top:max(0px,calc((100vh - 94vh)/2))}
@@ -165,7 +165,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #edModal input{font-size:16px}
 @media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh;margin-top:0}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
 @media(min-width:640px){#edModal .vrow .brk{display:none}#edModal .vrow{align-items:flex-end}#edModal .vrow .vf.nm{flex:2 1 0}}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#hkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #bnModal>div{max-width:560px}
 #imModal>div,#kxModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -319,6 +319,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <section id="p_cek" class="hide">
       <div class="row" style="gap:6px;align-items:center"><input id="o_tgl" type="date" data-auto="1" onchange="this.dataset.auto='';gantiCek()" style="flex:1"><button onclick="cekHariIni()">Hari ini</button></div>
       <div id="cekRingkas" class="item" style="display:block;margin-top:8px"></div>
+      <button id="hkBtn" class="hide" onclick="hkBuka()" style="width:100%;margin-top:6px">📋 Teks barang hilang / ketemu</button>
       <small style="color:var(--mut);display:block;margin:6px 0">Tekan <b>Cek</b>, lalu isi jumlah barang yang sebenarnya di toko. Untuk produk bervarian, <b>semua varian</b> produk itu harus dihitung (bukan hanya yang laku), supaya salah pilih varian di nota ketahuan. Kalau jumlahnya beda dari stok di aplikasi, pilih alasannya (boleh lampirkan foto). Stok di aplikasi baru berubah setelah <b>master menyetujui</b>. Barang yang masih menunggu tetap bisa dicek lagi, hasil cek terbaru menggantikan pengajuan sebelumnya. Barang lain yang tidak terjual hari ini bisa dicek lewat tab Stok (tombol Cek).</small>
       <div id="cekPendWrap" class="hide"><h3>Menunggu persetujuan master</h3><div id="cekPendBar"></div><div id="cekPend"></div></div>
       <h3>Barang terjual</h3>
@@ -702,6 +703,13 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveCk()" style="flex:1">Simpan hasil cek</button><button onclick="closeCk()" style="flex:1">Batal</button></div>
 </div></div>
 
+<div id="hkModal" class="hide"><div>
+  <b>Teks barang hilang / ketemu</b>
+  <small style="color:var(--mut);display:block;margin:4px 0 8px">Centang barangnya, lalu salin teksnya. Untuk tanggal lain, ganti tanggal di bagian atas tab Cek stok.</small>
+  <div id="hkList" style="max-height:44vh;overflow-y:auto"></div>
+  <textarea id="hkTxt" rows="6" style="width:100%;margin-top:8px;font:inherit" placeholder="Teks muncul di sini setelah ada yang dicentang"></textarea>
+  <div class="row" style="margin-top:8px"><button class="pri" id="hkGo" onclick="hkSalin()" style="flex:1" disabled>Salin teks</button><button onclick="$('#hkModal').classList.add('hide')" style="flex:1">Tutup</button></div>
+</div></div>
 <div id="psModal" class="hide"><div>
   <b>Barang yang sebenarnya tertukar</b>
   <div id="psInfo" style="color:var(--mut);margin:4px 0 8px;font-size:13px"></div>
@@ -849,7 +857,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='241226';
+const VERSI='251226b';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1815,16 +1823,45 @@ function renderCek(){
     +(isM()&&s.nilai!=null&&s.koreksi?baris('Nilai selisih (modal)',selTxt(s.nilai))+baris('Nilai selisih (harga jual)',selTxt(s.nilaiJual||0)):'')
     +(s.terjual&&!s.belum&&!s.menunggu&&!s.tunggak?'<div style="margin-top:6px;color:var(--accD,var(--acc))">✓ Semua barang yang terjual sudah dicek.</div>':'')
     +(!s.terjual&&!s.tunggak?'<div style="margin-top:6px;color:var(--mut)">Belum ada barang terjual pada tanggal ini.</div>':'');
+  const hkN=(r.hk||[]).length;$('#hkBtn').classList.toggle('hide',!isM()||!r.hk);$('#hkBtn').textContent='📋 Teks barang hilang / ketemu'+(hkN?' ('+hkN+')':'');
   const pn=r.pending||[];
   $('#cekPendWrap').classList.toggle('hide',!pn.length);
   [...cekPilih].forEach(k=>{if(!pn.some(e=>e.kode===k&&!e.tarik))cekPilih.delete(k)});      // buang pilihan yang sudah tidak menunggu
   $('#cekPendBar').innerHTML=isM()&&pn.filter(e=>!e.tarik).length>1?`<div class="row" style="margin:4px 0 8px;gap:8px"><button onclick="kpPilihSemua()" style="flex:1">${cekPilih.size===pn.filter(e=>!e.tarik).length?'Batal pilih semua':'Pilih semua ('+pn.filter(e=>!e.tarik).length+')'}</button><button class="pri" onclick="kpSetujuiBanyak()" style="flex:1"${cekPilih.size?'':' disabled'}>Setujui ${cekPilih.size||''} terpilih</button></div>`:'';
-  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap">${isM()&&pn.filter(x=>!x.tarik).length>1&&!e.tarik?`<input type="checkbox" ${cekPilih.has(e.kode)?'checked':''} onchange="kpPilih('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;margin-top:2px;flex:none">`:''}<b style="flex:1;min-width:0">${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b></div><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.pasangan?' · ⇄ '+esc(e.pasangan.nama)+(e.pasangan.vr?' - '+esc(e.pasangan.vr):'')+(e.pasangan.s?' (dihitung sendiri, putuskan terpisah)':' (stoknya ikut '+(e.selisih>0?'berkurang ':'bertambah ')+Math.abs(e.selisih)+')'):''}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${e.tarik?`<div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid var(--line)"><b>↩ Ditarik oleh ${esc(e.tarik.oleh)}</b>: ${esc(e.tarik.alasan)}${e.tarik.foto?(isM()&&e.tarik.fotoUrl?' · <a href="'+esc(e.tarik.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto barang</a>':' · 📷 foto terlampir'):''}<br><small>Stok tidak berubah. Jika diterima, karyawan menghitung ulang barang ini.</small></div>`:''}${e.ketMaster?`<small class="low">${esc(e.ketMaster)}</small>`:''}${isM()?(e.tarik?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpTarikTerima('${esc(e.kode)}')">Terima penarikan</button><button class="del" onclick="kpTarikTolak('${esc(e.kode)}')">Tolak penarikan</button></div>`:`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button><button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`):''}</div>`).join('');
+  $('#cekPend').innerHTML=pn.map(e=>`<div class="item" style="display:block"><div class="row" style="align-items:flex-start;gap:8px;flex-wrap:nowrap">${isM()&&pn.filter(x=>!x.tarik).length>1&&!e.tarik?`<input type="checkbox" ${cekPilih.has(e.kode)?'checked':''} onchange="kpPilih('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;margin-top:2px;flex:none">`:''}<b style="flex:1;min-width:0">${esc(e.nama)}${e.vr?' - '+esc(e.vr):''}</b></div><small>${new Date(e.waktu+7*3600000).toISOString().slice(8,10)}/${new Date(e.waktu+7*3600000).toISOString().slice(5,7)} ${jamWIB(e.waktu)} · diajukan ${esc(e.kasir)}</small><div style="margin:4px 0">Stok saat dihitung ${e.sistem} → hitungan karyawan <b>${e.fisik}</b> (${e.selisih>0?'+':''}${e.selisih}) · ${esc(e.alasan||'tanpa alasan')}${e.pasangan?' · ⇄ '+esc(e.pasangan.nama)+(e.pasangan.vr?' - '+esc(e.pasangan.vr):'')+(e.pasangan.s?' (dihitung sendiri, putuskan terpisah)':' (stoknya ikut '+(e.selisih>0?'berkurang ':'bertambah ')+Math.abs(e.selisih)+')'):''}${e.ket?' · '+esc(e.ket):''}${isM()&&e.nilai?' · modal '+selTxt(e.nilai)+(e.nilaiJual?' · jual '+selTxt(e.nilaiJual):''):''}${fotoTxt(e)}</div>${e.kini!=null&&e.kini!==e.sistem?`<small class="low">Stok sekarang ${e.kini} (ada penjualan setelah dihitung). Jika disetujui, stok menjadi ${e.akan}.</small>`:(e.kini!=null?`<small>Jika disetujui, stok menjadi ${e.akan}.</small>`:'')}${e.tarik?`<div style="margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid var(--line)"><b>↩ Ditarik oleh ${esc(e.tarik.oleh)}</b>: ${esc(e.tarik.alasan)}${e.tarik.foto?(isM()&&e.tarik.fotoUrl?' · <a href="'+esc(e.tarik.fotoUrl)+'" target="_blank" rel="noopener">Lihat foto barang</a>':' · 📷 foto terlampir'):''}<br><small>Stok tidak berubah. Jika diterima, karyawan menghitung ulang barang ini.</small></div>`:''}${e.ketMaster?`<small class="low">${esc(e.ketMaster)}</small>`:''}${isM()?(e.tarik?`<div class="row" style="margin-top:6px"><button class="pri" onclick="kpTarikTerima('${esc(e.kode)}')">Terima penarikan</button><button class="del" onclick="kpTarikTolak('${esc(e.kode)}')">Tolak penarikan</button></div>`:`<div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="pri" onclick="kpSetuju('${esc(e.kode)}')">Setujui</button>${e.alasan==='Lainnya'&&e.selisih?`<button onclick="kpSetujuJadi('${esc(e.kode)}','${e.selisih<0?'Hilang':'Ketemu'}')">Setujui sebagai ${e.selisih<0?'Hilang':'Ketemu'}</button>`:''}<button class="del" onclick="kpTolak('${esc(e.kode)}')">Tolak</button></div>`):''}</div>`).join('');
   $('#cekBulanWrap').classList.toggle('hide',!isM());
   if(isM())renderBulan();
   const sudahN=r.items.filter(i=>i.status==='sudah').length,tampil=r.items.filter(i=>cekBuka.sudah||i.status!=='sudah');
   $('#cekSudahBtn').innerHTML=sudahN?`<button onclick="cekToggle('sudah')" style="width:100%;margin-top:6px">${cekBuka.sudah?'Sembunyikan':'Tampilkan'} ${sudahN} barang yang sudah dicek ${cekBuka.sudah?'▲':'▼'}</button>`:'';
   $('#cekList').innerHTML=tampil.map(i=>`<div class="item"><div style="flex:1;min-width:0">${esc(i.nama)}${i.vr?' - '+esc(i.vr):''}<small>${i.dari?'<b class="low">Dari '+tglWIB(Date.parse(i.dari+'T00:00:00Z'))+'</b> · ':''}Terjual ${i.terjual}${i.jual?' · '+tglWIB(i.jual)+' '+jamWIB(i.jual):''}${(i.kasir||[]).length?' · Kasir: '+i.kasir.map(k=>esc(k[0])+(i.kasir.length>1?' ('+k[1]+')':'')).join(', '):''} · ${h?'stok di aplikasi':'stok sekarang'} <b>${i.stok}</b></small><small>${cekStatusTxt(i)}</small></div>${h&&i.status!=='sudah'&&i.status!=='menunggu'?`<div class="row"><button class="pri" data-id="${esc(i.id)}" data-vr="${esc(i.vr)}" onclick="cekBeda(this)">Cek</button></div>`:''}${h&&i.status==='menunggu'&&!i.tarik&&!isM()&&i.kode?`<div class="row"><button onclick="tkBuka('${esc(i.kode)}')">Tarik koreksi</button></div>`:''}</div>`).join('')||(r.items.length?'<p style="color:var(--mut)">Tidak ada barang yang perlu dicek.</p>':'');
+}
+// Teks "Stok barang hilang / ketemu" untuk disalin (khusus master)
+const hkPilih=new Set();
+const hkTgl=ms=>{const t=new Date(ms+7*3600000).toISOString();return t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4)};
+const hkNama=e=>e.nama+(e.vr?' - '+e.vr:'');
+const hkAda=()=>(RES.opn&&RES.opn.hk)||[];
+function hkTeks(l){      // satu bagian untuk tiap jenis dan tiap tanggal pengecekan
+  const o=[];
+  ['Hilang','Ketemu'].forEach(j=>{const m=l.filter(e=>e.j===j);
+    [...new Set(m.map(e=>hkTgl(e.waktu)))].forEach(t=>o.push('Stok barang '+j.toLowerCase()+' '+t+':\n'+m.filter(e=>hkTgl(e.waktu)===t).map(e=>hkNama(e)+' ['+e.n+'] ['+(e.n>1?rp(e.h)+'x'+e.n+' = '+rp(e.h*e.n):rp(e.h))+']').join('\n')))});
+  return o.join('\n\n');
+}
+function hkBuka(){hkPilih.clear();hkTampil();$('#hkModal').classList.remove('hide')}
+function hkTampil(){
+  const l=hkAda();
+  $('#hkList').innerHTML=['Hilang','Ketemu'].map(j=>{const m=l.filter(e=>e.j===j),semua=m.length&&m.every(e=>hkPilih.has(e.kode));
+    return `<div class="row" style="justify-content:space-between;align-items:center;margin:8px 0 2px"><b>Barang ${j.toLowerCase()} (${m.length})</b>${m.length>1?`<button onclick="hkSemua('${j}')" style="padding:4px 10px;font-size:13px">${semua?'Batal semua':'Pilih semua'}</button>`:''}</div>`
+      +(m.map(e=>`<label class="row" style="align-items:flex-start;gap:10px;flex-wrap:nowrap;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" ${hkPilih.has(e.kode)?'checked':''} onchange="hkSatu('${esc(e.kode)}',this.checked)" style="width:22px;height:22px;flex:none;margin-top:1px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(hkNama(e))}<small style="display:block;color:var(--mut)">${e.n} × ${rp(e.h)} · ${hkTgl(e.waktu)} · ${esc(e.kasir)}${e.st==='Menunggu'?' · <b class="low">menunggu persetujuan</b>':''}</small></span></label>`).join('')||'<small style="color:var(--mut)">Tidak ada pada tanggal ini.</small>')}).join('');
+  hkIsi();
+}
+function hkIsi(){const t=hkTeks(hkAda().filter(e=>hkPilih.has(e.kode)));$('#hkTxt').value=t;$('#hkGo').disabled=!t;$('#hkGo').textContent='Salin teks'}
+function hkSatu(k,on){on?hkPilih.add(k):hkPilih.delete(k);const y=$('#hkList').scrollTop;hkTampil();$('#hkList').scrollTop=y}
+function hkSemua(j){const m=hkAda().filter(e=>e.j===j),on=!m.every(e=>hkPilih.has(e.kode));m.forEach(e=>on?hkPilih.add(e.kode):hkPilih.delete(e.kode));const y=$('#hkList').scrollTop;hkTampil();$('#hkList').scrollTop=y}
+async function hkSalin(){
+  const b=$('#hkGo'),t=$('#hkTxt');let ok=false;
+  try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{t.focus();t.select();ok=document.execCommand('copy')}catch(x){}}
+  b.textContent=ok?'✓ Tersalin':'Gagal menyalin: tekan lama teksnya lalu Salin';
+  setTimeout(()=>{b.textContent='Salin teks'},2500);
 }
 function cekItem(b){return RES.opn&&RES.opn.items.find(i=>i.id===b.dataset.id&&i.vr===b.dataset.vr)}
 async function cekOk(b){
@@ -1869,7 +1906,7 @@ function cmIn(i){
   if(sel.dataset.sg!==String(sg)){
     sel.dataset.sg=String(sg);
     const ops=sg<0?['Hilang','Rusak','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
-    sel.innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(o=>`<option>${o}</option>`).join('');cmAl(i);
+    sel.innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(o=>`<option value="${o}">${o==='Lainnya'?'Lainnya (penyebabnya sudah jelas)':o}</option>`).join('');cmAl(i);
   }
   cmSum();
 }
@@ -2162,6 +2199,7 @@ async function kpSetujuiBanyak(){
   cekPilih.clear();renderCek();
   if(j.gagal&&j.gagal.length)alert('Sebagian tidak bisa disetujui (yang lain sudah diproses):\n\n'+j.gagal.join('\n'));
 }
+async function kpSetujuJadi(k,a){if(confirm('Setujui koreksi ini dan ubah alasannya dari "Lainnya" menjadi "'+a+'"? Stok di aplikasi akan diubah.'))await act({action:'opnameKeputusan',kode:k,putusan:'setuju',jadi:a})}
 async function kpSetuju(k){if(confirm('Setujui koreksi ini? Stok di aplikasi akan diubah.'))await act({action:'opnameKeputusan',kode:k,putusan:'setuju'})}
 async function kpTolak(k){
   const t=prompt('Alasan menolak (wajib diisi):');if(t===null)return;
@@ -2262,8 +2300,24 @@ function renderCk(){
   if(sg!==ckSign){
     ckSign=sg;
     const ops=sg<0?['Hilang','Rusak','Salah varian di nota','Lainnya']:['Ketemu','Barang Masuk','Salah varian di nota','Lainnya'];
-    $('#ckAlasan').innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(x=>`<option>${x}</option>`).join('');ckAl();
+    $('#ckAlasan').innerHTML='<option value="">'+(isM()?'— alasan (tidak wajib) —':'— pilih alasan —')+'</option>'+ops.map(x=>`<option value="${x}">${x==='Lainnya'?'Lainnya (penyebabnya sudah jelas)':x}</option>`).join('');ckAl();
   }
+}
+// Harus sama dengan lainAsli_ di Code.gs
+function lainAsli(ket, kurang) {
+  const t = ' ' + String(ket || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  if (/ (hilang|ilang|di ?cari|dicariin|nyari|cari|ketemu|di ?ketemu|di ?ketemukan|ditemukan|ktmu|ktemu|aslinya|sebenarnya|sbnrnya) /.test(t)) return kurang ? 'Hilang' : 'Ketemu';
+  if (/^ (jumlah|stok|stoknya|barang|total|fisik|cuma|hanya|sisa|kurang|lebih|kelebihan|ketambahan|ada)*( (cuma|hanya|ada|kurang|lebih|stok|barang|pcs))* ?\d* ?(pcs|biji|buah)? $/.test(t)) return kurang ? 'Hilang' : 'Ketemu';
+  if (kurang && / (tidak|tdk|gak|ga|ngga|nggak|enggak|blm|belum|belom|kurang) (ada|tau|tahu|jelas) /.test(t)) return 'Hilang';
+  return '';
+}
+// Karyawan memilih "Lainnya" padahal catatannya berarti hilang / ketemu: tawarkan ganti alasannya. true = sudah ditangani, jangan disimpan dulu.
+function lainCegah(l,ket){      // l = [[elemen select, kurang?], ...]
+  if(isM())return false;
+  const k=l.map(([s,kr])=>[s,s.value==='Lainnya'?lainAsli(ket,kr):'']).filter(x=>x[1]);if(!k.length)return false;
+  const nm=[...new Set(k.map(x=>'"'+x[1]+'"'))].join(' / ');
+  if(confirm('Kalau barangnya belum ketemu atau penyebabnya belum jelas, alasannya harus '+nm+', bukan "Lainnya".\n\nTekan OK untuk mengganti alasannya menjadi '+nm+', lalu tekan Simpan lagi.\nTekan Batal kalau penyebabnya sudah jelas, lalu tulis penyebabnya di catatan.'))k.forEach(([s,a])=>{s.value=a;s.dispatchEvent(new Event('change'))});
+  return true;
 }
 async function saveCkMulti(){
   const baris=[],ket=$('#ckKet').value.trim();let adaBeda=0,lainnya=false;
@@ -2281,6 +2335,7 @@ async function saveCkMulti(){
   }
   if(!baris.length)return alert('Isi jumlah barang yang sebenarnya minimal untuk satu varian');
   if(lainnya&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
+  if(lainnya&&lainCegah(ckS.multi.map((x,i)=>{const w=cmRow(i),f=w.querySelector('.cmf').value;return [w.querySelector('.cma'),+f<x.s,f!==''&&+f!==x.s]}).filter(x=>x[2]),ket))return;
   if(adaBeda&&!ckFotoData&&!isM())return alert('Ada stok yang tidak sesuai: lampirkan foto bukti barang terlebih dahulu');
   if(adaBeda){
     const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+(b.alasan?' ('+b.alasan+')':'')+(b._p?' ⇄ '+b._p.nama+(b._p.vr?' - '+b._p.vr:''):'')).join('\n');
@@ -2304,6 +2359,7 @@ async function saveCk(){
     if(!al&&!isM())return alert('Pilih alasan selisih');
     if(!ckFotoData&&!isM())return alert('Stok tidak sesuai: lampirkan foto bukti barang terlebih dahulu');
     if(al==='Lainnya'&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
+    if(al==='Lainnya'&&lainCegah([[$('#ckAlasan'),+f<c.s]],ket))return;
     if(al==='Salah varian di nota'&&!ckPas&&!isM())return alert('Pilih barang yang tertukar di nota');
     const pTx=al==='Salah varian di nota'&&ckPas?' ⇄ '+ckPas.nama+(ckPas.vr?' - '+ckPas.vr:''):'';
     if(!confirm(isM()?'Stok '+ckS.nama+(c.vr?' - '+c.vr:'')+' diubah dari '+c.s+' menjadi '+(+f)+(al?' ('+al+')':'')+pTx+'. Lanjutkan?':'Kirim koreksi '+ckS.nama+(c.vr?' - '+c.vr:'')+': '+c.s+' → '+(+f)+(al?' ('+al+')':'')+pTx+' ke master? Stok di aplikasi baru berubah setelah master menyetujui.'))return;
