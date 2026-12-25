@@ -348,6 +348,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       </div>
       <small id="c_wa_k" style="display:block;margin-top:2px"></small><small style="color:var(--mut);display:block">Nomor luar negeri: awali dengan + dan kode negara, contoh +60123456789.</small>
       <input id="c_alamat" maxlength="120" placeholder="Alamat" style="margin-top:6px">
+      <div class="grid" style="margin-top:6px"><select id="c_sapa"><option value="">Sapaan (opsional)</option></select><input id="c_ket" maxlength="200" placeholder="Catatan (opsional)"></div>
       <div style="margin-top:6px"><small style="color:var(--mut)">Tanggal lahir (opsional, untuk ucapan ulang tahun)</small>
         <div class="grid" style="margin-top:2px"><select id="c_lt"></select><select id="c_lb"></select></div><input id="c_th" type="number" inputmode="numeric" min="1900" max="2100" placeholder="Tahun lahir (opsional, mis. 1990)" style="margin-top:6px"></div>
       <details id="cr_det" style="margin-top:8px"><summary style="cursor:pointer;padding:8px 0;font-weight:600">Ukuran mata (opsional)</summary>
@@ -878,7 +879,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='251226d';
+const VERSI='261226a';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1417,7 +1418,7 @@ function renderCart(){
   $('#total').textContent=tt;$('#cartTotal2').textContent=tt;
   const nb=it.reduce((s,i)=>s+i.qty,0);
   $('#cartCount').textContent=it.length?'('+nb+' barang)':'';
-  $('#cartInfo').textContent=it.length?nb+' barang'+(selCust?' · '+selCust.nama:''):'Keranjang kosong';
+  $('#cartInfo').textContent=(it.length?nb+' barang':'Keranjang kosong')+(selCust&&(it.length||selCust.bl)?' · '+crown(selCust)+selCust.nama:'');
   $('#btnCheckout').disabled=!it.length;$('#btnCheckout2').disabled=!it.length;
   if(!it.length)cartToggle(false);
   renderCheckoutTotals();
@@ -1490,7 +1491,7 @@ async function pay(){
   else if(mv.metode==='Cash'){const b=Number($('#bayar').value||0);bayar=b||jumlah;if(bayar<jumlah)return alert('Uang diterima kurang dari jumlah yang dibayar')}
   const body={action:'sale',items,total,jumlah,bayar,metode:mv.metode,rincian:mv.rincian};   // items memuat diskon per barang (dihitung ulang server)
   if(vch)body.voucher=vch.kode;
-  if(selCust)body.cid=selCust.id;
+  if(selCust){body.cid=selCust.id;body.cnama=selCust.nama;body.cwa=selCust.wa||''}      // nama dan nomor dipakai kalau file customer sedang tidak bisa dibuka
   else if(cbNama)body.cbaru={nama:cbNama,wa:$('#cn_wa').value.trim()};
   const j=await act(body);
   if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last)}
@@ -1542,7 +1543,7 @@ function bRender(l){
 async function openBeli(cid){
   const c=findC(cid);if(!c)return;
   $('#bTitle').textContent='Riwayat: '+c.nama;$('#bList').innerHTML='<small style="color:var(--mut)">Memuat…</small>';$('#bModal').classList.remove('hide');
-  try{const j=await api(null,'beli='+encodeURIComponent(cid));if($('#bModal').classList.contains('hide'))return;$('#bList').innerHTML=bRender(j.beli||[])}
+  try{const j=await api(null,'beli='+encodeURIComponent(cid));if($('#bModal').classList.contains('hide'))return;$('#bList').innerHTML=(c.cab?'<small style="color:var(--mut);display:block;margin-bottom:6px">Yang tampil hanya nota di cabang ini.</small>':'')+bRender(j.beli||[])}
   catch(e){$('#bList').innerHTML='<small class="low">Gagal memuat: '+esc(e.message)+'</small>'}
 }
 function closeResep(){$('#resepModal').classList.add('hide');rCid=null}
@@ -2475,12 +2476,16 @@ function waKet(inp){
 const fmtTgl=ms=>ms?new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';
 const waTxt=w=>w?'+'+w:'tanpa WA';
 function lhrTxt(c){if(!c.lahir)return '';const t=Number(c.lahir.slice(3))+' '+BLN[Number(c.lahir.slice(0,2))-1];if(!c.tahun)return t;const n=new Date(Date.now()+7*36e5),y=n.getUTCFullYear(),bm=n.getUTCMonth()+1,bd=n.getUTCDate();let u=y-c.tahun;if(bm<+c.lahir.slice(0,2)||(bm==+c.lahir.slice(0,2)&&bd<+c.lahir.slice(3)))u--;return t+' '+c.tahun+(u>=0&&u<120?' ('+u+' th)':'')}
-const crown=c=>c&&c.vip?'👑 ':'';
+const crown=c=>(c&&c.vip?'👑 ':'')+(c&&c.bl?'⛔ ':'');
+const sapaTxt=c=>c&&c.sapa?` <span style="color:var(--mut);font-weight:400">(${esc(c.sapa)})</span>`:'';
+// Perhatian khusus: alasannya boleh kosong. Kata yang tampil sengaja netral karena customer bisa ikut melihat layar.
+const blTxt=c=>c&&c.bl?`<small style="display:block;color:var(--warn);font-weight:600;white-space:normal;overflow-wrap:anywhere">⛔ Perhatian khusus${c.bla?': '+esc(c.bla):''}</small>`:'';
+const PUTUS='<p class="low">File data customer sedang tidak bisa dibuka, jadi daftar customer belum tampil. Penjualan tetap bisa dilakukan. Coba lagi sebentar.</p>';
 function custInfo(c){return waTxt(c.wa)+' · datang '+c.kunjungan+'× · terakhir '+fmtTgl(c.terakhir)+(c.lahir?' · lahir '+lhrTxt(c):'')}
 function renderCPick(){
   if($('#checkout').classList.contains('hide')&&!selCust&&!$('#ccari').value)return;
   const q=$('#ccari').value,l=RES.cpick?RES.cpick.items:[];
-  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${crown(c)}${esc(c.nama)}<small>${esc(custInfo(c))}</small></div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
+  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${esc(custInfo(c))}</small>${blTxt(c)}</div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(RES.cpick&&RES.cpick.putus?PUTUS:q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
 }
 function selectCust(id){
   selCust=(RES.cpick&&RES.cpick.items.find(c=>c.id===id))||null;
@@ -2491,7 +2496,7 @@ function showCustSel(){
   const has=!!selCust;
   $('#custSel').classList.toggle('hide',!has);
   $('#custPick').classList.toggle('hide',has);
-  if(has)$('#custSel').innerHTML=`<div>${crown(selCust)}${esc(selCust.nama)}<small>${esc(custInfo(selCust))}</small></div><button onclick="clearCust()">Ganti</button>`;
+  if(has)$('#custSel').innerHTML=`<div>${crown(selCust)}${esc(selCust.nama)}${sapaTxt(selCust)}<small>${esc(custInfo(selCust))}</small>${blTxt(selCust)}</div><button onclick="clearCust()">Ganti</button>`;
   renderCPick();renderCustKasir();
 }
 function clearCust(){selCust=null;cBaruOpen=false;$('#ccari').value='';$('#cn_nama').value='';$('#cn_wa').value='';$('#cBaru').classList.add('hide');$('#btnCBaru').textContent='+ Customer baru';showCustSel()}
@@ -2506,7 +2511,7 @@ function pakaiCust(id,obj){
 function renderCustKasir(){
   const e=$('#custKasir');if(!e)return;
   e.classList.toggle('hide',!selCust);
-  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6;flex-wrap:nowrap;padding:6px 10px"><div style="flex:1;min-width:0">Customer: <b>${crown(selCust)}${esc(selCust.nama)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(custInfo(selCust))}</small></div><button onclick="clearCust()" style="padding:5px 12px;flex-shrink:0">Lepas</button></div>`;
+  if(selCust)e.innerHTML=`<div class="item" style="margin:0;background:#f0f9d6;${selCust.bl?'border:2px solid var(--warn);':''}flex-wrap:nowrap;padding:6px 10px"><div style="flex:1;min-width:0">Customer: <b>${crown(selCust)}${esc(selCust.nama)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(custInfo(selCust))}</small>${blTxt(selCust)}</div><button onclick="clearCust()" style="padding:5px 12px;flex-shrink:0">Lepas</button></div>`;
   if(typeof renderCart==='function'&&$('#cartInfo'))renderCart();
 }
 function toggleCBaru(){
@@ -2527,16 +2532,19 @@ function renderCust(){
   const q=$('#cq').value.trim(),r=RES.cust,l=r?r.items:[];
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   if(r){const pw=$('#cPerluWrap');pw.classList.toggle('hide',!(r.perlu>0)&&!$('#cPerlu').checked);$('#cPerluN').textContent=r.perlu?'('+r.perlu+' customer)':''}
-  $('#cCount').textContent=!r?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;overflow-wrap:anywhere">${crown(c)}${esc(c.nama)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}${c.meninggal?`<small style="display:block">🕊 Ditandai sudah meninggal, tidak diberi ucapan ulang tahun.</small>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row cbt">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`<button onclick="custVip('${c.id}'${c.vip?',true':''})">${c.vip?'Cabut VIP':'Jadikan VIP'}</button>`:''}${isU()?(c.meninggal?`<button onclick="ulMatiCust('${c.id}',true)">Batalkan tanda meninggal</button>`:`<button onclick="ulMatiCust('${c.id}')">Sudah meninggal</button>`):''}${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cCount').textContent=!r||r.putus?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
+  $('#cList').innerHTML=l.map(c=>`<div class="item" style="display:block${c.bl?';border:2px solid var(--warn)':''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;overflow-wrap:anywhere">${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}${c.meninggal?`<small style="display:block">🕊 Ditandai sudah meninggal, tidak diberi ucapan ulang tahun.</small>`:''}${blTxt(c)}${c.cat?`<small style="display:block">Catatan: ${esc(c.cat)}</small>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli${c.cab?' di cabang ini':''}: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan${c.cab?' (semua cabang)':''} <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row cbt">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`${c.bl?'':`<button onclick="custVip('${c.id}'${c.vip?',true':''})">${c.vip?'Cabut VIP':'Jadikan VIP'}</button>`}${c.bl?`<button onclick="custHitam('${c.id}')">Ubah alasan ⛔</button><button onclick="custHitam('${c.id}',true)">Cabut ⛔</button>`:`<button onclick="custHitam('${c.id}')">Tandai ⛔</button>`}`:''}${isU()?(c.meninggal?`<button onclick="ulMatiCust('${c.id}',true)">Batalkan tanda meninggal</button>`:`<button onclick="ulMatiCust('${c.id}')">Sudah meninggal</button>`):''}${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':r.putus?PUTUS:q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
-function resetCust(){['c_id','c_nama','c_wa','c_alamat'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_wa').dataset.awal='';waKet('c_wa');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
+function resetCust(){['c_id','c_nama','c_wa','c_alamat','c_ket'].concat(CR_ID).forEach(i=>$('#'+i).value='');$('#c_wa').dataset.awal='';waKet('c_wa');sapaIsi('');$('#c_lt').value='';$('#c_lb').value='';$('#c_th').value='';$('#cr_tgl').value=hariIni();$('#cr_det').open=false;ptSet('cr',{});$('#cFormTitle').textContent='Tambah customer'}
+const SAPA=['Ibu','Bapak','Mbak','Mas','Kak','Tante','Om','Ci','Ko','Ny'];
+function sapaIsi(v){const l=v&&!SAPA.includes(v)?SAPA.concat(v):SAPA;$('#c_sapa').innerHTML='<option value="">Sapaan (opsional)</option>'+l.map(x=>`<option>${esc(x)}</option>`).join('');$('#c_sapa').value=v||''}
+sapaIsi('');
 function editCust(id){
   const c=findC(id);if(!c)return;
   $('#c_id').value=c.id;$('#c_nama').value=c.nama;$('#c_wa').value=waInp(c.wa);$('#c_wa').dataset.awal=c.wa||'';waKet('c_wa');
-  $('#c_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#c_lt').value=c.lahir?c.lahir.slice(3):'';$('#c_th').value=c.tahun||'';$('#c_alamat').value=c.alamat||'';
+  $('#c_lb').value=c.lahir?c.lahir.slice(0,2):'';$('#c_lt').value=c.lahir?c.lahir.slice(3):'';$('#c_th').value=c.tahun||'';$('#c_alamat').value=c.alamat||'';sapaIsi(c.sapa||'');$('#c_ket').value=c.cat||'';
   $('#cFormTitle').textContent='Ubah customer';scrollTo({top:0,behavior:'smooth'});
 }
 async function saveCust(){
@@ -2547,7 +2555,7 @@ async function saveCust(){
   if(th&&!lt)return alert('Tahun lahir diisi bersama tanggal dan bulan');
   if(th&&(!/^\d{4}$/.test(th)||+th<1900||+th>new Date().getFullYear()))return alert('Tahun lahir tidak valid (4 angka, mis. 1990)');
   if(!!lt!==!!lb)return alert('Tanggal lahir: pilih tanggal DAN bulan, atau kosongkan keduanya');
-  const g=i=>$('#'+i).value.trim(),customer={id:$('#c_id').value||undefined,nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:$('#c_alamat').value.trim()};
+  const g=i=>$('#'+i).value.trim(),customer={id:$('#c_id').value||undefined,nama,wa,lahir:lt?lb+'-'+lt:'',tahun:lt?th:'',alamat:$('#c_alamat').value.trim(),sapaan:$('#c_sapa').value,catatan:$('#c_ket').value.trim()};
   if(CR_ID.some(i=>g(i))){      // ukuran mata diisi: simpan sekaligus dengan customer
     customer.resep={tanggal:g('cr_tgl'),
       od:{sph:g('cr_od_sph'),cyl:g('cr_od_cyl'),axis:g('cr_od_axis'),add:g('cr_od_add'),prisma:g('cr_od_prisma'),base:g('cr_od_base')},
@@ -2575,7 +2583,7 @@ function aqItem(c){
   const btn=c.status==='Menunggu'?`<button onclick="aqStatus('${c.id}','Dicek')">Mulai cek</button><button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
     :c.status==='Dicek'?`<button class="pri" onclick="aqBuka('${c.id}')">Input hasil</button><button onclick="aqStatus('${c.id}','Menunggu')">Kembali ke antrian</button><button class="del" onclick="aqBatal('${c.id}')">Batal</button>`
     :c.status==='Selesai'&&c.cid?`<button onclick="aqPakai('${c.cid}','${esc(c.wa)}')">Pakai di kasir</button>`:'';
-  return `<div class="item" style="display:block${c.status==='Batal'?';opacity:.55':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;gap:10px;min-width:0"><div class="aqNo">${aqNo(c.nomor)}</div><div style="min-width:0"><b>${esc(c.nama)}</b><small style="display:block">${esc(det)}</small>${c.alamat?`<small style="display:block">${esc(c.alamat)}</small>`:''}${c.terakhir?`<small style="display:block">Terakhir cek mata: ${esc(c.terakhir)}</small>`:''}<small style="display:block">Daftar ${jamWIB(c.dibuat)}${c.oleh?' · '+(c.status==='Selesai'?'selesai oleh ':c.status==='Dicek'?'dicek oleh ':'')+esc(c.oleh):''}</small></div></div><span class="aqSt ${st[0]}">${st[1]}</span></div>${(c.sama||[]).length?`<small style="display:block;margin-top:6px;color:#6b5200">${c.cid&&c.ada?'Customer lama dipilih: "'+esc(c.ada.nama)+'".':'Nomor WA ini sudah terdaftar atas nama: '+c.sama.map(x=>'"'+esc(x.nama)+'"').join(', ')+'.'} Saat menyimpan hasil, pilih disambungkan ke siapa.</small>`:''}${(btn||isM())?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${btn}${isM()?`<button class="del" onclick="aqHapus('${c.id}')">Hapus</button>`:''}</div>`:''}</div>`;
+  return `<div class="item" style="display:block${c.status==='Batal'?';opacity:.55':''}"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div style="display:flex;gap:10px;min-width:0"><div class="aqNo">${aqNo(c.nomor)}</div><div style="min-width:0"><b>${esc(c.nama)}</b><small style="display:block">${esc(det)}</small>${c.alamat?`<small style="display:block">${esc(c.alamat)}</small>`:''}${c.terakhir?`<small style="display:block">Terakhir cek mata: ${esc(c.terakhir)}</small>`:''}<small style="display:block">Daftar ${jamWIB(c.dibuat)}${c.oleh?' · '+(c.status==='Selesai'?'selesai oleh ':c.status==='Dicek'?'dicek oleh ':'')+esc(c.oleh):''}</small></div></div><span class="aqSt ${st[0]}">${st[1]}</span></div>${(c.sama||[]).length?`<small style="display:block;margin-top:6px;color:#6b5200">${c.cid&&c.ada?'Customer lama dipilih: "'+esc(c.ada.nama)+'".':'Nomor WA ini sudah terdaftar atas nama: '+c.sama.map(x=>'"'+esc(x.nama)+'"').join(', ')+'.'} Saat menyimpan hasil, pilih disambungkan ke siapa.</small>`:''}${(c.sama||[]).filter(x=>x.bl&&(!c.cid||!c.ada||c.ada.id===x.id)).map(x=>blTxt(x).replace('khusus','khusus, '+esc(x.nama))).join('')}${(btn||isM())?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${btn}${isM()?`<button class="del" onclick="aqHapus('${c.id}')">Hapus</button>`:''}</div>`:''}</div>`;
 }
 function renderAntri(){
   const r=RES.aq;if(!r){$('#aqList').innerHTML='<p style="color:var(--mut)">Memuat…</p>';return}
@@ -2853,7 +2861,7 @@ function aqBuka(id){
   const sm=c.sama||[],a=$('#aqAda'),sw=$('#aqSamaWrap');a.classList.toggle('hide',!sm.length);sw.classList.toggle('hide',!sm.length);
   if(sm.length){a.textContent='Nomor WA ini sudah terdaftar atas nama: '+sm.map(x=>x.nama).join(', ')+'. Pilih di bawah hasil ini milik siapa. Kalau orangnya berbeda (misalnya ibu memakai nomor anak), pilih customer baru.';
     const nn=s=>String(s).toLowerCase().replace(/\s+/g,' ').trim(),pre=(c.ada&&c.ada.id&&c.cid)?c.ada.id:((sm.find(x=>nn(x.nama)===nn(c.nama))||{}).id||'baru');
-    $('#aqSambung').innerHTML=sm.map(x=>`<option value="${esc(x.id)}">${esc(x.nama)} (customer yang sudah ada)</option>`).join('')+'<option value="baru">Customer baru, dengan nama di atas</option>';$('#aqSambung').value=pre}
+    $('#aqSambung').innerHTML=sm.map(x=>`<option value="${esc(x.id)}">${x.bl?'⛔ ':''}${esc(x.nama)} (customer yang sudah ada)</option>`).join('')+'<option value="baru">Customer baru, dengan nama di atas</option>';$('#aqSambung').value=pre}
   ptSet('aq',{});
   if(c.status==='Menunggu')act({action:'antriStatus',id,status:'Dicek'});
   $('#aqModal').classList.remove('hide');
@@ -2889,8 +2897,9 @@ function ulHash(str,salt){let h=2166136261^Math.imul(salt,2654435761);for(let i=
 function ulPesan(c){
   const k=c.id+'|'+((RES.ult&&RES.ult.tanggal)||'').slice(0,4),first=String(c.nama).trim().replace(/\s+/g,' ');
   const pick=(a,s)=>a[ulHash(k,s)%a.length];
-  const f=x=>x.replace('{n}',first);
-  const buka=f(pick(UL_BUKA,1)),inti=pick(UL_INTI,2),doa=pick(UL_DOA,3),promo=pick(UL_PROMO,5),tutup=pick(UL_TUTUP,4),ttd=pick(UL_TTD,7),susun=ulHash(k,6)%3;
+  const sp=['Ibu','Bapak','Mbak','Mas','Tante','Om','Ci','Cik','Ko'].includes(c.sapa)?c.sapa:'',kk=x=>sp?x.replace(/\bKakak\b|\bKak\b/g,sp):x;      // customer dengan sapaan (mis. Ibu) tidak dipanggil Kak
+  const f=x=>kk(x).replace('{n}',sp&&!/\bKak/.test(x)?sp+' '+first:first);
+  const buka=f(pick(UL_BUKA,1)),inti=kk(pick(UL_INTI,2)),doa=kk(pick(UL_DOA,3)),promo=kk(pick(UL_PROMO,5)),tutup=kk(pick(UL_TUTUP,4)),ttd=pick(UL_TTD,7),susun=ulHash(k,6)%3;
   const isi=susun===0?buka+', '+inti+'\n\n'+doa+'\n\n'+promo
     :susun===1?buka+', '+inti+' '+doa+'\n\n'+promo
     :buka+', '+inti+'\n\n'+promo+'\n\n'+doa;
@@ -2910,13 +2919,20 @@ function ulItem(c){
   if(c.meninggal){btn=`<button onclick="ulMati('${id}',true)">Batalkan tanda meninggal</button>`;lapor=''}
   else lapor+=`<button onclick="ulMatiTanya('${id}')">Sudah meninggal</button>`;
   const panel=ulMatiId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Tandai ${esc(c.nama)} sudah meninggal dunia? Tahun depan dan seterusnya tidak muncul lagi di tab ulang tahun. Kalau salah, tanda bisa dibatalkan hari ini juga.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="pri" onclick="ulMati('${id}')">Ya, tandai</button><button onclick="ulMatiTanya(null)">Batal</button></div></div>`:ulLaporId===c.id?`<div style="flex-basis:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px"><small>Nomornya kenapa? Setelah ditandai, ucapan tahun ini dihitung belum terkirim sampai nomornya diperbaiki.</small><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button onclick="ulLaporKirim('${id}','Tidak terdaftar')">Tidak terdaftar di WhatsApp</button><button onclick="ulLaporKirim('${id}','Salah sambung')">Salah sambung (milik orang lain)</button><button onclick="ulLapor(null)">Batal</button></div></div>`:'';
-  return `<div class="item ulr" style="flex-wrap:wrap"><div class="uln" style="flex:1;min-width:0;overflow-wrap:anywhere">${c.meninggal?'🕊':'🎂'} ${crown(c)}${esc(c.nama)}<small>${c.meninggal?'Ditandai sudah meninggal oleh '+esc(c.meninggal.split(' · ')[0])+'. Tidak diberi ucapan lagi tahun depan.':info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row ulb">${btn}${lapor}</div>${panel}</div>`;
+  return `<div class="item ulr" style="flex-wrap:wrap"><div class="uln" style="flex:1;min-width:0;overflow-wrap:anywhere">${c.meninggal?'🕊':'🎂'} ${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${c.meninggal?'Ditandai sudah meninggal oleh '+esc(c.meninggal.split(' · ')[0])+'. Tidak diberi ucapan lagi tahun depan.':info}${c.sudah?' · ucapan dari '+esc(c.oleh)+' pukul '+jamWIB(c.waktu):''}</small>${warn}</div><div class="row ulb">${btn}${lapor}</div>${panel}</div>`;
 }
 let ulMatiId=null;
 function ulLapor(id){ulLaporId=id;ulMatiId=null;renderUltah()}
 function ulMatiTanya(id){ulMatiId=id;ulLaporId=null;renderUltah()}
 async function custVip(id,batal){
   if(!isM())return;await act({action:'customerVip',id,batal:!!batal});cari('cust');
+}
+async function custHitam(id,batal){
+  if(!isM())return;const c=findC(id);if(!c)return;
+  let alasan='';
+  if(batal){if(!confirm('Cabut tanda ⛔ dari '+c.nama+'? Alasannya ikut terhapus.'))return}
+  else{alasan=prompt('Tanda ⛔ untuk '+c.nama+(c.vip?' (tanda VIP ikut dicabut)':'')+'.\n\nAlasan (boleh dikosongkan). Semua akun bisa membacanya:',c.bla||'');if(alasan===null)return}
+  await act({action:'customerHitam',id,alasan,batal:!!batal});cari('cust');
 }
 async function ulMatiCust(id,batal){
   if(!isU())return;const c=(RES.cust&&RES.cust.items||[]).find(x=>x.id===id);
