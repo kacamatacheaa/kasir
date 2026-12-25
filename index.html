@@ -157,7 +157,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #proses>div{opacity:0;transition:opacity .2s;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ddd);border-radius:12px;padding:14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-weight:700;text-align:center;max-width:80%}
 #proses.tampak{background:rgba(0,0,0,.25)}
 #proses.tampak>div{opacity:1}
-#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#hkModal,#mtModal,#psModal,#imModal,#kxModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal,#payModal,#checkout,#resepModal,#aqModal,#bModal,#bnModal,#edModal,#pmModal,#diskModal,#rsModal,#ckModal,#coModal,#thModal,#ktModal,#keModal,#urModal,#tkModal,#mkModal,#hkModal,#mtModal,#psModal,#imModal,#kxModal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 #resepModal>div{max-width:390px}
 #pmModal{z-index:12}
 #stokForm.tutup{display:none}#edModal{padding:12px;align-items:flex-start}#edModal>#edBox{margin-top:max(0px,calc((100vh - 94vh)/2))}
@@ -165,7 +165,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
 #edModal input{font-size:16px}
 @media(max-width:639px){#edModal{padding:4px}#edModal>#edBox{padding:12px 10px;max-height:97vh;margin-top:0}#edModal .vrow{padding:6px}#edModal .vrow input{padding-left:8px;padding-right:6px}}
 @media(min-width:640px){#edModal .vrow .brk{display:none}#edModal .vrow{align-items:flex-end}#edModal .vrow .vf.nm{flex:2 1 0}}
-#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#hkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
+#modal>div,#payModal>div,#checkout>div,#resepModal>div,#aqModal>div,#bModal>div,#bnModal>div,#edModal>div,#pmModal>div,#diskModal>div,#rsModal>div,#ckModal>div,#coModal>div,#thModal>div,#ktModal>div,#keModal>div,#urModal>div,#tkModal>div,#mkModal>div,#hkModal>div,#mtModal>div,#psModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:340px;width:100%;max-height:90vh;overflow:auto}
 #bnModal>div{max-width:560px}
 #imModal>div,#kxModal>div{background:var(--card);padding:16px;border-radius:10px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
 #nota{font-family:ui-monospace,Menlo,monospace;font-size:13px}
@@ -225,6 +225,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         </div>
       </div>
       <button onclick="openCo()" style="width:100%;margin-bottom:8px">+ Custom Order (barang di luar daftar)</button>
+      <button onclick="openMk()" style="width:100%;margin-bottom:8px">Pelunasan nota MOKA</button>
       <input id="q" placeholder="Cari nama atau kode barang…" oninput="cari('kasir')" autocomplete="off">
       <div id="kbar" class="kbar" style="margin-top:8px"></div>
       <div id="list"></div>
@@ -279,6 +280,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div class="tot" id="hari">Rp0</div>
       <div id="perMetode" style="color:var(--mut);font-size:13px;margin-top:2px"></div>
       <div id="untungWrap" class="hide"><h3>Keuntungan hari ini</h3><div class="tot" id="untungHari">Rp0</div><small id="untungKet" style="color:var(--mut)"></small></div>
+      <div id="mkWrap" class="hide"><button class="hbtn" onclick="mkBuka=!mkBuka;mkRender()" style="margin-top:14px"><span id="mkJudul"></span><span class="hm" id="mkJml"></span></button><div id="mkList"></div></div>
       <h3>Transaksi terakhir</h3>
       <div id="batalPend" class="hide"></div>
       <div id="hist"></div>
@@ -830,6 +832,25 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveDisk()" style="flex:1">Terapkan</button><button id="dkHapus" class="del hide" onclick="delDisk()" style="flex:1">Hapus diskon</button><button onclick="closeDisk()" style="flex:1">Batal</button></div>
 </div></div>
 
+<div id="mkModal" class="hide"><div>
+  <b>Pelunasan nota MOKA</b>
+  <small style="color:var(--mut);display:block;margin:4px 0 10px">Untuk nota lama yang dibuat di MOKA. Uangnya masuk ke kas dan rekap metode bayar, tetapi tidak menambah omzet, untung, bonus, dan tidak mengurangi stok.</small>
+  <input id="mk_nama" maxlength="60" placeholder="Nama pelanggan" autocomplete="off">
+  <input id="mk_wa" type="tel" inputmode="tel" placeholder="No. WhatsApp (boleh kosong)" autocomplete="off" style="margin-top:6px">
+  <input id="mk_nota" maxlength="40" placeholder="Nomor nota MOKA" autocomplete="off" style="margin-top:6px">
+  <small style="color:var(--mut);display:block;margin-top:6px">Tanggal nota MOKA (boleh kosong)</small><input id="mk_tgl" type="date">
+  <input id="mk_barang" maxlength="200" placeholder="Barang, mis. Frame Caraza + lensa CRMC (boleh kosong)" autocomplete="off" style="margin-top:6px">
+  <input id="mk_total" type="number" inputmode="numeric" placeholder="Total nota MOKA (Rp)" oninput="mkHitung(1)" style="margin-top:6px">
+  <input id="mk_sudah" type="number" inputmode="numeric" placeholder="Sudah dibayar di MOKA / DP (Rp)" oninput="mkHitung(1)" style="margin-top:6px">
+  <div id="mkSisa" style="margin:8px 0 2px;font-weight:600"></div>
+  <small style="color:var(--mut);display:block">Dibayar sekarang</small><input id="mk_jumlah" type="number" inputmode="numeric" placeholder="Dibayar sekarang (Rp)" oninput="mkHitung(0)">
+  <select id="mk_m" onchange="mkMetode()" style="margin-top:6px"><option value="">Pilih metode pembayaran</option><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
+  <select id="mk_r" class="hide" style="margin-top:6px"></select>
+  <input id="mk_l" class="hide" maxlength="60" placeholder="Tulis metode pembayaran" style="margin-top:6px">
+  <input id="mk_bayar" class="hide" type="number" inputmode="numeric" placeholder="Uang diterima (kosongkan jika pas)" style="margin-top:6px">
+  <div id="mkTerimaW" class="hide"><small style="color:var(--mut);display:block;margin-top:6px">Tanggal uang diterima (khusus master)</small><input id="mk_terima" type="date"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" onclick="mkSimpan()" style="flex:1">Simpan &amp; buat nota</button><button onclick="$('#mkModal').classList.add('hide')" style="flex:1">Batal</button></div>
+</div></div>
 <div id="payModal" class="hide"><div>
   <b id="pTitle"></b>
   <div id="pInfo" style="color:var(--mut);margin:4px 0 10px"></div>
@@ -857,7 +878,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='251226c';
+const VERSI='251226d';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -931,6 +952,7 @@ function viewObj(){
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
   if(tabAktif==='ultah'&&isU()){v.ub=1}
   if(tabAktif==='antri'){v.aq=1}
+  if(tabAktif==='riwayat'){v.mk=1}
   if(tabAktif==='lengkap'){v.lg=1}
   if(tabAktif==='laporan'&&isM()){v.lm=$('#l_bln').value||hariWIB().slice(0,7)}
   if(tabAktif==='riwayat'){const l=[...histBln].filter(m=>!RES.rb[m]);if(l.length)v.rb=l.slice(0,3).join(',')}
@@ -959,6 +981,7 @@ function applyData(j,vk){
   if(j.hasilLaporan)RES.lap=j.hasilLaporan;
   if(j.hasilUltah)RES.ult=j.hasilUltah;
   if(j.hasilAntri)RES.aq=j.hasilAntri;
+  if(j.hasilMoka)RES.moka=j.hasilMoka;
   if(j.hasilLengkap)RES.lg=j.hasilLengkap;
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
   if(j.cekN!==undefined)RES.cekN=j.cekN;
@@ -991,7 +1014,7 @@ function cariTampil(on){
 }
 async function loadView(diam){      // diam: isi lama sudah tampil, perbarui tanpa tulisan 'Memproses'
   const v=viewObj();
-  if(v.pq===undefined&&v.cq===undefined&&!v.pid&&!v.ks&&!v.os&&!v.om&&!v.ub&&!v.aq&&!v.lg&&!v.lm&&!v.rb){cariTampil(false);return}
+  if(v.pq===undefined&&v.cq===undefined&&!v.pid&&!v.ks&&!v.os&&!v.om&&!v.ub&&!v.aq&&!v.lg&&!v.lm&&!v.rb&&!v.mk){cariTampil(false);return}
   const my=++viewSeq;inflight++;cariTampil(!diam);
   try{const j=await api(null,'ringan=1&'+qsOf(v));if(my!==viewSeq)return;applyData(j,v.vk);if(j.ver&&j.ver===svVer)svKey=JSON.stringify(viewObj());renderAll();cariTampil(false)}
   catch(e){err('Gagal memuat: '+e.message);if(my===viewSeq)cariTampil(false)}
@@ -1268,7 +1291,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   cartToggle(false);
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['kasir','stok','riwayat','customer','antri','lengkap','kas','cek','voucher','laporan','ultah','bonus','pack'].forEach(t=>$('#p_'+t).classList.toggle('hide',t!==b.dataset.t));
-  const tKlik=performance.now();tabAktif=b.dataset.t;if(tabAktif!=='pack'&&pkS)pkKamTutup();if(tabAktif==='pack')pkMuat();if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();const kR={stok:'stok',customer:'cust',antri:'aq',lengkap:'lg',kas:'kas',cek:'opn',laporan:'lap',ultah:'ult'}[tabAktif],ada=!!RES[kR],tb=tabAktif;
+  const tKlik=performance.now();tabAktif=b.dataset.t;if(tabAktif!=='pack'&&pkS)pkKamTutup();if(tabAktif==='pack')pkMuat();if(tabAktif==='stok'&&isM())bnpMuat();if(tabAktif==='bonus'){if(!$('#bn_tgl').value)$('#bn_tgl').value=hariWIB();bnMuat()}if(tabAktif==='kas'&&!$('#k_tgl').value)$('#k_tgl').value=hariWIB();if(tabAktif==='laporan'&&!$('#l_bln').value)$('#l_bln').value=hariWIB().slice(0,7);if(tabAktif==='cek'&&(!$('#o_tgl').value||$('#o_tgl').dataset.auto==='1'))$('#o_tgl').value=hariWIB();renderAll();const kR={stok:'stok',customer:'cust',antri:'aq',lengkap:'lg',kas:'kas',cek:'opn',laporan:'lap',ultah:'ult',riwayat:'moka'}[tabAktif],ada=!!RES[kR],tb=tabAktif;
   tlmCatat('Layar digambar: '+tb,performance.now()-tKlik);
   if(ada)tlmCatat('Klik tab '+tb+' (langsung tampil)',performance.now()-tKlik);
   loadView(ada).then(()=>{if(kR&&!ada&&tabAktif===tb&&RES[kR])tlmCatat('Klik tab '+tb+' (menunggu)',performance.now()-tKlik)});
@@ -1631,7 +1654,7 @@ function renderKas(){
   $('#kasSelList').innerHTML=(r.selisihHari||[]).map(x=>`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}</small></div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#kasRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
-    +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai))+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
+    +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai-(s.tunaiMoka||0)))+(s.tunaiMoka?baris('+ Pelunasan nota MOKA (Cash)',rp(s.tunaiMoka)):'')+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
     +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${baris('<b>Perkiraan uang di laci</b>','<b>'+rp(s.perkiraan)+'</b>')}</div>`
     +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>`:'')
     +(!s.awalInfo&&h?'<div class="low" style="margin-top:6px">Kas awal hari ini belum diisi.</div>':'');
@@ -3036,6 +3059,58 @@ async function revalidasiVoucher(){
   renderCheckoutTotals();
 }
 
+// ---------- Pelunasan nota MOKA (aplikasi kasir lama): hanya uang masuk, bukan penjualan ----------
+let mkBuka=false;
+function openMk(){
+  ['nama','wa','nota','tgl','barang','total','sudah','jumlah','bayar','l'].forEach(x=>$('#mk_'+x).value='');$('#mk_m').value='';mkMetode();mkHitung(1);
+  $('#mkTerimaW').classList.toggle('hide',!isM());$('#mk_terima').value=hariWIB();$('#mk_terima').max=hariWIB();
+  $('#mkModal').classList.remove('hide');
+}
+function mkMetode(){const m=metodeUI('#mk_m','#mk_r','#mk_l');$('#mk_bayar').classList.toggle('hide',m!=='Cash')}
+function mkHitung(isi){
+  const t=+$('#mk_total').value||0,s=+$('#mk_sudah').value||0,sisa=t-s;
+  if(isi)$('#mk_jumlah').value=t>0&&sisa>0?sisa:'';
+  const j=+$('#mk_jumlah').value||0;
+  $('#mkSisa').innerHTML=!t?'':sisa<=0?'<span class="low">Yang sudah dibayar harus lebih kecil dari total</span>':'Sisa tagihan '+rp(sisa)+(j>0&&j<sisa?' · setelah ini masih kurang '+rp(sisa-j):'');
+}
+async function mkSimpan(){
+  const v=k=>$('#mk_'+k).value.trim(),total=+v('total'),sudah=+v('sudah')||0,jumlah=+v('jumlah');
+  if(!v('nama'))return alert('Isi nama pelanggan');
+  if(!v('nota'))return alert('Isi nomor nota MOKA');
+  if(!(total>0))return alert('Isi total nota MOKA');
+  if(v('sudah')===''&&!confirm('Kolom "Sudah dibayar di MOKA / DP" kosong. Benar belum pernah dibayar sama sekali?'))return;
+  if(sudah>=total)return alert('Yang sudah dibayar harus lebih kecil dari total nota');
+  if(!(jumlah>0)||jumlah>total-sudah)return alert('Dibayar sekarang harus antara 1 dan sisa tagihan ('+rp(total-sudah)+')');
+  if(v('wa')&&!waValid(normWa(v('wa'))))return alert(WA_PESAN);
+  const mv=metodeVal('#mk_m','#mk_r','#mk_l');if(!mv)return;
+  let bayar=jumlah;if(mv.metode==='Cash'){bayar=+v('bayar')||jumlah;if(bayar<jumlah)return alert('Uang diterima kurang dari jumlah yang dibayar')}
+  const j=await act({action:'mokaBayar',pelanggan:v('nama'),wa:v('wa'),nota:v('nota'),tgl:v('tgl'),barang:v('barang'),total,sudah,jumlah,bayar,metode:mv.metode,rincian:mv.rincian,terima:isM()?v('terima'):undefined});
+  if(j&&j.last&&j.last.moka){$('#mkModal').classList.add('hide');showNota(j.last)}
+}
+function mkRender(){
+  const r=RES.moka,l=(r&&r.items)||[];$('#mkWrap').classList.toggle('hide',!l.length);if(!l.length)return;
+  $('#mkJudul').innerHTML=(mkBuka?'▲':'▼')+' <b>Pelunasan nota MOKA</b>';$('#mkJml').textContent=r.n+' catatan';
+  $('#mkList').innerHTML=!mkBuka?'':l.map(t=>`<div class="item"><div style="flex:1;min-width:0">${esc(t.pelanggan)} · ${rp(t.moka.dibayar)}<small>${new Date(t.waktu).toLocaleString('id-ID')} · nota MOKA ${esc(t.moka.nota)} · ${esc(mtxt(t))} · ${esc(t.kasir)}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':t.sisa>0?' · <span class="low">masih kurang '+rp(t.sisa)+'</span>':' · lunas'}</small></div><button onclick="mkNota('${esc(t.id)}')">Nota</button></div>`).join('');
+}
+function mkNota(id){const t=RES.moka&&RES.moka.items.find(x=>x.id===id);if(t)showNota(t)}
+// Isi nota pelunasan sebagai baris [jenis, kiri, kanan], dipakai untuk layar, printer, dan teks WhatsApp
+function mkIsi(t){
+  const m=t.moka,o=[['w','Nota awal (MOKA): '+m.nota]];
+  if(m.tgl)o.push(['w','Tanggal nota awal: '+m.tgl.split('-').reverse().join('/')]);
+  if(m.barang)o.push(['w','Barang: '+m.barang]);
+  o.push(['s'],['kv','Total nota awal',rp(t.total)]);
+  if(m.sudah>0)o.push(['kv','Sudah dibayar','-'+rp(m.sudah)]);
+  o.push(['b','DIBAYAR',rp(m.dibayar)],['kv',tglPendek(t.waktu)+' '+mtxt(t),'']);
+  if(m.kembali>0)o.push(['kv','Uang diterima',rp(m.diterima)],['kv','Kembali',rp(m.kembali)]);
+  o.push(t.status==='Dibatalkan'?['c','DIBATALKAN']:t.sisa>0?['b','SISA TAGIHAN',rp(t.sisa)]:['c','LUNAS']);
+  return o;
+}
+async function mkBatal(){
+  const t=notaT;if(!t||!t.moka||!isM())return;
+  const a=prompt('Batalkan pelunasan ini? Uangnya dikeluarkan lagi dari kas dan rekap tanggal itu.\n\nTulis alasannya:','');if(a===null)return;
+  if(!a.trim())return alert('Alasan pembatalan wajib diisi');
+  const j=await act({action:'mokaBatal',id:t.id,alasan:a.trim()});if(j&&j.last)showNota(j.last);
+}
 let payId=null;
 function renderPM(){const m=metodeUI('#pm','#prc','#plain');$('#pbayar').classList.toggle('hide',m!=='Cash')}
 function openPay(id){
@@ -3076,6 +3151,11 @@ const tglPendek=ms=>new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digi
 function notaText(t){
   const L=['*'+(cfg.toko||'Toko')+'*','Nota '+t.id,new Date(Number(t.waktu)).toLocaleString('id-ID')];
   if(t.pelanggan)L.push('Pelanggan: '+t.pelanggan);
+  if(t.moka){
+    L[1]='Nota pelunasan '+t.id;L.push('');
+    mkIsi(t).forEach(([k,l,x])=>L.push(k==='s'?'':k==='w'||k==='c'?(k==='c'?'*'+l+'*':l):k==='b'?'*'+l+': '+x+'*':x?l+': '+x:l));
+    L.push('','Salam Sehat dan Sukses Selalu Sobat Cheaa');return L.join('\n');
+  }
   if(t.status==='Dibatalkan')L.push('*** NOTA DIBATALKAN ***');
   L.push('');
   t.items.forEach(i=>{L.push(dn(i));L.push('  '+i.qty+' x '+rp(i.harga)+' = '+rp(i.qty*i.harga));if(i.pot>0)L.push('  Diskon '+dkLabel(i.disk)+': -'+rp(i.pot))});
@@ -3136,11 +3216,14 @@ function escposNota(t,w){
   raw(0x1b,0x40);
   ctr(cfg.toko||'Toko',true);
   sep();
+  if(t.moka)ctr('NOTA PELUNASAN',true);
   wl('Nota '+t.id);ln(new Date(Number(t.waktu)).toLocaleString('id-ID'));
   if(t.kasir)ln('Kasir: '+t.kasir);
   if(t.pelanggan)wl('Pelanggan: '+t.pelanggan);
   if(t.status==='Dibatalkan')ctr('*** NOTA DIBATALKAN ***',true);
   sep();
+  if(t.moka)mkIsi(t).forEach(([k,l,x])=>{if(k==='s')sep();else if(k==='w')wl(l);else if(k==='c')ctr(l,true);else{if(k==='b')bold(1);kv(l,x);if(k==='b')bold(0)}});
+  else{
   t.items.forEach(i=>{wl(dn(i));kv('  '+i.qty+' x '+rp(i.harga),rp(i.qty*i.harga));if(i.pot>0)kv('  Diskon '+dkLabel(i.disk),'-'+rp(i.pot))});
   sep();
   if(t.diskon>0||t.potongan>0){kv('Subtotal',rp(t.total+(t.diskon||0)+(t.potongan||0)));if(t.potongan>0)kv('Diskon barang','-'+rp(t.potongan));if(t.diskon>0)kv('Voucher '+t.voucher,'-'+rp(t.diskon))}
@@ -3154,6 +3237,7 @@ function escposNota(t,w){
   if(Number(t.total)!==0){
     if(Number(t.sisa)>0){bold(1);kv('SISA TAGIHAN',rp(t.sisa));bold(0)}
     else if(t.status!=='Dibatalkan')ctr('LUNAS',true);
+  }
   }
   sep();
   ctr('Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.');
@@ -3216,6 +3300,7 @@ async function simpanGambarNota(){
   alert('Gambar nota tersimpan di HP (folder Download). Buka aplikasi Print Label, lalu pilih gambar tersebut dari galeri/berkas.');
 }
 async function batalNota(){
+  if(notaT&&notaT.moka)return mkBatal();
   const t=notaT;if(!t||!isM())return;
   const a=prompt('Batalkan nota ini? Stok akan dikembalikan dan pembayaran dicatat sebagai pengembalian.\n\nTulis alasan pembatalan (mis. tukar barang):','');
   if(a===null)return;
@@ -3230,6 +3315,12 @@ function showNota(t){
    +t.items.map(i=>`<div>${esc(dn(i))}</div><div class="r"><span>${i.qty} × ${rp(i.harga)}</span><span>${rp(i.qty*i.harga)}</span></div>${i.pot>0?`<div class="r"><span>&nbsp; Diskon ${dkLabel(i.disk)}</span><span>-${rp(i.pot)}</span></div>`:''}`).join('')
    +`<hr>${(t.diskon>0||t.potongan>0)?`<div class="r"><span>Subtotal</span><span>${rp(t.total+(t.diskon||0)+(t.potongan||0))}</span></div>${t.potongan>0?`<div class="r"><span>Diskon barang</span><span>-${rp(t.potongan)}</span></div>`:''}${t.diskon>0?`<div class="r"><span>Voucher ${esc(t.voucher)}</span><span>-${rp(t.diskon)}</span></div>`:''}`:''}<div class="r"><b>Total</b><b>${rp(t.total)}</b></div>${notaBayar(t)}<hr><div style="text-align:center">Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.<br>Salam Sehat dan Sukses Selalu Sobat Cheaa</div>`;
   $('#btnBatal').classList.toggle('hide',!(isM()&&t.status!=='Dibatalkan'));
+  if(t.moka){
+    $('#nota').innerHTML=`<div style="text-align:center"><b>${esc(cfg.toko||'Toko')}</b><br><b>NOTA PELUNASAN</b><br>${d.toLocaleString('id-ID')}<br>${esc(t.id)}${t.kasir?' · '+esc(t.kasir):''}</div><div>Pelanggan: ${esc(t.pelanggan)}</div><hr>`
+      +mkIsi(t).map(([k,l,x])=>k==='s'?'<hr>':k==='w'?`<div>${esc(l)}</div>`:k==='c'?`<hr><div style="text-align:center"><b>${esc(l)}</b></div>`:k==='b'?`<div class="r"><b>${esc(l)}</b><b>${esc(x)}</b></div>`:`<div class="r"><span>${esc(l)}</span><span>${esc(x)}</span></div>`).join('')
+      +(t.batal?`<div>${esc(t.batal)}</div>`:'')+'<hr><div style="text-align:center">Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.<br><br>Salam Sehat dan Sukses Selalu<br>Sobat Cheaa</div>';
+    $('#notaBatal').classList.add('hide');$('#notaMetode').classList.add('hide');$('#modal').classList.remove('hide');return;
+  }
   renderNotaBatal(t);
   {const nm=$('#notaMetode'),ps=t.pembayaran||[],bisa=isM()&&t.status!=='Dibatalkan'&&Number(t.total)>0;
    nm.classList.toggle('hide',!bisa);
@@ -3452,16 +3543,16 @@ async function saveRs(){
 }
 
 function renderHist(){
-  renderBatalPend();
+  renderBatalPend();mkRender();
   const today=new Date().toDateString(),isT=ms=>new Date(Number(ms)).toDateString()===today;
   const hr=D.transaksi.filter(t=>isT(t.waktu)&&t.status!=='Dibatalkan');
   $('#hari').textContent=rp(hr.reduce((s,t)=>s+Number(t.total),0));
   const pm={};(D.pembayaran||[]).filter(x=>isT(x.waktu)).forEach(x=>{pm[x.metode]=(pm[x.metode]||0)+Number(x.jumlah)});
-  const masuk=Object.values(pm).reduce((s,v)=>s+v,0);
+  const masuk=Object.values(pm).reduce((s,v)=>s+v,0),mkIni=(D.pembayaran||[]).filter(x=>isT(x.waktu)&&String(x.transaksi).charAt(0)==='M').reduce((s,x)=>s+Number(x.jumlah),0);
   // akun master: di samping QRIS ditulis jumlah yang diterima bersih setelah biaya admin (per pembayaran QRIS hari ini, nota dibatalkan tidak dihitung)
-  const batalId=new Set((D.transaksi||[]).concat(D.tagihan||[]).filter(t=>t.status==='Dibatalkan').map(t=>t.id));
+  const batalId=new Set((D.transaksi||[]).concat(D.tagihan||[]).filter(t=>t.status==='Dibatalkan').map(t=>t.id).concat((D.pembayaran||[]).filter(x=>String(x.transaksi).charAt(0)==='M'&&Number(x.jumlah)<0).map(x=>x.transaksi)));
   const admQ=isM()?(D.pembayaran||[]).filter(x=>isT(x.waktu)&&x.metode==='QRIS'&&Number(x.jumlah)>0&&!batalId.has(x.transaksi)).reduce((s,x)=>s+qrisAdm(x.jumlah),0):0;
-  $('#perMetode').textContent=masuk?'Uang masuk '+rp(masuk)+': '+Object.entries(pm).map(([k,v])=>k+' '+rp(v)+(k==='QRIS'&&admQ>0?' (diterima bersih '+rp(v-admQ)+')':'')).join(' · '):'';
+  $('#perMetode').textContent=masuk?'Uang masuk '+rp(masuk)+': '+Object.entries(pm).map(([k,v])=>k+' '+rp(v)+(k==='QRIS'&&admQ>0?' (diterima bersih '+rp(v-admQ)+')':'')).join(' · ')+(mkIni?' · termasuk pelunasan nota MOKA '+rp(mkIni)+' (bukan penjualan)':''):'';
   $('#untungWrap').classList.toggle('hide',!isM());
   {const kotor=hr.reduce((s,t)=>s+(Number(t.untung)||0),0),adm=hr.reduce((s,t)=>s+qrisAdmT(t),0);$('#untungHari').textContent=rp(kotor-adm);$('#untungKet').textContent=adm>0?'Sudah dikurangi biaya admin QRIS '+rp(adm)+' (sebelum biaya: '+rp(kotor)+')':''}
   const tg=D.tagihan||[];
