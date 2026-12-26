@@ -552,22 +552,26 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
   <div id="gratisInfo" class="hide" style="margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--accD,var(--acc))">Total Rp0 (diskon 100%). Nota ini dicatat sebagai <b>gratis</b>, tanpa pembayaran.</div>
   <div id="payBox">
   <div style="margin-top:10px"><small style="color:var(--mut)">Metode pembayaran</small>
+        <div id="mtWrap">
         <select id="metode" onchange="renderMetode()"><option value="">Pilih metode pembayaran</option><option>Cash</option><option>Transfer</option><option>QRIS</option><option>EDC</option><option>Lain-lain</option></select>
         <select id="rinci" class="hide" style="margin-top:6px"></select>
         <input id="lain" class="hide" maxlength="60" placeholder="Tulis metode pembayaran" style="margin-top:6px">
-        <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sebagian" onchange="renderMetode()"> Bayar sebagian (DP / cicilan)</label>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sebagian" onchange="if(this.checked)$('#nanti').checked=false;renderMetode()"> Bayar sebagian (DP / cicilan)</label>
         <div id="sbWrap" class="hide">
           <small style="color:var(--mut);display:block;margin-top:6px">Jumlah dibayar sekarang</small>
           <input id="jumlah" type="number" inputmode="numeric" placeholder="Jumlah dibayar sekarang" oninput="renderChange()">
           <small style="color:var(--mut);display:block;margin-top:6px">Pembayaran sebagian: customer di atas wajib dipilih atau diisi.</small>
           <div id="sisaInfo" style="color:var(--mut);margin-top:4px"></div>
         </div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="nanti" onchange="if(this.checked)$('#sebagian').checked=false;renderMetode()"> Bayar nanti (belum bayar sama sekali)</label>
+        <small id="nantiInfo" class="hide" style="display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fff3cd;color:#6b5200"></small>
       </div>
       
   <div class="row" style="margin-top:8px"><input id="bayar" type="number" inputmode="numeric" placeholder="Uang diterima" oninput="renderChange()"></div>
   <div id="kembali" style="margin-top:6px;color:var(--mut)"></div>
   </div>
-  <div class="row" style="margin-top:12px"><button class="pri" onclick="pay()" style="flex:1">Proses pembayaran</button><button onclick="closeCheckout()" style="flex:1">Batal</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="btnBayar" onclick="pay()" style="flex:1">Proses pembayaran</button><button onclick="closeCheckout()" style="flex:1">Batal</button></div>
 </div></div>
 
 <div id="aqModal" class="hide"><div>
@@ -880,7 +884,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='261226c';
+const VERSI='261226d';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1426,6 +1430,7 @@ function renderCart(){
 }
 function renderChange(){
   const t=netTotal(),part=$('#sebagian').checked;
+  if($('#nanti').checked){$('#nantiInfo').textContent='Seluruh '+rp(t)+' menjadi tagihan dan masuk ke daftar Belum lunas. Customer di atas wajib dipilih atau diisi.';$('#kembali').textContent='';return}
   const j=part?Number($('#jumlah').value||0):t;
   $('#sisaInfo').textContent=part&&j>0?(j<t?'Sisa tagihan '+rp(t-j)+' (dibayar nanti)':j===t?'Jumlah sama dengan total: transaksi lunas':'Jumlah melebihi total'):'';
   if($('#metode').value!=='Cash'){$('#kembali').textContent='';return}
@@ -1466,19 +1471,21 @@ function metodeVal(m,r,l){
 }
 function renderMetode(){
   const m=metodeUI('#metode','#rinci','#lain'),part=$('#sebagian').checked;
-  $('#bayar').classList.toggle('hide',m!=='Cash');
+  const nt=$('#nanti').checked;
+  $('#mtWrap').classList.toggle('hide',nt);$('#nantiInfo').classList.toggle('hide',!nt);$('#btnBayar').textContent=nt?'Simpan nota belum dibayar':'Proses pembayaran';
+  $('#bayar').classList.toggle('hide',m!=='Cash'||nt);
   $('#bayar').placeholder=part?'Uang diterima (kosongkan jika pas)':'Uang diterima';
   $('#sbWrap').classList.toggle('hide',!part);
   renderChange();
 }
 function openCheckout(){if(!cartItems().length)return;if(!isM()&&RES.kasAwal===false){alert('Kas awal hari ini belum diisi. Isi dulu di tab Kas, baru bisa berjualan.');document.querySelector('nav button[data-t=kas]').click();return}renderMetode();$('#checkout').classList.remove('hide');renderCPick();revalidasiVoucher();loadView()}
-function closeCheckout(){$('#checkout').classList.add('hide')}
+function closeCheckout(){$('#checkout').classList.add('hide');$('#nanti').checked=false}
 async function pay(){
   if(!isM()&&RES.kasAwal===false){alert('Kas awal hari ini belum diisi. Isi dulu di tab Kas, baru bisa berjualan.');return}
   const items=cartItems();if(!items.length)return alert('Keranjang kosong');
-  const total=netTotal(),gratis=total===0;
-  const mv=gratis?{metode:'Cash',rincian:''}:metodeVal('#metode','#rinci','#lain');if(!mv)return;
-  const part=gratis?false:$('#sebagian').checked;
+  const total=netTotal(),gratis=total===0,nanti=!gratis&&$('#nanti').checked;
+  const mv=gratis||nanti?{metode:'Cash',rincian:''}:metodeVal('#metode','#rinci','#lain');if(!mv)return;
+  const part=gratis||nanti?false:$('#sebagian').checked;
   const cbNama=cBaruOpen?$('#cn_nama').value.trim():'';
   let jumlah=total;
   if(part){
@@ -1487,15 +1494,21 @@ async function pay(){
     if(jumlah>total)return alert('Jumlah melebihi total tagihan');
     if(jumlah<total&&!selCust&&!cbNama)return alert('Pilih atau isi customer supaya sisa tagihan bisa ditagih nanti');
   }
+  if(nanti){
+    if(!selCust&&!cbNama)return alert('Pilih atau isi customer dulu, supaya jelas siapa yang harus ditagih');
+    if(!confirm('Simpan nota '+rp(total)+' atas nama '+(selCust?selCust.nama:cbNama)+' TANPA pembayaran?\n\nStok berkurang, dan seluruhnya masuk ke daftar Belum lunas.'))return;
+    jumlah=0;
+  }
   let bayar=jumlah;
-  if(gratis)bayar=0;
+  if(gratis||nanti)bayar=0;
   else if(mv.metode==='Cash'){const b=Number($('#bayar').value||0);bayar=b||jumlah;if(bayar<jumlah)return alert('Uang diterima kurang dari jumlah yang dibayar')}
   const body={action:'sale',items,total,jumlah,bayar,metode:mv.metode,rincian:mv.rincian};   // items memuat diskon per barang (dihitung ulang server)
+  if(nanti){body.nanti=1;body.metode='';body.rincian=''}
   if(vch)body.voucher=vch.kode;
   if(selCust){body.cid=selCust.id;body.cnama=selCust.nama;body.cwa=selCust.wa||''}      // nama dan nomor dipakai kalau file customer sedang tidak bisa dibuka
   else if(cbNama)body.cbaru={nama:cbNama,wa:$('#cn_wa').value.trim()};
   const j=await act(body);
-  if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last);aqTanya(j.antriJual)}
+  if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#nanti').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last);aqTanya(j.antriJual)}
 }
 
 // ---------- Ukuran mata ----------
@@ -3181,9 +3194,12 @@ async function submitPay(){
   if(j&&j.last){closePay();showNota(j.last)}
 }
 
+// Bayar nanti: belum ada satu pun pembayaran
+const blmBayar=t=>t.status!=='Dibatalkan'&&Number(t.total)>0&&Number(t.sisa)>=Number(t.total);
 function notaBayar(t){
   const ps=t.pembayaran||[];
   if(Number(t.total)===0)return t.status==='Dibatalkan'?'':'<hr><div style="text-align:center"><b>GRATIS</b></div>';
+  if(!ps.length&&blmBayar(t))return `<hr><div style="text-align:center"><b>BELUM DIBAYAR</b></div><div class="r"><b>SISA TAGIHAN</b><b>${rp(t.sisa)}</b></div>`;
   if(!ps.length)return (t.metode?`<div class="r"><span>Metode</span><span>${esc(mtxt(t))}</span></div>`:'')+`<div class="r"><span>Bayar</span><span>${rp(t.bayar)}</span></div><div class="r"><span>Kembali</span><span>${rp(t.kembali)}</span></div>`;
   const tg=ms=>new Date(Number(ms)).toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit'});
   let h=ps.map(x=>`<div class="r"><span>${tg(x.waktu)} ${esc(mtxt(x))}</span><span>${rp(x.jumlah)}</span></div>`).join('');
@@ -3216,6 +3232,7 @@ function notaText(t){
     const kb=ps.reduce((s,x)=>s+Number(x.kembali||0),0);if(kb>0)L.push('Kembali: '+rp(kb));
   }else if(t.metode)L.push('Metode: '+mtxt(t));
   if(Number(t.total)===0);
+  else if(blmBayar(t))L.push('*BELUM DIBAYAR*','*Sisa tagihan: '+rp(t.sisa)+'*');
   else if(Number(t.sisa)>0)L.push('*Sisa tagihan: '+rp(t.sisa)+'*');else if(t.status!=='Dibatalkan')L.push('LUNAS');
   L.push('','Barang Yang Sudah Dibeli Tidak Dapat Ditukar Atau Dikembalikan.','Salam Sehat dan Sukses Selalu Sobat Cheaa');
   return L.join('\n');
@@ -3282,6 +3299,7 @@ function escposNota(t,w){
     const kb=ps.reduce((a,x)=>a+Number(x.kembali||0),0);if(kb>0)kv('Kembali',rp(kb));
   }else if(t.metode)kv('Metode',mtxt(t));
   if(Number(t.total)!==0){
+    if(blmBayar(t))ctr('BELUM DIBAYAR',true);
     if(Number(t.sisa)>0){bold(1);kv('SISA TAGIHAN',rp(t.sisa));bold(0)}
     else if(t.status!=='Dibatalkan')ctr('LUNAS',true);
   }
@@ -3369,7 +3387,7 @@ function showNota(t){
     $('#notaBatal').classList.add('hide');$('#notaMetode').classList.add('hide');$('#modal').classList.remove('hide');return;
   }
   renderNotaBatal(t);
-  {const nm=$('#notaMetode'),ps=t.pembayaran||[],bisa=isM()&&t.status!=='Dibatalkan'&&Number(t.total)>0;
+  {const nm=$('#notaMetode'),ps=t.pembayaran||[],bisa=isM()&&t.status!=='Dibatalkan'&&Number(t.total)>0&&!blmBayar(t);
    nm.classList.toggle('hide',!bisa);
    if(bisa){
      const baris=ps.length?ps:(t.metode?[{id:'',waktu:t.waktu,metode:t.metode,rincian:t.rincian,jumlah:t.total}]:[]);
@@ -3607,7 +3625,7 @@ function renderHist(){
   const tg=D.tagihan||[];
   $('#tagihWrap').classList.toggle('hide',!tg.length);
   $('#tagihTotal').textContent=tg.length?'· total '+rp(tg.reduce((s,t)=>s+Number(t.sisa),0)):'';
-  const tRow=t=>`<div class="item"><div>${esc(t.pelanggan||'(tanpa nama)')}<small>${new Date(Number(t.waktu)).toLocaleDateString('id-ID')} · total ${rp(t.total)} · <span class="low">sisa ${rp(t.sisa)}</span></small></div><div class="row"><button class="pri" onclick="openPay('${t.id}')">Bayar</button>${t.wa?`<button onclick="waTagih('${t.id}')">WA</button>`:''}<button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`;
+  const tRow=t=>`<div class="item"><div>${esc(t.pelanggan||'(tanpa nama)')}<small>${new Date(Number(t.waktu)).toLocaleDateString('id-ID')} · total ${rp(t.total)} · <span class="low">${blmBayar(t)?'<b>belum dibayar</b>, ':''}sisa ${rp(t.sisa)}</span>${t.kasir?' · kasir '+esc(t.kasir):''}</small></div><div class="row"><button class="pri" onclick="openPay('${t.id}')">Bayar</button>${t.wa?`<button onclick="waTagih('${t.id}')">WA</button>`:''}<button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`;
   const tBln={};tg.forEach(t=>{const m=new Date(Number(t.waktu)+7*36e5).toISOString().slice(0,7);(tBln[m]=tBln[m]||[]).push(t)});
   const BLN2=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   $('#tagih').innerHTML=Object.keys(tBln).sort().reverse().map(m=>{
@@ -3618,7 +3636,7 @@ function renderHist(){
   D.transaksi.forEach(t=>{if(t.status==='Dibatalkan')return;const k=hk(t.waktu);(hs[k]=hs[k]||{n:0,t:0});hs[k].n++;hs[k].t+=Number(t.total)||0});
   let hprev='';
   const hRow=t=>{const k=hk(t.waktu);let sep='';if(k!==hprev){hprev=k;const r=hs[k]||{n:0,t:0};sep=`<div class="hsep"><b>${new Date(Number(t.waktu)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b><span>${r.n} nota · ${rp(r.t)}</span></div>`}
-    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${pbMenunggu(t.id)?' · <span class="low">⏳ pengajuan batal</span>':''}${t.sisa>0?' · <span class="low">sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
+    return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?' · diskon '+rp(t.potongan):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${pbMenunggu(t.id)?' · <span class="low">⏳ pengajuan batal</span>':''}${t.sisa>0?' · <span class="low">'+(blmBayar(t)?'belum dibayar, ':'')+'sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
   const bi=hariWIB().slice(0,7),mk=t=>hk(t.waktu).slice(0,7);
   const hIni=D.transaksi.filter(t=>isT(t.waktu)),hBulan=D.transaksi.filter(t=>!isT(t.waktu)&&mk(t)===bi);
   hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">Belum ada transaksi hari ini.</p>';
