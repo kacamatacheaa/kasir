@@ -247,7 +247,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
         <small id="f_bnInfo" style="display:block;color:var(--mut);margin-top:4px"></small>
         <div class="fld" style="margin-top:6px"><small>Bonus per barang (Rp). Kosongkan jika ikut aturan kategori di tab Bonus.</small><input id="f_bnn" type="number" inputmode="numeric" placeholder="Kosong = ikut aturan"></div>
       </div>
-      <div class="row" style="margin:4px 0 8px"><button onclick="addVarBtn()">+ Tambah varian</button></div>
+      <div class="row" style="margin:4px 0 8px"><button onclick="addVarBtn(this)">+ Tambah varian</button></div>
       <div class="grid">
         <div class="fld"><small>Harga jual</small><input id="f_harga" type="number" inputmode="numeric" placeholder="Harga jual"></div>
         <div class="fld"><small>Harga asli / modal</small><input id="f_modal" type="number" inputmode="numeric" placeholder="Harga asli (modal)"></div>
@@ -880,7 +880,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='261226b';
+const VERSI='261226c';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -3478,7 +3478,8 @@ function addVar(n,st,m,h){
 }
 // tombol "+ Tambah varian": varian pertama otomatis memakai harga jual, modal, dan stok yang sudah diketik di kolom utama;
 // varian berikutnya menyalin harga jual, modal, dan stok dari varian sebelumnya
-function addVarBtn(){
+function addVarBtn(b){
+  const y0=b.getBoundingClientRect().top;
   const rows=document.querySelectorAll('.vrow');
   if(!rows.length){
     const h=$('#f_harga').value,m=$('#f_modal').value,st=$('#f_stok').value;
@@ -3488,7 +3489,8 @@ function addVarBtn(){
     const l=rows[rows.length-1],h=l.querySelector('.vh').value,m=l.querySelector('.vm').value,st=l.querySelector('.vs').value;
     addVar('',st===''?undefined:+st,m===''?null:+m,h===''?null:+h);
   }
-  const v=document.querySelectorAll('.vrow .vn');v[v.length-1].focus();
+  // kursor tidak dipindah ke kolom baru, dan tombolnya tetap di tempat, supaya bisa diklik berkali-kali
+  const d=b.getBoundingClientRect().top-y0;if(d){let e=b.parentElement;while(e&&!(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY)))e=e.parentElement;(e||window).scrollBy(0,d)}
 }
 ['f_kat','f_nama'].forEach(i=>['input','change','blur'].forEach(e=>$('#'+i).addEventListener(e,bnpAutoForm)));$('#f_bn').addEventListener('change',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});$('#f_bnn').addEventListener('input',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});
 function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
