@@ -243,6 +243,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <p class="fld"><small>Kategori (kelompok produk, mis. Frame, Lensa, Sunglasses)</small><input id="f_kat" list="katList" maxlength="30" autocomplete="off" placeholder="Kategori (mis. Frame, Lensa, Sunglasses)"></p>
       <datalist id="katList"></datalist>
       <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_cs" style="margin-top:2px"><span>Saat Cek stok, <b>hanya cek varian yang terjual</b> (varian lain produk ini tidak wajib dihitung)</span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 8px;font-size:13px"><input type="checkbox" id="f_mn" style="margin-top:2px"><span><b>Boleh dijual sampai stok minus</b> (barangnya bisa dipinjam dari tempat lain). Kasir tetap diberi peringatan. Berlaku untuk semua varian produk ini</span></label>
       <div id="f_bnWrap" class="hide" style="margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px">
         <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="f_bn" style="width:22px;height:22px;flex:none"><b>Dapat bonus penjualan karyawan</b></label>
         <small id="f_bnInfo" style="display:block;color:var(--mut);margin-top:4px"></small>
@@ -551,6 +552,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     </div>
   </div>
   <div id="gratisInfo" class="hide" style="margin:6px 0 4px;padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--accD,var(--acc))">Total Rp0 (diskon 100%). Nota ini dicatat sebagai <b>gratis</b>, tanpa pembayaran.</div>
+  <div id="mnInfo" class="hide" style="margin:8px 0;padding:8px 10px;border:1px solid #b3261e;border-radius:8px;color:#b3261e;font-size:13px;overflow-wrap:anywhere"></div>
   <div id="payBox">
   <div style="margin-top:10px"><small style="color:var(--mut)">Metode pembayaran</small>
         <div id="mtWrap">
@@ -886,7 +888,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='281226a';
+const VERSI='281226b';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -976,7 +978,7 @@ function lpCari(q,kat,lim){      // aturan dan urutannya sama persis dengan penc
   if(!hit){
     const tk=String(q||'').slice(0,80).toLowerCase().split(/\s+/).filter(Boolean),k=String(kat||'__semua'),kl=k.toLowerCase(),q1=tk.join(' ');hit=[];
     LP.l.forEach((x,i)=>{
-      if(k==='__none'){if(x.kt)return}else if(k!=='__semua'&&x.kt!==kl)return;
+      if(k==='__minus'){if(!minusAda(x.p))return}else if(k==='__none'){if(x.kt)return}else if(k!=='__semua'&&x.kt!==kl)return;
       let rank=9;
       if(tk.length){
         let hay=x.id+' '+x.nm+' '+x.kt,vv=false;
@@ -1193,7 +1195,7 @@ function cepatBisa(b){return ['sale','opname','antriSimpan','antriStatus','saveC
 let tsT=null;
 function tersimpan(on){clearTimeout(tsT);$('#tersimpan').classList.toggle('hide',!on);if(on)tsT=setTimeout(()=>tersimpan(false),30000)}
 function lpKurang(id,vr,n){      // stok di layar langsung berkurang; potongannya ditandai supaya angka dari server pasti menggantikannya
-  const e=LP.l.find(y=>y.p.id===String(id));if(e)LP.pot[e.k].h='x';
+  const e=LP.l.find(y=>y.p.id===String(id));if(e){LP.pot[e.k].h='x';mnC.v=-1}
   new Set([PC[id],e&&e.p]).forEach(p=>{if(!p)return;const x=(p.varian||[]).find(y=>y.n===vr);if(x){if(x.s<TAK)x.s-=n}if((x||!(p.varian||[]).length)&&p.stok<TAK)p.stok-=n});
 }
 function langsungTampil(b,j){
@@ -1489,12 +1491,15 @@ function katList(){
   return k;
 }
 const katN=k=>{const x=(D.kat.list||[]).find(y=>y[0].toLowerCase()===String(k).toLowerCase());return x?x[1]:0};
-const validKat=k=>k==='__semua'||(k==='__none'&&D.kat.none>0)||katList().some(x=>x.toLowerCase()===String(k).toLowerCase());
+const minusAda=p=>(p.varian||[]).length?p.varian.some(v=>v.s<0):p.stok<0;
+let mnC={v:-1,n:0};const minusN=()=>{if(!LP.ada)return 0;if(mnC.v!==LP.v)mnC={v:LP.v,n:LP.l.reduce((a,x)=>a+(minusAda(x.p)?1:0),0)};return mnC.n};
+const validKat=k=>k==='__semua'||k==='__minus'||(k==='__none'&&D.kat.none>0)||katList().some(x=>x.toLowerCase()===String(k).toLowerCase());
 function chipsHtml(active,fn,semua){
   const ks=katList(),none=D.kat.none||0;
   let h=semua?`<button class="chip ${active==='__semua'?'on':''}" onclick="${fn}('__semua')">Semua (${D.kat.total})</button>`:'';
   ks.forEach(k=>{h+=`<button class="chip ${active&&String(active).toLowerCase()===k.toLowerCase()?'on':''}" onclick="${fn}('${enc(k)}')">${esc(k)} (${katN(k)})</button>`});
   if(none&&(ks.length||!semua))h+=`<button class="chip ${active==='__none'?'on':''}" onclick="${fn}('__none')">${KAT_NONE} (${none})</button>`;
+  if(semua&&(minusN()||active==='__minus'))h=`<button class="chip ${active==='__minus'?'on':''}" style="border-color:#b3261e;${active==='__minus'?'':'color:#b3261e'}" onclick="${fn}('__minus')">⚠ Stok minus (${minusN()})</button>`+h;
   return h;
 }
 function pilihKat(e){const k=decodeURIComponent(e);katAktif=(katAktif&&katAktif.toLowerCase()===k.toLowerCase())?null:k;$('#q').value='';RES.kasir=null;LIM.kasir=40;renderList();loadView()}
@@ -1515,9 +1520,9 @@ function updKatList(){
 function itemHtml(p,tag){
   const vs=p.varian||[],t=tag&&katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:'';
   const kd=kodeOf(p)?`<span class="mono">${esc(kodeOf(p))}</span> · `:'';
-  if(!vs.length)return `<div class="item"><div>${esc(p.nama)}<small>${t}${kd}${rp(p.harga)} · stok <span class="${p.stok<=p.min?'low':''}">${stk(p.stok)}</span></small></div><button onclick="add('${p.id}','')" ${p.stok<1?'disabled':''}>Tambah</button></div>`;
+  if(!vs.length)return `<div class="item"><div>${esc(p.nama)}<small>${t}${kd}${rp(p.harga)} · stok <span class="${p.stok<=p.min?'low':''}">${stk(p.stok)}</span>${p.mn&&p.stok<1?' · boleh minus':''}</small></div><button onclick="add('${p.id}','')" ${p.stok<1&&!p.mn?'disabled':''}>Tambah</button></div>`;
   const vw=Math.min(310,Math.round(Math.max(...vs.map(v=>(v.n+' · '+rp(vh(p,v))+' ('+stk(v.s)+')').length))*7.6)+30);
-  return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${t}${kd}${rng(p)} · ${vs.some(v=>v.s>=TAK)?'stok tak terhingga':'total stok '+p.stok}</small></div><div class="vgrid" style="--vw:${vw}px">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1?'disabled':''}>${esc(v.n)} · <span class="hg">${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${stk(v.s)})</span></span></button>`).join('')}</div></div>`;
+  return `<div class="item" style="display:block"><div>${esc(p.nama)}<small>${t}${kd}${rng(p)} · ${vs.some(v=>v.s>=TAK)?'stok tak terhingga':'total stok '+p.stok}${p.mn?' · boleh minus':''}</small></div><div class="vgrid" style="--vw:${vw}px">${vs.map(v=>`<button onclick="add('${p.id}','${enc(v.n)}')" ${v.s<1&&!p.mn?'disabled':''}>${esc(v.n)} · <span class="hg">${rp(vh(p,v))} <span class="${v.s<=p.min?'low':''}">(${stk(v.s)})</span></span></button>`).join('')}</div></div>`;
 }
 function moreBtn(r,sc){return r&&r.total>r.items.length?`<button onclick="lebih('${sc}')" style="width:100%;margin-top:8px">Tampilkan lebih banyak (${r.items.length} dari ${r.total})</button>`:''}
 function renderList(){
@@ -1538,15 +1543,27 @@ function renderList(){
   }
   $('#list').innerHTML=h;$('#listMore').innerHTML=more;
 }
+// Barang bertanda "boleh minus": boleh melebihi stok setelah kasir menyetujui peringatannya (sekali per barang di keranjang)
+let mnOk=new Set();
+const mnTeks=(p,vr,n)=>p.nama+(vr?' - '+vr:'')+': stok '+avail(p,vr)+', dijual '+n+', stok menjadi '+(avail(p,vr)-n);
+function bolehJual(p,vr,n){
+  if(n<=avail(p,vr))return true;
+  if(!p||!p.mn){alert('Stok tidak cukup');return false}
+  const k=ck(p.id,vr);if(mnOk.has(k))return true;
+  if(!confirm('⚠ STOK TIDAK CUKUP\n\n'+mnTeks(p,vr,n)+'.\n\nPastikan barangnya sudah ada atau bisa dipinjam dulu dari tempat lain. Tetap jual?'))return false;
+  mnOk.add(k);return true;
+}
+const lebihStok=()=>Object.entries(cart).map(([k,n])=>{const x=k.indexOf('|'),p=findP(k.slice(0,x)),vr=k.slice(x+1);return p&&p.mn&&n>avail(p,vr)?{k,p,vr,n}:null}).filter(Boolean);
 function add(id,e){
   const vr=decodeURIComponent(e),k=ck(id,vr);
-  if((cart[k]||0)+1>avail(findP(id),vr))return alert('Stok tidak cukup');
+  if(!bolehJual(findP(id),vr,(cart[k]||0)+1))return;
   cart[k]=(cart[k]||0)+1;renderCart();
 }
 function chg(e,d){
   const k=decodeURIComponent(e),x=k.indexOf('|');
-  const av=avail(findP(k.slice(0,x)),k.slice(x+1));
-  cart[k]=Math.min((cart[k]||0)+d,av);
+  const p=findP(k.slice(0,x)),vr=k.slice(x+1),av=avail(p,vr),n=(cart[k]||0)+d;
+  if(d>0&&p&&p.mn){if(!bolehJual(p,vr,n))return;cart[k]=n}
+  else cart[k]=p&&p.mn?n:Math.min(n,av);
   if(cart[k]<=0){delete cart[k];delete cdisc[k]}
   renderCart();
 }
@@ -1578,8 +1595,10 @@ function cartToggle(b){
   $('#cartModal').classList.toggle('hide',!b);
 }
 function renderCart(){
-  const it=cartItems();
-  $('#cart').innerHTML=it.length?it.map(i=>{const k=enc(ik(i));return `<div class="item citem"><div style="min-width:0"><span class="cn">${esc(dn(i))}</span><small>${rp(i.harga)} × ${i.qty} = ${rp(i.harga*i.qty)}</small>${i.pot>0?`<small class="dk">Diskon ${dkLabel(i.disk)}: −${rp(i.pot)} → ${rp(i.harga*i.qty-i.pot)}</small>`:''}</div><div class="row"><button onclick="openDisk('${k}')" class="${i.pot>0?'dk':''}">${i.pot>0?'Diskon ✓':'Diskon'}</button>${i.custom?`<button onclick="chgC(${i.cn},-1)">−</button><button onclick="chgC(${i.cn},1)">+</button>`:`<button onclick="chg('${k}',-1)">−</button><button onclick="chg('${k}',1)">+</button>`}</div></div>`}).join(''):'<p style="color:var(--mut)">Keranjang kosong.</p>';
+  const it=cartItems(),mnL=lebihStok(),mnK=new Set(mnL.map(x=>x.k));
+  mnOk.forEach(k=>{if(!cart[k])mnOk.delete(k)});
+  $('#mnInfo').classList.toggle('hide',!mnL.length);$('#mnInfo').innerHTML=mnL.length?'<b>⚠ Barang pinjaman</b><br>'+mnL.map(x=>esc(mnTeks(x.p,x.vr,x.n))).join('<br>'):'';
+  $('#cart').innerHTML=it.length?it.map(i=>{const k=enc(ik(i));return `<div class="item citem"><div style="min-width:0"><span class="cn">${esc(dn(i))}</span><small>${rp(i.harga)} × ${i.qty} = ${rp(i.harga*i.qty)}</small>${mnK.has(ik(i))?`<small class="low">⚠ Melebihi stok, stok menjadi ${avail(findP(i.id),i.vr)-i.qty}</small>`:''}${i.pot>0?`<small class="dk">Diskon ${dkLabel(i.disk)}: −${rp(i.pot)} → ${rp(i.harga*i.qty-i.pot)}</small>`:''}</div><div class="row"><button onclick="openDisk('${k}')" class="${i.pot>0?'dk':''}">${i.pot>0?'Diskon ✓':'Diskon'}</button>${i.custom?`<button onclick="chgC(${i.cn},-1)">−</button><button onclick="chgC(${i.cn},1)">+</button>`:`<button onclick="chg('${k}',-1)">−</button><button onclick="chg('${k}',1)">+</button>`}</div></div>`}).join(''):'<p style="color:var(--mut)">Keranjang kosong.</p>';
   const tt=rp(it.reduce((s,i)=>s+i.harga*i.qty-i.pot,0));
   $('#total').textContent=tt;$('#cartTotal2').textContent=tt;
   const nb=it.reduce((s,i)=>s+i.qty,0);
@@ -1644,6 +1663,7 @@ function closeCheckout(){$('#checkout').classList.add('hide');$('#nanti').checke
 async function pay(){
   if(!isM()&&RES.kasAwal===false){alert('Kas awal hari ini belum diisi. Isi dulu di tab Kas, baru bisa berjualan.');return}
   const items=cartItems();if(!items.length)return alert('Keranjang kosong');
+  const mnB=lebihStok();for(const x of mnB)if(!bolehJual(x.p,x.vr,x.n))return;      // stok berubah setelah barang masuk keranjang: tanya lagi
   const total=netTotal(),gratis=total===0,nanti=!gratis&&$('#nanti').checked;
   const mv=gratis||nanti?{metode:'Cash',rincian:''}:metodeVal('#metode','#rinci','#lain');if(!mv)return;
   const part=gratis||nanti?false:$('#sebagian').checked;
@@ -1669,8 +1689,10 @@ async function pay(){
   let plk=null;
   if(selCust){body.cid=selCust.id;plk={cnama:selCust.nama,cwa:selCust.wa||'',crw:lcRw(selCust.id)}}      // nama dan nomor dipakai kalau file customer sedang tidak bisa dibuka
   else if(cbNama)body.cbaru={nama:cbNama,wa:$('#cn_wa').value.trim()};
+  if(mnB.length)plk={...(plk||{}),minus:1};
   const j=await act(body,plk);
-  if(j&&j.last){cart={};cdisc={};customs=[];$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#nanti').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last);aqTanya(j.antriJual)}
+  if(!j){svVer=null;segera=true}
+  if(j&&j.last){cart={};cdisc={};customs=[];mnOk=new Set();$('#bayar').value='';$('#metode').value='';$('#lain').value='';$('#sebagian').checked=false;$('#nanti').checked=false;$('#jumlah').value='';clearCust();lepasVoucher();renderMetode();renderCart();closeCheckout();showNota(j.last);aqTanya(j.antriJual)}
 }
 
 // ---------- Ukuran mata ----------
@@ -2083,24 +2105,26 @@ function openCkProd(id){
   openCk({id:p.id,nama:p.nama,vars:null,vr:'',stok:p.stok});
 }
 // Cek semua varian sekaligus
+// Stok minus = barang pinjaman yang belum dikembalikan. Di toko jumlahnya seharusnya 0, dan itu dihitung cocok (minusnya tetap).
+const fO=s=>Math.max(0,Number(s)||0),fKet=s=>s<0?' (minus: di toko seharusnya 0, barang pinjaman jangan dihitung)':'';
 function openCkMulti(p,vs,semua){
   const l=vs.filter(x=>x.s<TAK);
   if(!l.length)return alert('Semua varian bertanda stok tak terhingga, tidak perlu dicek stok');
   ckS={id:p.id,nama:p.nama,multi:l,semua:!!semua};ckSign=0;
   $('#ckTitle').textContent='Cek stok: '+p.nama;$('#ckInfo').textContent=l.length+' varian';
   $('#ckVar').classList.add('hide');$('#ckFisik').classList.add('hide');$('#ckPrev').innerHTML='';$('#ckMulti').classList.remove('hide');
-  $('#cmList').innerHTML=l.map((x,i)=>`<div class="cm" data-i="${i}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.n)||'(tanpa nama)'}<small style="display:block;color:var(--mut)">stok aplikasi ${x.s}</small></span><input class="cmf" type="number" inputmode="numeric" min="0" oninput="cmIn(${i})" style="width:90px;flex:0 0 90px"></div><div class="cmx hide" style="margin-top:4px"><div class="cmt" style="font-size:13px;margin-bottom:4px"></div><select class="cma" onchange="cmAl(${i})"></select><div class="cmp hide" style="margin-top:4px"><button type="button" onclick="psBuka(${i})" style="width:100%">Pilih barang yang tertukar di nota…</button><div class="cmpt" style="margin-top:4px;font-size:13px"></div></div></div></div>`).join('');
+  $('#cmList').innerHTML=l.map((x,i)=>`<div class="cm" data-i="${i}" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="row" style="align-items:center;gap:8px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.n)||'(tanpa nama)'}<small style="display:block;color:var(--mut)">stok aplikasi ${x.s}${fKet(x.s)}</small></span><input class="cmf" type="number" inputmode="numeric" min="0" oninput="cmIn(${i})" style="width:90px;flex:0 0 90px"></div><div class="cmx hide" style="margin-top:4px"><div class="cmt" style="font-size:13px;margin-bottom:4px"></div><select class="cma" onchange="cmAl(${i})"></select><div class="cmp hide" style="margin-top:4px"><button type="button" onclick="psBuka(${i})" style="width:100%">Pilih barang yang tertukar di nota…</button><div class="cmpt" style="margin-top:4px;font-size:13px"></div></div></div></div>`).join('');
   $('#ckKet').value='';$('#ckFoto').value='';ckFotoData='';$('#ckFotoPrev').classList.add('hide');kamReset('ck');
   $('#ckAlasanWrap').classList.add('hide');$('#ckAlasan').classList.add('hide');
   $('#ckModal').classList.remove('hide');cmSum();
 }
 function cmRow(i){return document.querySelector('#cmList .cm[data-i="'+i+'"]')}
 function cmSama(){
-  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf');if(f.value==='')f.value=x.s;cmIn(i)});
+  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf');if(f.value==='')f.value=fO(x.s);cmIn(i)});
 }
 function cmIn(i){
   const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value,bx=r.querySelector('.cmx'),sel=r.querySelector('.cma'),t=r.querySelector('.cmt');
-  if(f===''||!Number.isInteger(+f)||+f<0||+f===x.s){bx.classList.add('hide');sel.dataset.sg='0';cmSum();return}
+  if(f===''||!Number.isInteger(+f)||+f<0||+f===fO(x.s)){bx.classList.add('hide');sel.dataset.sg='0';cmSum();return}
   const d=+f-x.s,sg=d>0?1:-1;
   t.innerHTML=`Selisih <b class="${d<0?'low':''}">${d>0?'+':''}${d}</b> · stok menjadi <b>${+f}</b>`;
   bx.classList.remove('hide');
@@ -2115,7 +2139,7 @@ function ckFotoTeks(){$('#ckFotoLbl').innerHTML=isM()?'Foto bukti barang (opsion
 function cmSum(){
   ckFotoTeks();
   let ok=0,beda=0;
-  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf').value;if(f===''||!Number.isInteger(+f)||+f<0)return;+f===x.s?ok++:beda++});
+  ckS.multi.forEach((x,i)=>{const f=cmRow(i).querySelector('.cmf').value;if(f===''||!Number.isInteger(+f)||+f<0)return;+f===fO(x.s)?ok++:beda++});
   $('#ckPrev').innerHTML=`<small style="color:var(--mut)">${ok} oke · ${beda} selisih</small>`;
   const b=beda>0;$('#ckAlasanWrap').classList.toggle('hide',!b);$('#ckAlasan').classList.add('hide');
 }
@@ -2469,10 +2493,10 @@ function psTampil(items){
   const kandidat=[];
   l.forEach(p=>{
     const vs=(p.varian||[]).filter(x=>Number(x.s)<TAK);
-    if(vs.length)vs.forEach(x=>kandidat.push({id:p.id,nama:p.nama,vr:x.n,stok:x.s}));
-    else if(Number(p.stok)<TAK)kandidat.push({id:p.id,nama:p.nama,vr:'',stok:p.stok});
+    if(vs.length)vs.forEach(x=>kandidat.push({id:p.id,nama:p.nama,vr:x.n,stok:x.s,mn:p.mn}));
+    else if(Number(p.stok)<TAK)kandidat.push({id:p.id,nama:p.nama,vr:'',stok:p.stok,mn:p.mn});
   });
-  const ok=kandidat.filter(x=>!(x.id===me.id&&String(x.vr)===String(me.vr))&&(me.d>0?x.stok>=me.d:true));
+  const ok=kandidat.filter(x=>!(x.id===me.id&&String(x.vr)===String(me.vr))&&(me.d>0?x.stok>=me.d||x.mn:true));
   window._psK=ok;
   $('#psList').innerHTML=(items?'':'<small style="color:var(--mut)">Varian lain dari barang ini (atau ketik nama barang lain di atas)</small>')+
     (ok.length?ok.map((x,n)=>`<div class="item" style="margin:3px 0;cursor:pointer" onclick="psPilih(${n})"><span>${esc(x.nama)}${x.vr?' - '+esc(x.vr):''}<small style="display:block;color:var(--mut)">stok aplikasi ${x.stok}</small></span></div>`).join(''):'<div style="color:var(--mut);padding:8px 0">Tidak ada barang yang cocok</div>');
@@ -2491,10 +2515,10 @@ function ckCur(){
 }
 function renderCk(){
   const c=ckCur();if(!c)return;
-  $('#ckInfo').textContent='Stok di aplikasi: '+c.s;
+  $('#ckInfo').textContent='Stok di aplikasi: '+c.s+fKet(c.s);
   const f=$('#ckFisik').value,wrap=$('#ckAlasanWrap');
   if(f===''||!Number.isInteger(+f)||+f<0){$('#ckPrev').innerHTML='<small style="color:var(--mut)">Isi jumlah barang yang sebenarnya (hitung langsung).</small>';wrap.classList.add('hide');ckSign=0;return}
-  if(+f===c.s){$('#ckPrev').innerHTML='Sama dengan stok di aplikasi, dicatat sebagai <b>Stok oke</b>.';wrap.classList.add('hide');ckSign=0;return}
+  if(+f===fO(c.s)){$('#ckPrev').innerHTML=c.s<0?'Cocok: barangnya memang kosong, stok tetap '+c.s+' sampai barang pinjaman diganti. Dicatat sebagai <b>Stok oke</b>.':'Sama dengan stok di aplikasi, dicatat sebagai <b>Stok oke</b>.';wrap.classList.add('hide');ckSign=0;return}
   const d=+f-c.s,sg=d>0?1:-1;
   $('#ckPrev').innerHTML=`Selisih <b class="${d<0?'low':''}">${d>0?'+':''}${d}</b> · stok di aplikasi akan menjadi <b>${+f}</b>`;
   wrap.classList.remove('hide');
@@ -2527,7 +2551,7 @@ async function saveCkMulti(){
     const x=ckS.multi[i],r=cmRow(i),f=r.querySelector('.cmf').value;if(f===''){if(ckS.semua)return alert((x.n||'(tanpa nama)')+': isi jumlah barang sebenarnya. Semua varian produk ini harus dihitung.');continue}
     const nm=(x.n||'(tanpa nama)');
     if(!Number.isInteger(+f)||+f<0)return alert(nm+': isi bilangan bulat 0 atau lebih');
-    if(+f===x.s){baris.push({vr:x.n,lihat:x.s,hasil:'ok'});continue}
+    if(+f===fO(x.s)){baris.push({vr:x.n,lihat:x.s,hasil:'ok'});continue}
     const al=r.querySelector('.cma').value;
     if(!al&&!isM())return alert(nm+': pilih alasan selisih');
     if(al==='Lainnya')lainnya=true;
@@ -2537,7 +2561,7 @@ async function saveCkMulti(){
   }
   if(!baris.length)return alert('Isi jumlah barang yang sebenarnya minimal untuk satu varian');
   if(lainnya&&!ket)return alert('Alasan "Lainnya" wajib diberi catatan');
-  if(lainnya&&lainCegah(ckS.multi.map((x,i)=>{const w=cmRow(i),f=w.querySelector('.cmf').value;return [w.querySelector('.cma'),+f<x.s,f!==''&&+f!==x.s]}).filter(x=>x[2]),ket))return;
+  if(lainnya&&lainCegah(ckS.multi.map((x,i)=>{const w=cmRow(i),f=w.querySelector('.cmf').value;return [w.querySelector('.cma'),+f<x.s,f!==''&&+f!==fO(x.s)]}).filter(x=>x[2]),ket))return;
   if(adaBeda&&!ckFotoData&&!isM())return alert('Ada stok yang tidak sesuai: lampirkan foto bukti barang terlebih dahulu');
   if(adaBeda){
     const ringkas=baris.filter(b=>b.hasil==='koreksi').map(b=>b.vr+': '+b._s+' → '+b.fisik+(b.alasan?' ('+b.alasan+')':'')+(b._p?' ⇄ '+b._p.nama+(b._p.vr?' - '+b._p.vr:''):'')).join('\n');
@@ -2555,7 +2579,7 @@ async function saveCk(){
   const f=$('#ckFisik').value;
   if(f===''||!Number.isInteger(+f)||+f<0)return alert('Isi jumlah barang yang sebenarnya (bilangan bulat, 0 atau lebih)');
   const body={action:'opname',id:ckS.id,vr:c.vr,lihat:c.s};
-  if(+f===c.s)body.hasil='ok';
+  if(+f===fO(c.s))body.hasil='ok';
   else{
     const al=$('#ckAlasan').value,ket=$('#ckKet').value.trim();
     if(!al&&!isM())return alert('Pilih alasan selisih');
@@ -3642,8 +3666,8 @@ function renderStok(){
   $('#bulkN').textContent=stokSel.size;
   $('#stokList').innerHTML=daftar.map(p=>{
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
-    const det=vs.length?'<span class="vlist">'+vs.map(v=>`<span class="vsr"><span>${esc(v.n)}</span><span>${rp(vh(p,v))} · stok <b class="${v.s<=p.min?'low':''}">${stk(v.s)}</b>${isM()&&v.m!=null?' · modal '+rp(v.m):''}</span></span>`).join('')+'</span>':`stok <span class="${low?'low':''}">${stk(p.stok)}</span>${low?' (menipis)':''}`;
-    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}${bnpBadge(p.id)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="${p.kt==='a'?'pri':''}" style="white-space:nowrap;${p.kt==='s'?'border-style:dashed;color:var(--mut)':''}" onclick="openKt('${p.id}')" title="${p.kt==='a'?'Tampil di katalog online':p.kt==='s'?'Punya foto, tapi disembunyikan dari katalog':'Belum ada foto, belum tampil di katalog'}">${p.kt==='a'?'Katalog ✓':p.kt==='s'?'Katalog (sembunyi)':'Katalog'}</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
+    const det=vs.length?'<span class="vlist">'+vs.map(v=>`<span class="vsr"><span>${esc(v.n)}</span><span>${rp(vh(p,v))} · stok <b class="${v.s<=p.min?'low':''}">${stk(v.s)}</b>${isM()&&v.m!=null?' · modal '+rp(v.m):''}</span></span>`).join('')+'</span>':`stok <span class="${low?'low':''}">${stk(p.stok)}</span>${p.stok<0?' (minus, barang pinjaman)':low?' (menipis)':''}`;
+    return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}${bnpBadge(p.id)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${p.mn?'<span class="tag">boleh minus</span>':''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="${p.kt==='a'?'pri':''}" style="white-space:nowrap;${p.kt==='s'?'border-style:dashed;color:var(--mut)':''}" onclick="openKt('${p.id}')" title="${p.kt==='a'?'Tampil di katalog online':p.kt==='s'?'Punya foto, tapi disembunyikan dari katalog':'Belum ada foto, belum tampil di katalog'}">${p.kt==='a'?'Katalog ✓':p.kt==='s'?'Katalog (sembunyi)':'Katalog'}</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||`<p style="color:var(--mut)">${!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
@@ -3680,10 +3704,10 @@ function addVarBtn(b){
   const d=b.getBoundingClientRect().top-y0;if(d){let e=b.parentElement;while(e&&!(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY)))e=e.parentElement;(e||window).scrollBy(0,d)}
 }
 ['f_kat','f_nama'].forEach(i=>['input','change','blur'].forEach(e=>$('#'+i).addEventListener(e,bnpAutoForm)));$('#f_bn').addEventListener('change',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});$('#f_bnn').addEventListener('input',()=>{$('#f_bn').dataset.sentuh='1';bnpInfoForm()});
-function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
+function resetForm(){bnpResetForm();['f_id','f_kode','f_nama','f_kat','f_harga','f_modal','f_stok','f_min'].forEach(i=>$('#'+i).value='');$('#f_cs').checked=false;$('#f_mn').checked=false;$('#f_kode').disabled=false;$('#vars').innerHTML='';updStok()}
 function edit(id){
   const p=findP(id);resetForm();
-  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;bnpIsiForm(p.id);
+  $('#f_id').value=p.id;$('#f_kode').value=kodeOf(p);$('#f_kode').disabled=true;$('#f_nama').value=p.nama;$('#f_harga').value=p.harga;$('#f_stok').value=p.stok;$('#f_min').value=p.min;$('#f_modal').value=p.modal||'';$('#f_kat').value=p.kategori||'';$('#f_cs').checked=!!p.cs;$('#f_mn').checked=!!p.mn;bnpIsiForm(p.id);
   (p.varian||[]).forEach(v=>addVar(v.n,v.s,v.m!=null?v.m:p.modal,v.h!=null?v.h:p.harga));updStok();
   bukaEd();
 }
@@ -3700,7 +3724,7 @@ async function saveProduct(){
   if(varian.some(x=>!x.h))return alert('Isi harga jual untuk setiap varian');
   const kode=$('#f_kode').value.trim(),baru=!$('#f_id').value&&!!kode;
   if(baru&&!/^[A-Za-z0-9_-]{1,30}$/.test(kode))return alert('Kode produk hanya boleh huruf, angka, strip (-) dan garis bawah (_)');
-  const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked};
+  const produk={id:$('#f_id').value||kode||'P'+Date.now().toString(36),baru,nama,harga:+$('#f_harga').value||0,stok:+$('#f_stok').value||0,min:+$('#f_min').value||0,modal:+$('#f_modal').value||0,kategori:$('#f_kat').value.trim(),varian,cekSendiri:$('#f_cs').checked,bolehMinus:$('#f_mn').checked};
   const bonus=bnpBonusForm(produk.id),body={action:'saveProduct',produk};if(bonus)body.bonus=bonus;
   const hs=await act(body);
   if(hs){if(bonus)bnpTerapLokal(produk.id,bonus);tutupEd()}
@@ -3712,12 +3736,12 @@ let rsId=null;
 function rsState(){
   const p=findP(rsId);if(!p)return null;
   const s0=Number(p.stok)||0;
-  return {p,s0:Math.max(0,s0),m0:Number(p.modal)||0,inf:s0>=TAK};
+  return {p,s:s0,s0:Math.max(0,s0),m0:Number(p.modal)||0,inf:s0>=TAK};
 }
 function rsBaris(){        // produk bervarian: satu baris per warna/varian
   const p=findP(rsId);if(!p||!(p.varian||[]).length)return null;
   return p.varian.map((x,i)=>{const s0=Number(x.s)||0,inf=s0>=TAK,el=$('#rsq'+i),v=el?(inf?(el.checked?'1':''):el.value):'';
-    return {i,n:x.n,s0:Math.max(0,s0),m0:x.m!=null?Number(x.m):Number(p.modal)||0,inf,v}});
+    return {i,n:x.n,s:s0,s0:Math.max(0,s0),m0:x.m!=null?Number(x.m):Number(p.modal)||0,inf,v}});
 }
 function openRs(id){
   const p=findP(id);if(!p)return;rsId=id;
@@ -3737,24 +3761,24 @@ function renderRs(){
   const rows=rsBaris(),m=$('#rsModalIn').value;
   if(rows){
     $('#rsQty').classList.add('hide');
-    const tot=rows.reduce((a,x)=>a+(x.inf?0:x.s0),0);
+    const tot=rows.reduce((a,x)=>a+(x.inf?0:x.s),0);
     $('#rsInfo').textContent='Isi jumlah untuk setiap warna yang dikulak, kosongkan yang tidak. Stok total sekarang '+tot+'.';
     const isi=rows.filter(x=>x.v!==''&&(x.inf||+x.v>=1));
     if(!isi.length||m===''||!(+m>=0)){$('#rsPrev').innerHTML='<small style="color:var(--mut)">'+(!isi.length?'Isi jumlah barang masuk minimal untuk satu warna, dan harga modal baru per barang.':'Isi harga modal baru per barang (berlaku untuk semua warna yang diisi).')+'</small>';return}
     const tq=isi.reduce((a,x)=>a+(x.inf?0:+x.v),0);
     $('#rsPrev').innerHTML=isi.map(x=>x.inf?`<div>${esc(x.n)}: modal jadi <b>${rp(+m)}</b> <small style="color:var(--mut)">(menggantikan, stok tak terhingga)</small></div>`
-      :`<div>${esc(x.n)}: stok <b>${x.s0}</b> → <b>${x.s0+(+x.v)}</b> · modal rata-rata <b>${rp(Math.round((x.s0*x.m0+(+x.v)*(+m))/(x.s0+(+x.v))))}</b></div>`).join('')
+      :`<div>${esc(x.n)}: stok <b>${x.s}</b> → <b>${x.s+(+x.v)}</b> · modal rata-rata <b>${rp(Math.round((x.s0*x.m0+(+x.v)*(+m))/(x.s0+(+x.v))))}</b></div>`).join('')
       +`<small style="color:var(--mut)">Total barang masuk ${tq} · belanja ${rp(tq*(+m))}</small>`;
     return;
   }
   const st=rsState();if(!st)return;
   $('#rsQty').classList.toggle('hide',st.inf);
-  $('#rsInfo').textContent=st.inf?'Stok tak terhingga · modal sekarang '+rp(st.m0):'Stok sekarang '+st.s0+' · modal sekarang '+rp(st.m0);
+  $('#rsInfo').textContent=st.inf?'Stok tak terhingga · modal sekarang '+rp(st.m0):'Stok sekarang '+st.s+' · modal sekarang '+rp(st.m0);
   const q=+$('#rsQty').value;
   if(st.inf){$('#rsPrev').innerHTML=m===''||!(+m>=0)?'<small style="color:var(--mut)">Barang stok tak terhingga (jasa / pesanan khusus): modal baru <b>menggantikan</b> modal lama, tidak dirata-rata.</small>':'Modal jadi <b>'+rp(+m)+'</b> (menggantikan modal lama)';return}
   if(!(q>=1)||m===''||!(+m>=0)){$('#rsPrev').innerHTML='<small style="color:var(--mut)">Isi jumlah dan modal baru untuk melihat modal rata-rata.</small>';return}
   const baru=Math.round((st.s0*st.m0+q*(+m))/(st.s0+q));
-  $('#rsPrev').innerHTML=`Stok jadi <b>${st.s0+q}</b><br>Modal rata-rata jadi <b>${rp(baru)}</b><br><small style="color:var(--mut)">(${st.s0} × ${rp(st.m0)} + ${q} × ${rp(+m)}) ÷ ${st.s0+q}</small>`;
+  $('#rsPrev').innerHTML=`Stok jadi <b>${st.s+q}</b>${st.s<0?' <small style="color:var(--mut)">(sudah dikurangi '+(-st.s)+' barang pinjaman yang dikembalikan)</small>':''}<br>Modal rata-rata jadi <b>${rp(baru)}</b><br><small style="color:var(--mut)">(${st.s0} × ${rp(st.m0)} + ${q} × ${rp(+m)}) ÷ ${st.s0+q}</small>`;
 }
 async function saveRs(){
   const rows=rsBaris(),m=$('#rsModalIn').value;
