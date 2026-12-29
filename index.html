@@ -317,7 +317,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       </div>
       <h3>Catatan kas</h3>
       <div id="kasList"></div>
-      <details id="kasSel" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Selisih kas per hari (bulan ini)</summary><div id="kasSelList" style="margin-top:6px"></div></details>
+      <details id="kasSel" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Selisih kas dan uang masuk per hari (bulan ini)</summary><div id="kasSelList" style="margin-top:6px"></div></details>
     </section>
 
     <section id="p_cek" class="hide">
@@ -896,7 +896,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='281226c';
+const VERSI='291226a';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1879,7 +1879,16 @@ function renderKas(){
   $('#kb_btn').textContent=isM()?'Simpan catatan':'Ajukan ke master';
   const mg=r.menunggu||[];$('#kasMenungguWrap').classList.toggle('hide',!mg.length);
   $('#kasMenunggu').innerHTML=mg.map(e=>`<div class="item" style="display:block"><b>${e.jenis==='keluar'?'Pengeluaran −':'Pemasukan lain +'}${rp(e.jumlah)}</b> untuk tanggal ${tglWIB(Date.parse(e.tanggal+'T00:00:00Z'))}<small>${esc(e.ket)} · diajukan ${esc(e.kasir)} ${tglWIB(e.dibuat)} ${jamWIB(e.dibuat)}</small><div class="row" style="margin-top:6px"><button onclick="kasLompat('${e.tanggal}')">Lihat tanggal</button>${isM()?`<button class="pri" onclick="kasPutus('${e.id}','setuju')">Setujui</button><button class="del" onclick="kasPutus('${e.id}','tolak')">Tolak</button>`:''}${!isM()&&e.milik?`<button class="del" onclick="kasHapus('${e.id}')">Batalkan</button>`:''}</div></div>`).join('');
-  $('#kasSelList').innerHTML=(r.selisihHari||[]).map(x=>`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}</small></div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
+  const non=r.nonTunai||null,sh=(r.selisihHari||[]).slice(),nTutup={};
+  sh.forEach(x=>{nTutup[x.tanggal]=(nTutup[x.tanggal]||0)+1});
+  if(non)Object.keys(non).forEach(t=>{if(!nTutup[t])sh.push({tanggal:t,kosong:1})});
+  sh.sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  const nonSdh={},nonTxt=t=>{      // sekali per tanggal, walaupun kasnya ditutup dua kali
+    if(!non||nonSdh[t])return '';nonSdh[t]=1;const o=non[t]||{};
+    return '<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:13px">'+['QRIS','EDC','Transfer'].concat(Object.keys(o).filter(m=>!['QRIS','EDC','Transfer'].includes(m))).map(m=>{
+      const x=o[m]||{jumlah:0,n:0,biaya:0,batal:0,bank:{}},bk=Object.entries(x.bank),k=[x.n?x.n+' pembayaran':'',x.biaya?'setelah biaya '+rp(x.jumlah-x.biaya):'',bk.map(b=>esc(b[0])+' '+rp(b[1])).join(', '),x.batal?'tidak termasuk nota batal '+rp(x.batal):''].filter(Boolean).join(' · ');
+      return `<div class="row" style="justify-content:space-between"><span>${esc(m)}</span><b>${rp(x.jumlah)}</b></div>${k?`<small style="display:block;margin-bottom:4px">${k}</small>`:''}`}).join('')+'</div>'};
+  $('#kasSelList').innerHTML=sh.map(x=>x.kosong?`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><span style="color:var(--mut)">kas belum ditutup</span></div>${nonTxt(x.tanggal)}</div>`:`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}${nTutup[x.tanggal]>1?' · <span style="color:var(--warn)">kas tanggal ini ditutup '+nTutup[x.tanggal]+' kali</span>':''}</small>${nonTxt(x.tanggal)}</div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#kasRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
     +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai-(s.tunaiMoka||0)))+(s.tunaiMoka?baris('+ Pelunasan nota MOKA (Cash)',rp(s.tunaiMoka)):'')+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
