@@ -896,7 +896,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='291226a';
+const VERSI='291226c';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1217,6 +1217,7 @@ function langsungTampil(b,j){
   if(a==='saveCustomer'&&b.customer.id){const i=LC.ix.get(b.customer.id);CDET.delete(b.customer.id);if(i!==undefined){LC.nm[i]=b.customer.nama;LC.lc[i]=b.customer.nama.toLowerCase();LC.v++}}
   if(a==='ultahUcap'){const c=((RES.ult&&RES.ult.items)||[]).find(x=>x.id===b.id);if(c){c.sudah=true;c.oleh=D.me.nama;c.waktu=Date.now()}}
   if(a==='kasAdd'&&b.jenis==='awal')RES.kasAwal=true;
+  if(a==='kasAdd'&&b.jenis==='tutup'&&RES.kas&&RES.kas.hariIni){const k=RES.kas.ringkas;k.tutup={jumlah:Number(b.jumlah),perkiraan:k.perkiraan,selisih:Number(b.jumlah)-k.perkiraan,kasir:D.me.nama,waktu:Date.now(),semula:null}}
   if(a==='pay'&&j.last){const t=j.last,g=l=>(l||[]).map(x=>x.id===t.id?t:x);D.tagihan=g(D.tagihan).filter(x=>x.id!==t.id||Number(t.sisa)>0);D.transaksi=g(D.transaksi)}
   if(a==='opnameKeputusan'&&!j.gagal&&RES.opn&&RES.opn.pending){const k=new Set(b.kodes||[b.kode]);RES.opn.pending=RES.opn.pending.filter(x=>!k.has(x.kode));RES.opn.items.forEach(i=>{if(k.has(i.kode))i.status='proses'})}
 }
@@ -1867,6 +1868,18 @@ function barisBarang(t){
   if(beda&&Math.abs(beda)<=it.length)ln[ln.indexOf(Math.max(...ln))]+=beda;
   return `<div class="rb${t.status==='Dibatalkan'?' bt':''}">${it.map((x,i)=>`<div class="bi"><span>${esc(x.nama||'')}${x.vr?' - '+esc(x.vr):''} <b>×${Number(x.qty)||0}</b></span><span>${rp(ln[i])}</span></div>`).join('')}</div>`;
 }
+// Kalimat hasil tutup kas untuk ditempel di WhatsApp
+function kasTeks(){
+  const r=RES.kas,n=r.ringkas.tutup.selisih,[y,m,d]=r.tanggal.split('-');
+  return 'Uang Kas '+d+'/'+m+'/'+y+' '+(n===0?'pas':(n<0?'kurang ':'lebih ')+rp(Math.abs(n)));
+}
+async function kasSalin(b){
+  const t=kasTeks();let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}
+  catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(x){}a.remove()}
+  if(!ok)return prompt('Salin teks ini:',t);
+  b.textContent='✓ Tersalin, tinggal tempel di WhatsApp';setTimeout(()=>{if(b.isConnected&&RES.kas&&RES.kas.ringkas.tutup)b.textContent='📋 Salin WA: '+kasTeks()},2500);
+}
 function gantiKas(){RES.kas=null;renderKas();loadView()}
 function kasHariIni(){$('#k_tgl').value=hariWIB();gantiKas()}
 function renderKas(){
@@ -1893,7 +1906,7 @@ function renderKas(){
   $('#kasRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
     +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai-(s.tunaiMoka||0)))+(s.tunaiMoka?baris('+ Pelunasan nota MOKA (Cash)',rp(s.tunaiMoka)):'')+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
     +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${baris('<b>Perkiraan uang di laci</b>','<b>'+rp(s.perkiraan)+'</b>')}</div>`
-    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>`:'')
+    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>${isM()?`<button type="button" onclick="kasSalin(this)" style="width:100%;margin-top:8px">📋 Salin WA: ${esc(kasTeks())}</button>`:''}`:'')
     +(!s.awalInfo&&h?'<div class="low" style="margin-top:6px">Kas awal hari ini belum diisi.</div>':'');
   if(h){
     $('#kasAwalInfo').textContent=s.awalInfo?'Kas awal '+rp(s.awal)+' diisi oleh '+s.awalInfo.kasir+' pukul '+jamWIB(s.awalInfo.waktu)+'.':'';
@@ -1978,7 +1991,7 @@ async function kasTutup(){
   const sel=+v-RES.kas.ringkas.perkiraan;
   if(!confirm('Simpan tutup kas?\nPerkiraan: '+rp(RES.kas.ringkas.perkiraan)+'\nUang fisik: '+rp(+v)+'\nSelisih: '+selTxt(sel)))return;
   const rc=hpRincian('hpT');
-  if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v,ket:rc})){$('#k_tutup').value='';hpBersih('hpT');renderTutupPrev()}
+  if(await act({action:'kasAdd',jenis:'tutup',jumlah:+v,ket:rc})){$('#k_tutup').value='';hpBersih('hpT');renderTutupPrev();$('#kasRingkas').scrollIntoView({behavior:'smooth',block:'center'})}      // hasil dan tombol Salin WA ada di atas
 }
 function kasLompat(t){$('#k_tgl').value=t;gantiKas();window.scrollTo({top:0,behavior:'smooth'})}
 async function kasBelSimpan(){
