@@ -905,7 +905,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='301226b';
+const VERSI='301226c';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1136,6 +1136,12 @@ function applyData(j,vk){
   if(j.me){if(temaNow()==='wp'&&!j.me.owner)setTema('');else if(j.me.owner)wpTerap()}      // wallpaper hanya untuk owner
   (j.pk||[]).forEach(p=>{PC[p.id]=p});
   if(j.hasilProduk)j.hasilProduk.items.forEach(p=>{PC[p.id]=p});
+  // penanda yang tidak tergantung tab: dipakai walaupun petugas sudah pindah tab saat jawaban datang
+  if(j.cekN!==undefined)RES.cekN=j.cekN;
+  if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
+  if(j.kasLupa!==undefined)RES.kasLupa=j.kasLupa;
+  if(j.kasMenunggu!==undefined)RES.kasMenunggu=j.kasMenunggu;
+  if(D.me&&isM()&&tabAktif==='stok'&&!BNA&&!bnpLagi&&!bnpSdh){bnpSdh=true;bnpMuat()}      // tab Stok dibuka sebelum akunnya dikenali
   if(j.vk===undefined||j.vk!==vk||j.vk!==viewObj().vk)return;   // jawaban lama (pencarian sudah berubah saat jawaban datang): jangan dipakai
   const [ps,cs]=j.vk.split('|');
   if(j.hasilProduk&&ps!=='-')RES[ps]=j.hasilProduk;
@@ -1149,10 +1155,6 @@ function applyData(j,vk){
   if(j.hasilMoka)RES.moka=j.hasilMoka;
   if(j.hasilLengkap)RES.lg=j.hasilLengkap;
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
-  if(j.cekN!==undefined)RES.cekN=j.cekN;
-  if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
-  if(j.kasLupa!==undefined)RES.kasLupa=j.kasLupa;
-  if(j.kasMenunggu!==undefined)RES.kasMenunggu=j.kasMenunggu;
 }
 let inflight=0,viewSeq=0,gen=0;
 // Versi data dari server: bila tidak ada yang berubah sejak sinkron penuh terakhir, server cukup menjawab "sama" (tanpa membaca sheet). Tetap sinkron penuh paling lambat tiap 45 detik.
@@ -1568,7 +1570,7 @@ function renderList(){
   const q=$('#q').value.trim();
   $('#kbar').innerHTML=chipsHtml(q?null:katAktif,'pilihKat',false);
   let h='',more='';
-  if(!D.kat.total)h='<p style="color:var(--mut)">Belum ada produk. Tambahkan di tab Stok.</p>';
+  if(!D.kat.total)h='<p style="color:var(--mut)">'+(D.me?'Belum ada produk. Tambahkan di tab Stok.':'Memuat data…')+'</p>';
   else if(!q&&!katAktif)h='<p style="color:var(--mut)">Pilih kategori di atas, atau ketik nama / kode barang di kolom pencarian.</p>';
   else{
     const r=RES.kasir;
@@ -3030,7 +3032,7 @@ async function bnSimpanSet(){
 
 // ===== Bonus per produk (khusus master): dapat bonus atau tidak, dan nominal khusus bila ada =====
 let BNP={},BNA=null;
-let bnpGalat='',bnpLagi=false;
+let bnpGalat='',bnpLagi=false,bnpSdh=false;
 async function bnpMuat(){if(!isM())return;bnpLagi=true;try{const j=await api({action:'bonusProduk'});BNP=j.produk||{};BNA=j.aturan||null;bnpGalat=BNA?'':'Code.gs di Apps Script belum versi terbaru (belum mengirim aturan bonus). Deploy ulang dulu.';renderStok()}catch(e){bnpGalat='Aturan bonus gagal dimuat: '+(e&&e.message||e)}bnpLagi=false;const w=$('#bnpWarn');if(w){w.textContent=bnpGalat?'Tanda "Dapat bonus" belum bisa ditampilkan. '+bnpGalat:'';w.classList.toggle('hide',!bnpGalat)}bnpAutoForm()}
 const bnpEf=x=>!!x&&(x.s==='ya'||(x.s!=='tidak'&&x.a===1));
 // data bonus satu produk; produk yang baru ditambah (belum ada di BNP) dihitung dari aturan kategori
@@ -3819,7 +3821,7 @@ function renderStok(){
     const vs=p.varian||[],low=!vs.length&&p.stok<=p.min;
     const det=vs.length?'<span class="vlist">'+vs.map(v=>`<span class="vsr"><span>${esc(v.n)}</span><span>${rp(vh(p,v))} · stok <b class="${v.s<=p.min?'low':''}">${stk(v.s)}</b>${isM()&&v.m!=null?' · modal '+rp(v.m):''}</span></span>`).join('')+'</span>':`stok <span class="${low?'low':''}">${stk(p.stok)}</span>${p.stok<0?' (minus, barang pinjaman)':low?' (menipis)':''}`;
     return `<div class="item">${isM()?`<input type="checkbox" ${stokSel.has(p.id)?'checked':''} onchange="togStok('${p.id}',this.checked)" style="margin-right:10px">`:''}<div style="flex:1 1 200px;min-width:0">${esc(p.nama)}${bnpBadge(p.id)}<small>${katOf(p)?`<span class="tag">${esc(katOf(p))}</span>`:''}${p.mn?'<span class="tag">boleh minus</span>':''}${vs.length?'':rp(p.harga)+(isM()?' (modal '+rp(p.modal)+')':'')+' · '}${det}</small></div><div class="row">${(p.varian||[]).length||p.stok<TAK?`<button onclick="openCkProd('${p.id}')">Cek</button>`:''}${isM()?`<button onclick="openRs('${p.id}')">${!vs.length&&p.stok>=TAK?'Ubah modal':'Kulakan'}</button><button onclick="edit('${p.id}')">Ubah</button><button class="${p.kt==='a'?'pri':''}" style="white-space:nowrap;${p.kt==='s'?'border-style:dashed;color:var(--mut)':''}" onclick="openKt('${p.id}')" title="${p.kt==='a'?'Tampil di katalog online':p.kt==='s'?'Punya foto, tapi disembunyikan dari katalog':'Belum ada foto, belum tampil di katalog'}">${p.kt==='a'?'Katalog ✓':p.kt==='s'?'Katalog (sembunyi)':'Katalog'}</button><button class="del" onclick="del('${p.id}')">Hapus</button>`:''}</div></div>`;
-  }).join('')||`<p style="color:var(--mut)">${!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
+  }).join('')||`<p style="color:var(--mut)">${!D.me?'Memuat data…':!D.kat.total?'Belum ada produk.':!RES.stok?'Memuat…':'Tidak ada produk yang cocok.'}</p>`;
   $('#stokMore').innerHTML=moreBtn(RES.stok,'stok');
 }
 function updStok(){const h=!!document.querySelector('.vrow');['f_stok','f_modal','f_harga'].forEach(i=>$('#'+i).parentElement.classList.toggle('hide',h))}
@@ -3983,7 +3985,7 @@ function renderHist(){
     return sep+`<div class="item"><div style="flex:1 1 240px;min-width:0">${new Date(Number(t.waktu)).toLocaleString('id-ID')}<small>${t.items.length} jenis · ${esc(t.kasir||'')}${t.pelanggan?' · '+esc(t.pelanggan):''}${t.potongan>0?(t.jenis==='Marketplace'?' · harga asli ':' · diskon ')+rp(t.potongan):''}${dkAlasanT(t)}${t.penyesuaian>0?' · penyesuaian '+rp(t.penyesuaian):''}${t.voucher?' · voucher '+esc(t.voucher):''}${t.metode?' · '+esc(mtxt(t)):''}${t.status==='Dibatalkan'?' · <span class="low">DIBATALKAN</span>':''}${pbMenunggu(t.id)?' · <span class="low">⏳ pengajuan batal</span>':''}${t.sisa>0?' · <span class="low">'+(blmBayar(t)?'belum dibayar, ':'')+'sisa '+rp(t.sisa)+'</span>':''}${isM()&&t.untung!==''&&t.untung!=null?' · untung '+rp(untungBersihT(t))+(qrisAdmT(t)>0?' (bersih)':''):''}${qrisInfo(t)}</small>${barisBarang(t)}</div><div class="row"><b>${rp(t.total)}</b><button onclick='showNota(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Nota</button></div></div>`};
   const bi=hariWIB().slice(0,7),mk=t=>hk(t.waktu).slice(0,7);
   const hIni=D.transaksi.filter(t=>isT(t.waktu)),hBulan=D.transaksi.filter(t=>!isT(t.waktu)&&mk(t)===bi);
-  hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">Belum ada transaksi hari ini.</p>';
+  hprev='';let out=hIni.length?hIni.map(hRow).join(''):'<p style="color:var(--mut)">'+(D.me?'Belum ada transaksi hari ini.':'Memuat data…')+'</p>';
   // hari-hari sebelumnya di bulan ini: satu tombol per hari
   const hr2={};hBulan.forEach(t=>{(hr2[hk(t.waktu)]=hr2[hk(t.waktu)]||[]).push(t)});
   const tglTxt=ms=>new Date(Number(ms)).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
