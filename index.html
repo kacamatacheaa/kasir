@@ -340,7 +340,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     </section>
 
     <section id="p_customer" class="hide">
-      <input id="cq" placeholder="Cari nama / no. WhatsApp…" oninput="cari('cust')" autocomplete="off">
+      <input id="cq" placeholder="Cari nama, nomor WA, atau 6 angka terakhir…" oninput="cari('cust')" autocomplete="off">
       <label id="cPerluWrap" class="hide" style="display:block;margin:6px 0"><input type="checkbox" id="cPerlu" onchange="cari('cust')"> Hanya yang nomor WhatsApp-nya perlu diperbaiki <span id="cPerluN" class="low"></span></label>
       <h3 id="cFormTitle">Tambah customer</h3>
       <input type="hidden" id="c_id">
@@ -544,7 +544,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <small style="color:var(--mut)">Customer (opsional)</small>
     <div id="custSel" class="item hide" style="margin:4px 0"></div>
     <div id="custPick">
-      <input id="ccari" placeholder="Cari customer (nama / WA)…" oninput="cari('cpick')" autocomplete="off">
+      <input id="ccari" placeholder="Cari nama, nomor WA, atau 6 angka terakhir…" oninput="cari('cpick')" autocomplete="off">
       <div id="cpick"></div>
       <button type="button" id="btnCBaru" onclick="toggleCBaru()" style="margin-top:6px">+ Customer baru</button>
       <div id="cBaru" class="hide">
@@ -896,7 +896,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='291226c';
+const VERSI='301226a';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -963,9 +963,9 @@ function err(m){const e=$('#err');e.textContent=m;e.classList.toggle('hide',!m)}
 // ---------- Daftar barang dan customer di perangkat: mencari tidak perlu menunggu server ----------
 // Diisi di latar setelah aplikasi dibuka, hanya di memori (hilang begitu aplikasi ditutup). Sebelum siap, pencarian memakai server seperti biasa.
 const LP={ada:false,pot:{},l:[],v:0};                       // barang: potongan per 100 baris + daftar gabungannya
-const LC={ada:false,cv:'',n:0,id:[],nm:[],lc:[],t:[],wa:null,ix:new Map(),semua:0,v:0,muat:false,tPenuh:0,tCoba:0,tTambah:0,basi:false,paksa:false,perlu:undefined};
+const LC={ada:false,cv:'',n:0,id:[],nm:[],lc:[],t:[],wa:null,w6:null,ix:new Map(),semua:0,v:0,muat:false,tPenuh:0,tCoba:0,tTambah:0,basi:false,paksa:false,perlu:undefined};
 const CDET=new Map();                                       // data lengkap customer yang pernah tampil
-function lokKosong(){Object.assign(LP,{ada:false,pot:{},l:[],v:LP.v+1});Object.assign(LC,{ada:false,cv:'',n:0,id:[],nm:[],lc:[],t:[],wa:null,ix:new Map(),semua:0,v:LC.v+1,tPenuh:0,tCoba:0,tTambah:0,basi:false,paksa:false,perlu:undefined});CDET.clear()}
+function lokKosong(){Object.assign(LP,{ada:false,pot:{},l:[],v:LP.v+1});Object.assign(LC,{ada:false,cv:'',n:0,id:[],nm:[],lc:[],t:[],wa:null,w6:null,ix:new Map(),semua:0,v:LC.v+1,tPenuh:0,tCoba:0,tTambah:0,basi:false,paksa:false,perlu:undefined});CDET.clear()}
 const lpSidik=()=>LP.ada?Object.entries(LP.pot).map(([k,c])=>k+':'+c.h).join(',')||'0':'0';
 function lpPasang(dp){
   const N={},l=[];let ok=true,ubah=!LP.ada||dp.length!==Object.keys(LP.pot).length;
@@ -1000,32 +1000,39 @@ function lpCari(q,kat,lim){      // aturan dan urutannya sama persis dengan penc
   return {items:hit.slice(0,lim).map(h=>LP.l[h[2]].p),total:hit.length};
 }
 function lcPasang(d){
-  if(d.dari===0){LC.id=[];LC.nm=[];LC.lc=[];LC.t=[];LC.wa=d.wa?[]:null;LC.ix=new Map();LC.tPenuh=Date.now();LC.basi=false}
+  if(d.dari===0){LC.id=[];LC.nm=[];LC.lc=[];LC.t=[];LC.wa=d.wa?[]:null;LC.w6=d.w6?[]:null;LC.ix=new Map();LC.tPenuh=Date.now();LC.basi=false}
   else if(d.dari!==LC.n)return;
-  d.id.forEach((x,i)=>{const k=d.dari+i;LC.id[k]=x;LC.nm[k]=d.nm[i];LC.lc[k]=d.nm[i].toLowerCase();LC.t[k]=d.t[i];if(LC.wa)LC.wa[k]=(d.wa&&d.wa[i])||'';if(x)LC.ix.set(x,k)});
+  d.id.forEach((x,i)=>{const k=d.dari+i;LC.id[k]=x;LC.nm[k]=d.nm[i];LC.lc[k]=d.nm[i].toLowerCase();LC.t[k]=d.t[i];if(LC.wa)LC.wa[k]=(d.wa&&d.wa[i])||'';if(LC.w6)LC.w6[k]=(d.w6&&d.w6[i])||'';if(x)LC.ix.set(x,k)});
   LC.n=d.n;LC.cv=d.cv;LC.semua=LC.ix.size;LC.ada=true;LC.v++;LC.tTambah=Date.now();
 }
 const lcAngka=q=>{const t=String(q||'').trim(),d=t.replace(/\D/g,'');return /^[\d\s+\-().]+$/.test(t)&&d.length>=3?d:''};
-const lcBisa=q=>LC.ada&&(!lcAngka(q)||!!LC.wa);      // karyawan: nomor WA tidak dimuat ke perangkat, jadi mencari nomor tetap lewat server
+const lcBisa=q=>LC.ada&&(!lcAngka(q)||!!LC.wa||!!LC.w6);
+// Karyawan hanya punya 6 angka terakhir tiap nomor. 3-6 angka = akhiran nomor; nomor lengkap (9 angka ke atas) = dicocokkan 6 angka terakhirnya, lalu dipastikan dengan nomor asli begitu rinciannya datang.
+const lc6=a=>{const p=normWa(a).replace(/^62/,'');return a.length<=6?{x:a}:p.length>=8&&a.length>=9?{x:p.slice(-6),p}:{kurang:1}};
+// Dipilih sebelum nomor lengkapnya datang: ingat nomor yang diketik, nanti dipastikan
+const lcTanda=(c,sel)=>{const a=c._b&&!LC.wa?lcAngka($(sel).value):'',p=a?lc6(a).p:'';return p?{...c,_p:p}:c};
+// Daftar di perangkat masih baru? Kalau ya, "tidak ketemu" bisa dipercaya tanpa bertanya ke server.
+const lcSegar=()=>LC.ada&&!LC.basi&&!LC.paksa&&Array.isArray(D.cd)&&D.cd[0]===LC.cv&&(D.cd[1]>=0?D.cd[1]===LC.n:Date.now()-LC.tTambah<300000)&&Date.now()-syncT<180000;
 const lcM=new Map();
 function lcCari(q,lim){
   q=String(q||'').slice(0,80);const t=q.trim().toLowerCase(),kunci=LC.v+'|'+t;let hit=lcM.get(kunci);
   if(!hit){
-    const a=lcAngka(q),dq=a?normWa(a).replace(/^62/,''):'',tk=t.split(/\s+/).filter(Boolean);hit=[];
-    for(let i=0;i<LC.n;i++){
-      if(!LC.id[i]||(!LC.nm[i]&&!(LC.wa&&LC.wa[i])))continue;
+    const a=lcAngka(q),dq=a?normWa(a).replace(/^62/,''):'',tk=t.split(/\s+/).filter(Boolean),k6=a&&!LC.wa?lc6(a):null;hit=[];hit.kurang=!!(k6&&k6.kurang);
+    for(let i=0;i<LC.n&&!hit.kurang;i++){
+      if(!LC.id[i]||(!LC.nm[i]&&!(LC.wa?LC.wa[i]:LC.w6&&LC.w6[i])))continue;
       let rank=5;
-      if(a){if(!LC.wa[i].replace(/^62/,'').includes(dq))continue}
+      if(k6){if(!LC.w6[i]||!LC.w6[i].endsWith(k6.x))continue;const c=k6.p&&CDET.get(LC.id[i]);if(c&&c.wa&&!c.wa.includes(k6.p))continue}
+      else if(a){if(!LC.wa[i].replace(/^62/,'').includes(dq))continue}
       else if(t){const nm=LC.lc[i];if(!tk.every(x=>nm.includes(x)))continue;rank=nm.startsWith(t)?0:1}
       hit.push([rank,LC.t[i],i]);
     }
     hit.sort((x,y)=>x[0]-y[0]||y[1]-x[1]||x[2]-y[2]);
     if(lcM.size>12)lcM.clear();lcM.set(kunci,hit);
   }
-  return {items:hit.slice(0,lim).map(h=>lcItem(h[2])),total:hit.length,semua:LC.semua,perlu:LC.perlu||0,lok:1};
+  return {items:hit.slice(0,lim).map(h=>lcItem(h[2])),total:hit.length,semua:LC.semua,perlu:LC.perlu||0,lok:1,kurang:hit.kurang};
 }
 // _b: baru nama dan kedatangan terakhirnya; data lengkapnya menyusul
-function lcItem(i){const id=LC.id[i];return CDET.get(id)||{id,nama:LC.nm[i],wa:LC.wa?LC.wa[i]:'',terakhir:LC.t[i]*60000,_b:1}}
+function lcItem(i){const id=LC.id[i];return CDET.get(id)||{id,nama:LC.nm[i],wa:LC.wa?LC.wa[i]:'',w6:LC.w6?LC.w6[i]:'',terakhir:LC.t[i]*60000,_b:1}}
 const lcRw=id=>{const i=LC.ix.get(id);return i===undefined?0:i+2};
 function ciStr(l){const a=l.filter(c=>c._b),b=l.filter(c=>!c._b);return a.concat(b).slice(0,40).map(c=>c.id+':'+lcRw(c.id)).join(',')}
 function ciPasang(h){
@@ -1033,8 +1040,12 @@ function ciPasang(h){
   let ubah=false;
   (h.items||[]).forEach(c=>{
     const rw=c.rw;delete c.rw;CDET.set(c.id,c);const i=LC.ix.get(c.id);
-    if(i!==undefined){if(rw!==i+2)LC.basi=true;if(LC.nm[i]!==c.nama){LC.nm[i]=c.nama;LC.lc[i]=c.nama.toLowerCase();ubah=true}if(LC.wa&&LC.wa[i]!==c.wa){LC.wa[i]=c.wa;ubah=true}const t=Math.floor((c.terakhir||0)/60000);if(LC.t[i]!==t){LC.t[i]=t;ubah=true}}
-    if(selCust&&selCust.id===c.id&&selCust._b){selCust=c;setTimeout(showCustSel,0)}
+    if(i!==undefined){if(rw!==i+2)LC.basi=true;if(LC.nm[i]!==c.nama){LC.nm[i]=c.nama;LC.lc[i]=c.nama.toLowerCase();ubah=true}if(LC.wa&&LC.wa[i]!==c.wa){LC.wa[i]=c.wa;ubah=true}if(LC.w6){const x=String(c.wa||'').replace(/\D/g,'').slice(-6);if(LC.w6[i]!==x||!c.lihat){LC.w6[i]=x;c.lihat=1;ubah=true}}const t=Math.floor((c.terakhir||0)/60000);if(LC.t[i]!==t){LC.t[i]=t;ubah=true}}
+    if(selCust&&selCust.id===c.id&&selCust._b){
+      const p=selCust._p;selCust=c;
+      if(p&&!String(c.wa||'').includes(p)){selCust=null;setTimeout(()=>{showCustSel();renderCart();alert('Nomor '+c.nama+' ternyata berbeda, hanya 6 angka terakhirnya yang sama. Pilihannya dibatalkan. Cari lagi, atau tekan “+ Customer baru”.')},0)}      // kebetulan 6 angka terakhirnya sama
+      else setTimeout(()=>{showCustSel();renderCart()},0);
+    }
   });
   (h.hilang||[]).forEach(id=>{const i=LC.ix.get(id);if(i!==undefined){LC.id[i]='';LC.ix.delete(id);LC.semua=LC.ix.size;ubah=true}CDET.delete(id)});
   if(ubah)LC.v++;
@@ -1043,7 +1054,7 @@ function ciPasang(h){
 function lokIsi(sc){
   if(sc==='cust'||sc==='cpick'){
     const el=$(sc==='cust'?'#cq':'#ccari'),q=el.value.trim();if(!lcBisa(q)||(sc==='cust'&&$('#cPerlu').checked))return false;
-    const r=lcCari(q,sc==='cust'?LIM.cust:q?6:3);if(q&&!r.total){if(RES[sc]&&RES[sc].lok)RES[sc]=r;return false}      // tidak ketemu: mungkin baru saja didaftarkan kasir lain, tanya server
+    const r=lcCari(q,sc==='cust'?LIM.cust:q?6:3);if(q&&!r.total&&!r.kurang&&!lcSegar()){if(RES[sc]&&RES[sc].lok)RES[sc]=r;return false}      // tidak ketemu: mungkin baru saja didaftarkan kasir lain, tanya server
     RES[sc]=r;return true;
   }
   if(!LP.ada)return false;
@@ -1440,7 +1451,6 @@ async function prefetch(){
   if(ok('kas'))L.push(['kas',{ks:hariWIB()}]);
   if(ok('cek'))L.push(['opn',{os:hariWIB()}]);
   if(ok('antri'))L.push(['aq',{aq:1}]);
-  if(ok('ultah')&&isU())L.push(['ult',{ub:1}]);
   L=L.filter(([k])=>!RES[k]);
   for(const [k,o] of L){
     for(let n=0;(busy||inflight)&&n<60;n++)await new Promise(z=>setTimeout(z,250));      // tunggu giliran, jangan mengganggu kasir
@@ -2735,16 +2745,16 @@ const sapaTxt=c=>c&&c.sapa?` <span style="color:var(--mut);font-weight:400">(${e
 // Perhatian khusus: alasannya boleh kosong. Kata yang tampil sengaja netral karena customer bisa ikut melihat layar.
 const blTxt=c=>c&&c.bl?`<small style="display:block;color:var(--warn);font-weight:600;white-space:normal;overflow-wrap:anywhere">⛔ Perhatian khusus${c.bla?': '+esc(c.bla):''}</small>`:'';
 const PUTUS='<p class="low">File data customer sedang tidak bisa dibuka, jadi daftar customer belum tampil. Penjualan tetap bisa dilakukan. Coba lagi sebentar.</p>';
-function custInfo(c){if(c._b)return (c.wa?waTxt(c.wa)+' · ':'')+(c.terakhir?'terakhir '+fmtTgl(c.terakhir)+' · ':'')+'memuat rincian…';return waTxt(c.wa)+' · datang '+c.kunjungan+'× · terakhir '+fmtTgl(c.terakhir)+(c.lahir?' · lahir '+lhrTxt(c):'')}
+function custInfo(c){if(c._b)return (c.wa?waTxt(c.wa)+' · ':c.w6?'…'+c.w6+' · ':'')+(c.terakhir?'terakhir '+fmtTgl(c.terakhir)+' · ':'')+'memuat rincian…';return waTxt(c.wa)+' · datang '+c.kunjungan+'× · terakhir '+fmtTgl(c.terakhir)+(c.lahir?' · lahir '+lhrTxt(c):'')}
 function renderCPick(){
   if($('#checkout').classList.contains('hide')&&!selCust&&!$('#ccari').value)return;
   lokIsi('cpick');
   const q=$('#ccari').value,l=RES.cpick?RES.cpick.items:[];
-  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${esc(custInfo(c))}</small>${blTxt(c)}</div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(RES.cpick&&RES.cpick.putus?PUTUS:q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
+  $('#cpick').innerHTML=l.map(c=>`<div class="item" style="margin:4px 0"><div>${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${esc(custInfo(c))}</small>${blTxt(c)}</div><button onclick="selectCust('${c.id}')">Pilih</button></div>`).join('')||(RES.cpick&&RES.cpick.putus?PUTUS:RES.cpick&&RES.cpick.kurang?'<small style="color:var(--mut)">Ketik nomor lengkap, atau 6 angka terakhirnya saja.</small>':q.trim()?'<small style="color:var(--mut)">Tidak ada yang cocok. Gunakan “+ Customer baru”.</small>':'');
 }
 function selectCust(id){
   selCust=(RES.cpick&&RES.cpick.items.find(c=>c.id===id))||null;
-  if(selCust){cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value=''}
+  if(selCust){selCust=lcTanda(selCust,'#ccari');cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value=''}
   showCustSel();
 }
 function showCustSel(){
@@ -2757,7 +2767,7 @@ function showCustSel(){
 function clearCust(){selCust=null;cBaruOpen=false;$('#ccari').value='';$('#cn_nama').value='';$('#cn_wa').value='';$('#cBaru').classList.add('hide');$('#btnCBaru').textContent='+ Customer baru';showCustSel()}
 function pakaiCust(id,obj){
   const c=obj||findC(id);if(!c)return;
-  selCust=c;cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value='';
+  selCust=obj?c:lcTanda(c,'#cq');cBaruOpen=false;$('#cBaru').classList.add('hide');$('#cn_nama').value='';$('#cn_wa').value='';
   document.querySelector('nav button[data-t=kasir]').click();
   showCustSel();renderCustKasir();
   if(cartItems().length&&$('#checkout').classList.contains('hide'))openCheckout();
@@ -2789,7 +2799,7 @@ function renderCust(){
   const utang={};(D.tagihan||[]).forEach(t=>{if(t.cid)utang[t.cid]=(utang[t.cid]||0)+Number(t.sisa)});
   if(r){const pw=$('#cPerluWrap');pw.classList.toggle('hide',!(r.perlu>0)&&!$('#cPerlu').checked);$('#cPerluN').textContent=r.perlu?'('+r.perlu+' customer)':''}
   $('#cCount').textContent=!r||r.putus?'':q?'('+r.total+' hasil'+(r.total>l.length?', tampil '+l.length:'')+')':'('+r.semua+' customer · tampil '+l.length+' terakhir)';
-  $('#cList').innerHTML=l.map(c=>c._b?`<div class="item" style="display:block"><div style="overflow-wrap:anywhere">${esc(c.nama)}<small>${esc(custInfo(c))}</small></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button><button class="pri" onclick="pakaiCust('${c.id}')">${selCust&&selCust.id===c.id?'✓ Dipakai di pembelian':'Pakai di pembelian'}</button></div></div>`:`<div class="item" style="display:block${c.bl?';border:2px solid var(--warn)':''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;overflow-wrap:anywhere">${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}${c.meninggal?`<small style="display:block">🕊 Ditandai sudah meninggal, tidak diberi ucapan ulang tahun.</small>`:''}${blTxt(c)}${c.cat?`<small style="display:block">Catatan: ${esc(c.cat)}</small>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli${c.cab?' di cabang ini':''}: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan${c.cab?' (semua cabang)':''} <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row cbt">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`${c.bl?'':`<button onclick="custVip('${c.id}'${c.vip?',true':''})">${c.vip?'Cabut VIP':'Jadikan VIP'}</button>`}${c.bl?`<button onclick="custHitam('${c.id}')">Ubah alasan ⛔</button><button onclick="custHitam('${c.id}',true)">Cabut ⛔</button>`:`<button onclick="custHitam('${c.id}')">Tandai ⛔</button>`}`:''}${isU()?(c.meninggal?`<button onclick="ulMatiCust('${c.id}',true)">Batalkan tanda meninggal</button>`:`<button onclick="ulMatiCust('${c.id}')">Sudah meninggal</button>`):''}${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':r.putus?PUTUS:q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
+  $('#cList').innerHTML=l.map(c=>c._b?`<div class="item" style="display:block"><div style="overflow-wrap:anywhere">${esc(c.nama)}<small>${esc(custInfo(c))}</small></div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button><button class="pri" onclick="pakaiCust('${c.id}')">${selCust&&selCust.id===c.id?'✓ Dipakai di pembelian':'Pakai di pembelian'}</button></div></div>`:`<div class="item" style="display:block${c.bl?';border:2px solid var(--warn)':''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;overflow-wrap:anywhere">${crown(c)}${esc(c.nama)}${sapaTxt(c)}<small>${c.wau?'Tanpa WA sendiri · nomor bersama dipakai untuk ucapan ulang tahun':esc(waTxt(c.wa))}</small>${waBadge(c)}${c.meninggal?`<small style="display:block">🕊 Ditandai sudah meninggal, tidak diberi ucapan ulang tahun.</small>`:''}${blTxt(c)}${c.cat?`<small style="display:block">Catatan: ${esc(c.cat)}</small>`:''}</div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--mut);font-size:13px"><span>Datang <b style="color:var(--ink)">${c.kunjungan}×</b></span><span>Terakhir <b style="color:var(--ink)">${fmtTgl(c.terakhir)}</b></span><span>Total beli${c.cab?' di cabang ini':''}: bulan ini <b style="color:var(--ink)">${rp(c.tb||0)}</b> · tahun ini <b style="color:var(--ink)">${rp(c.tt||0)}</b> · keseluruhan${c.cab?' (semua cabang)':''} <b style="color:var(--ink)">${rp(c.total)}</b></span><span style="${c.lahir?'':'opacity:.7'}">${c.lahir?'🎂 <b style="color:var(--ink)">'+lhrTxt(c)+'</b>':'Tanggal lahir belum diisi'}</span>${utang[c.id]>0?`<span class="low">Belum lunas ${rp(utang[c.id])}</span>`:''}</div><div class="row cbt">${c.wa&&c.wv!==false?`<button onclick="waCust('${c.id}')">WA</button>`:''}<button onclick="editCust('${c.id}')">Ubah</button>${isM()?`${c.bl?'':`<button onclick="custVip('${c.id}'${c.vip?',true':''})">${c.vip?'Cabut VIP':'Jadikan VIP'}</button>`}${c.bl?`<button onclick="custHitam('${c.id}')">Ubah alasan ⛔</button><button onclick="custHitam('${c.id}',true)">Cabut ⛔</button>`:`<button onclick="custHitam('${c.id}')">Tandai ⛔</button>`}`:''}${isU()?(c.meninggal?`<button onclick="ulMatiCust('${c.id}',true)">Batalkan tanda meninggal</button>`:`<button onclick="ulMatiCust('${c.id}')">Sudah meninggal</button>`):''}${isM()?`<button class="del" onclick="delCust('${c.id}')">Hapus</button>`:''}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button onclick="openResep('${c.id}')">Ukuran mata</button><button onclick="openBeli('${c.id}')">Riwayat</button>${selCust&&selCust.id===c.id?`<button class="pri" onclick="pakaiCust('${c.id}')">✓ Dipakai di pembelian</button>`:`<button class="pri" onclick="pakaiCust('${c.id}')">Pakai di pembelian</button>`}</div></div>`).join('')||`<p style="color:var(--mut)">${!r?'Memuat…':r.putus?PUTUS:r.kurang?'Ketik nomor lengkap, atau 6 angka terakhirnya saja.':q?'Tidak ada yang cocok.':'Belum ada customer.'}</p>`;
   $('#cMore').innerHTML=moreBtn(r,'cust');
 }
 const CR_ID=['cr_od_sph','cr_od_cyl','cr_od_axis','cr_od_add','cr_od_prisma','cr_od_base','cr_os_sph','cr_os_cyl','cr_os_axis','cr_os_add','cr_os_prisma','cr_os_base','cr_pd','cr_cat'];
@@ -3101,7 +3111,7 @@ function pmCari(){
   pmT=setTimeout(async()=>{
     try{const lk=lcBisa(q)?lcCari(q,15).items:[],j=await api(null,lk.length?'ringan=1&vk=-|-&ci='+encodeURIComponent(ciStr(lk)):'ringan=1&cq='+encodeURIComponent(q)+'&clim=15&pk=__semua');
       if($('#pm_q').value.trim()!==q)return;if(j.hasilCi)ciPasang(j.hasilCi);
-      const l=(((j.hasilCi||j.hasilCust)||{}).items||[]).filter(c=>c.id!==rCid);
+      const pn=lcAngka(q).length>=9?normWa(lcAngka(q)).replace(/^62/,''):'',l=(((j.hasilCi||j.hasilCust)||{}).items||[]).filter(c=>c.id!==rCid&&(!pn||c.wa.includes(pn)));
       $('#pmList').innerHTML=l.map(c=>`<div class="item" style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0">${esc(c.nama)}<small>${esc(waTxt(c.wa))}</small></div><button class="pri" onclick="pmPilih('${c.id}')">Pilih</button></div>`).join('')||'<small style="color:var(--mut)">Tidak ada customer yang cocok.</small>';
     }catch(e){$('#pmList').innerHTML='<small class="low">Gagal mencari. Coba lagi.</small>'}
   },300);
