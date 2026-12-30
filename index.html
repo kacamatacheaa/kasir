@@ -209,6 +209,7 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
     <button data-t="bonus" id="navB" class="hide">Bonus</button>
   </nav>
   <main>
+    <div id="kasLupaW" class="item hide" style="display:block;border-left:4px solid var(--warn);margin-bottom:8px"></div>
     <section id="p_kasir">
       <div id="kasWarn" class="hide" style="background:#fdecea;border:1px solid #d93025;color:#a50e0e;border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:14px"><b>Kas awal hari ini belum diisi.</b> Hitung uang di laci dan isi di tab Kas dulu, baru bisa berjualan. <button class="pri" onclick="document.querySelector('nav button[data-t=kas]').click()" style="margin-top:6px">Isi kas awal</button></div>
       <div id="cartBar">
@@ -293,6 +294,14 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="kasRingkas" class="item" style="display:block;margin-top:8px"></div>
       <div id="kasMenungguWrap" class="hide"><h3>Catatan belakangan menunggu persetujuan master</h3><div id="kasMenunggu"></div></div>
       <div id="kasBel" class="hide">
+        <div id="kasSusul" class="hide">
+          <h3>Tutup kas belakangan</h3>
+          <small style="color:var(--mut)">Isi uang yang ada di laci <b>saat toko tutup pada tanggal ini</b>, bukan uang hari ini. Hitung yang sebenarnya, jangan menyalin angka perkiraan. Akan bertanda "dicatat belakangan"<span id="kasSusulKet"></span>.</small>
+          <input id="kb_tutup" type="number" inputmode="numeric" placeholder="Uang fisik di laci saat tutup (Rp)" oninput="renderSusulPrev()" style="margin-top:6px">
+          <div id="hpB" class="hp" data-t="kb_tutup"></div>
+          <div id="kb_tutupPrev" style="margin:6px 0;min-height:20px"></div>
+          <button class="pri" id="kb_tutupBtn" onclick="kasSusulSimpan()">Simpan</button>
+        </div>
         <h3>Catat belakangan untuk tanggal ini</h3>
         <small style="color:var(--mut)" id="kasBelInfo"></small>
         <select id="kb_jenis" style="margin-top:6px"><option value="keluar">Pengeluaran (uang keluar dari laci)</option><option value="masuk">Pemasukan lain (bukan dari penjualan)</option></select>
@@ -896,7 +905,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='301226a';
+const VERSI='301226b';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1142,6 +1151,7 @@ function applyData(j,vk){
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
   if(j.cekN!==undefined)RES.cekN=j.cekN;
   if(j.kasAwal!==undefined)RES.kasAwal=j.kasAwal;
+  if(j.kasLupa!==undefined)RES.kasLupa=j.kasLupa;
   if(j.kasMenunggu!==undefined)RES.kasMenunggu=j.kasMenunggu;
 }
 let inflight=0,viewSeq=0,gen=0;
@@ -1489,7 +1499,15 @@ const isM=()=>!!(D.me&&D.me.peran==='master');
 const isU=()=>!!(D.me&&(D.me.peran==='master'||D.me.peran==='admin'));      // admin = karyawan + tab Ulang tahun
 function setHH(){document.documentElement.style.setProperty('--hh',($('header').offsetHeight||53)+'px')}
 addEventListener('resize',setHH);
-function renderAll(){setHH();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#tbProdBar').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());$('#navB').classList.toggle('hide',!isM());$('#promoWrap').classList.toggle('hide',!isM());renderVoucher()}
+// Peringatan di atas semua tab: kas hari sebelumnya belum ditutup. "Nanti" menyembunyikannya sampai aplikasi dibuka lagi.
+const kasLupaNanti=new Set();
+function kasLupaR(){
+  const l=(RES.kasLupa||[]).filter(t=>t<hariWIB()&&!kasLupaNanti.has(t)),w=$('#kasLupaW');
+  w.classList.toggle('hide',!l.length);
+  w.innerHTML=l.map(t=>`<div style="margin:2px 0"><b class="low">Kas ${tglWIB(Date.parse(t+'T00:00:00Z'))} belum ditutup.</b><div class="row" style="margin-top:6px"><button class="pri" onclick="kasLupaBuka('${t}')">Isi sekarang</button><button onclick="kasLupaNanti.add('${t}');kasLupaR()">Nanti</button></div></div>`).join('');
+}
+function kasLupaBuka(t){document.querySelector('nav button[data-t=kas]').click();if($('#k_tgl').value!==t||!RES.kas||RES.kas.tanggal!==t)kasLompat(t)}
+function renderAll(){setHH();kasLupaR();ptRender('cr');ptRender('r');ptRender('aq');$('#stokForm').classList.toggle('hide',!isM());$('#tbProdBar').classList.toggle('hide',!isM());$('#bulkBar').classList.toggle('hide',!isM());if(katAktif&&!validKat(katAktif))katAktif=null;if(!validKat(katStok))katStok='__semua';updKatList();renderList();renderCart();renderStok();renderHist();renderCust();if(!$('#checkout').classList.contains('hide'))renderCPick();if(tabAktif==='voucher'&&isM()&&!$('#v_semua').checked)renderVProd();if(tabAktif==='kas')renderKas();if(tabAktif==='cek')renderCek();if(tabAktif==='laporan')renderLap();if(tabAktif==='ultah')renderUltah();if(tabAktif==='antri')renderAntri();if(tabAktif==='lengkap')renderLengkap();document.querySelector('nav button[data-t=antri]').classList.toggle('menyala',(D.antriN||0)>0);document.querySelector('nav button[data-t=lengkap]').classList.toggle('menyala',(D.lengkapN||0)>0);$('#navLg').classList.toggle('hide',!isU());$('#navU').classList.toggle('hide',!isU());$('#navV').classList.toggle('hide',!isM());$('#btnUr').classList.toggle('hide',!isM());document.querySelector('nav button[data-t=cek]').classList.toggle('menyala',(RES.cekN||0)>0);document.querySelector('nav button[data-t=kas]').classList.toggle('menyala',RES.kasAwal===false||(isM()&&RES.kasMenunggu>0));document.querySelector('nav button[data-t=riwayat]').classList.toggle('menyala',isM()&&pbList().some(x=>x.status==='Menunggu'));$('#kasWarn').classList.toggle('hide',isM()||RES.kasAwal!==false);$('#navL').classList.toggle('hide',!isM());$('#navB').classList.toggle('hide',!isM());$('#promoWrap').classList.toggle('hide',!isM());renderVoucher()}
 
 const enc=s=>encodeURIComponent(s).replace(/'/g,'%27');
 const ck=(id,vr)=>id+'|'+(vr||'');
@@ -1890,7 +1908,7 @@ async function kasSalin(b){
   if(!ok)return prompt('Salin teks ini:',t);
   b.textContent='✓ Tersalin, tinggal tempel di WhatsApp';setTimeout(()=>{if(b.isConnected&&RES.kas&&RES.kas.ringkas.tutup)b.textContent='📋 Salin WA: '+kasTeks()},2500);
 }
-function gantiKas(){RES.kas=null;renderKas();loadView()}
+function gantiKas(){RES.kas=null;$('#kb_tutup').value='';hpBersih('hpB');renderKas();loadView()}
 function kasHariIni(){$('#k_tgl').value=hariWIB();gantiKas()}
 function renderKas(){
   const r=RES.kas;
@@ -1899,9 +1917,12 @@ function renderKas(){
   $('#kasForm').classList.toggle('hide',!h);
   $('#kasBel').classList.toggle('hide',h);
   $('#kasBelInfo').textContent=isM()?'Langsung berlaku dan selisih tutup kas tanggal ini dihitung ulang.':'Diajukan ke master. Setelah disetujui, catatan masuk ke tanggal ini dan selisih tutup kas dihitung ulang.';
+  const susul=!h&&s.awalInfo&&!r.items.some(i=>i.jenis==='tutup'&&i.status!=='Ditolak');
+  $('#kasSusul').classList.toggle('hide',!susul);
+  if(susul){$('#kasSusulKet').textContent=isM()?'':' dan menunggu persetujuan master';$('#kb_tutupBtn').textContent=isM()?'Simpan tutup kas':'Ajukan ke master';renderSusulPrev()}
   $('#kb_btn').textContent=isM()?'Simpan catatan':'Ajukan ke master';
   const mg=r.menunggu||[];$('#kasMenungguWrap').classList.toggle('hide',!mg.length);
-  $('#kasMenunggu').innerHTML=mg.map(e=>`<div class="item" style="display:block"><b>${e.jenis==='keluar'?'Pengeluaran −':'Pemasukan lain +'}${rp(e.jumlah)}</b> untuk tanggal ${tglWIB(Date.parse(e.tanggal+'T00:00:00Z'))}<small>${esc(e.ket)} · diajukan ${esc(e.kasir)} ${tglWIB(e.dibuat)} ${jamWIB(e.dibuat)}</small><div class="row" style="margin-top:6px"><button onclick="kasLompat('${e.tanggal}')">Lihat tanggal</button>${isM()?`<button class="pri" onclick="kasPutus('${e.id}','setuju')">Setujui</button><button class="del" onclick="kasPutus('${e.id}','tolak')">Tolak</button>`:''}${!isM()&&e.milik?`<button class="del" onclick="kasHapus('${e.id}')">Batalkan</button>`:''}</div></div>`).join('');
+  $('#kasMenunggu').innerHTML=mg.map(e=>`<div class="item" style="display:block"><b>${e.jenis==='tutup'?'Tutup kas ':e.jenis==='keluar'?'Pengeluaran −':'Pemasukan lain +'}${rp(e.jumlah)}</b> untuk tanggal ${tglWIB(Date.parse(e.tanggal+'T00:00:00Z'))}<small>${e.jenis==='tutup'?'Perkiraan '+rp(e.perkiraan)+' · <b class="'+(e.selisih<0?'low':'')+'">'+selTxt(e.selisih)+'</b> · ':''}${e.ket?esc(e.ket)+' · ':''}diajukan ${esc(e.kasir)} ${tglWIB(e.dibuat)} ${jamWIB(e.dibuat)}</small><div class="row" style="margin-top:6px"><button onclick="kasLompat('${e.tanggal}')">Lihat tanggal</button>${isM()?`<button class="pri" onclick="kasPutus('${e.id}','setuju')">Setujui</button><button class="del" onclick="kasPutus('${e.id}','tolak')">Tolak</button>`:''}${!isM()&&e.milik?`<button class="del" onclick="kasHapus('${e.id}')">Batalkan</button>`:''}</div></div>`).join('');
   const non=r.nonTunai||null,sh=(r.selisihHari||[]).slice(),nTutup={};
   sh.forEach(x=>{nTutup[x.tanggal]=(nTutup[x.tanggal]||0)+1});
   if(non)Object.keys(non).forEach(t=>{if(!nTutup[t])sh.push({tanggal:t,kosong:1})});
@@ -1909,14 +1930,14 @@ function renderKas(){
   const nonSdh={},nonTxt=t=>{      // sekali per tanggal, walaupun kasnya ditutup dua kali
     if(!non||nonSdh[t])return '';nonSdh[t]=1;const o=non[t]||{};
     return '<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:13px">'+['QRIS','EDC','Transfer'].concat(Object.keys(o).filter(m=>!['QRIS','EDC','Transfer'].includes(m))).map(m=>{
-      const x=o[m]||{jumlah:0,n:0,biaya:0,batal:0,bank:{}},bk=Object.entries(x.bank),k=[x.n?x.n+' pembayaran':'',x.biaya?'setelah biaya '+rp(x.jumlah-x.biaya):'',bk.map(b=>esc(b[0])+' '+rp(b[1])).join(', '),x.batal?'tidak termasuk nota batal '+rp(x.batal):''].filter(Boolean).join(' · ');
-      return `<div class="row" style="justify-content:space-between"><span>${esc(m)}</span><b>${rp(x.jumlah)}</b></div>${k?`<small style="display:block;margin-bottom:4px">${k}</small>`:''}`}).join('')+'</div>'};
-  $('#kasSelList').innerHTML=sh.map(x=>x.kosong?`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><span style="color:var(--mut)">kas belum ditutup</span></div>${nonTxt(x.tanggal)}</div>`:`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}${nTutup[x.tanggal]>1?' · <span style="color:var(--warn)">kas tanggal ini ditutup '+nTutup[x.tanggal]+' kali</span>':''}</small>${nonTxt(x.tanggal)}</div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
+      const x=o[m]||{jumlah:0,n:0,biaya:0,batal:0,bank:{}},bk=Object.entries(x.bank),k=[x.n?x.n+' pembayaran':'',x.biaya?'sebelum potongan admin '+rp(x.jumlah):'',bk.map(b=>esc(b[0])+' '+rp(b[1])).join(', '),x.batal?'tidak termasuk nota batal '+rp(x.batal):''].filter(Boolean).join(' · ');
+      return `<div class="row" style="justify-content:space-between"><span>${esc(m)}</span><b>${rp(x.jumlah-(x.biaya||0))}</b></div>${k?`<small style="display:block;margin-bottom:4px">${k}</small>`:''}`}).join('')+'</div>'};
+  $('#kasSelList').innerHTML=sh.map(x=>x.kosong?`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><span style="color:var(--mut)">kas belum ditutup</span></div>${nonTxt(x.tanggal)}</div>`:`<div class="item" style="display:block;cursor:pointer" onclick="kasLompat('${x.tanggal}')"><div class="row" style="justify-content:space-between"><span>${tglWIB(Date.parse(x.tanggal+'T00:00:00Z'))}</span><b class="${x.selisih<0?'low':''}">${selTxt(x.selisih)}</b></div><small>Uang fisik ${rp(x.fisik)} · perkiraan ${rp(x.perkiraan)} · ditutup ${esc(x.kasir)}${x.dibuat?' <span style="color:var(--warn)">(dicatat belakangan)</span>':''}${x.semula!=null?' · <span style="color:var(--warn)">semula '+selTxt(x.semula)+', sudah dikoreksi</span>':''}${nTutup[x.tanggal]>1?' · <span style="color:var(--warn)">kas tanggal ini ditutup '+nTutup[x.tanggal]+' kali</span>':''}</small>${nonTxt(x.tanggal)}</div>`).join('')||'<small style="color:var(--mut)">Belum ada tutup kas pada bulan ini.</small>';
   const baris=(a,b,c)=>`<div class="row" style="justify-content:space-between;margin:3px 0"><span>${a}</span><span${c?' style="'+c+'"':''}>${b}</span></div>`;
   $('#kasRingkas').innerHTML=`<b>${h?'Hari ini':'Tanggal '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))}</b>`
     +baris('Kas awal',rp(s.awal))+baris('+ Penjualan tunai (Cash)',rp(s.tunai-(s.tunaiMoka||0)))+(s.tunaiMoka?baris('+ Pelunasan nota MOKA (Cash)',rp(s.tunaiMoka)):'')+baris('+ Pemasukan lain',rp(s.masuk))+baris('− Pengeluaran',rp(s.keluar))
     +`<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px">${baris('<b>Perkiraan uang di laci</b>','<b>'+rp(s.perkiraan)+'</b>')}</div>`
-    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>${isM()?`<button type="button" onclick="kasSalin(this)" style="width:100%;margin-top:8px">📋 Salin WA: ${esc(kasTeks())}</button>`:''}`:'')
+    +(s.tutup?`<div style="margin-top:6px;color:var(--mut)">Tutup kas ${s.tutup.dibuat?'<span style="color:var(--warn)">dicatat belakangan '+tglWIB(s.tutup.dibuat)+' '+jamWIB(s.tutup.dibuat)+'</span>':jamWIB(s.tutup.waktu)} oleh ${esc(s.tutup.kasir)}: uang fisik ${rp(s.tutup.jumlah)}, <b class="${s.tutup.selisih<0?'low':''}">${selTxt(s.tutup.selisih)}</b>${s.tutup.semula!=null?`<br><small style="color:var(--warn)">Semula ${selTxt(s.tutup.semula)}, dikoreksi karena ada catatan kas yang ditambahkan/diubah setelah tutup kas.</small>`:''}</div>${isM()?`<button type="button" onclick="kasSalin(this)" style="width:100%;margin-top:8px">📋 Salin WA: ${esc(kasTeks())}</button>`:''}`:'')
     +(!s.awalInfo&&h?'<div class="low" style="margin-top:6px">Kas awal hari ini belum diisi.</div>':'');
   if(h){
     $('#kasAwalInfo').textContent=s.awalInfo?'Kas awal '+rp(s.awal)+' diisi oleh '+s.awalInfo.kasir+' pukul '+jamWIB(s.awalInfo.waktu)+'.':'';
@@ -1931,6 +1952,17 @@ function renderKas(){
     const bel=i.belakangan?`<small style="color:var(--warn)">Dicatat belakangan pada ${tglWIB(i.dibuat)} ${jamWIB(i.dibuat)} oleh ${esc(i.kasir)}${i.status==='Disetujui'&&i.putus&&i.putus!==i.kasir?' · disetujui '+esc(i.putus):''}${i.status==='Menunggu'?' · <b>menunggu persetujuan master (belum dihitung)</b>':''}${i.status==='Ditolak'?' · <b class="low">DITOLAK '+esc(i.putus)+(i.ketPutus?': '+esc(i.ketPutus):'')+' (tidak dihitung)</b>':''}</small>`:'';
     return `<div class="item"><div style="min-width:0">${nm[i.jenis]||i.jenis}${i.ket?' · '+esc(i.ket):''}<small>${i.belakangan?'catatan tanggal ini':jamWIB(i.waktu)+' · '+esc(i.kasir)}</small>${bel}${ed}${ex}</div><div class="row">${jml}${i.edit&&i.status!=='Ditolak'?`<button onclick="kasEdit('${i.id}')">Edit</button>`:''}${i.hapus?`<button class="del" onclick="kasHapus('${i.id}')">Hapus</button>`:''}</div></div>`;
   }).join('')||'<p style="color:var(--mut)">Belum ada catatan kas pada tanggal ini.</p>';
+}
+function renderSusulPrev(){
+  const r=RES.kas;if(!r)return;
+  const v=$('#kb_tutup').value,p=r.ringkas.perkiraan;
+  $('#kb_tutupPrev').innerHTML=v===''?'<small style="color:var(--mut)">Perkiraan uang di laci: '+rp(p)+'</small>':'Perkiraan '+rp(p)+' → <b class="'+(+v-p<0?'low':'')+'">'+selTxt(+v-p)+'</b>';
+}
+async function kasSusulSimpan(){
+  const v=$('#kb_tutup').value,r=RES.kas;if(!r||r.hariIni)return;
+  if(v===''||!(+v>=0)||!Number.isInteger(+v))return alert('Isi uang fisik di laci (angka Rupiah)');
+  if(!confirm((isM()?'Simpan':'Ajukan')+' tutup kas untuk '+tglWIB(Date.parse(r.tanggal+'T00:00:00Z'))+'?\nPerkiraan: '+rp(r.ringkas.perkiraan)+'\nUang fisik: '+rp(+v)+'\nSelisih: '+selTxt(+v-r.ringkas.perkiraan)))return;
+  if(await act({action:'kasBelakangan',tanggal:r.tanggal,jenis:'tutup',jumlah:+v,ket:hpRincian('hpB')})){$('#kb_tutup').value='';hpBersih('hpB');if(isM())$('#kasRingkas').scrollIntoView({behavior:'smooth',block:'center'});else alert('Pengajuan terkirim. Menunggu persetujuan master.')}
 }
 function renderTutupPrev(){
   const r=RES.kas;if(!r)return;
@@ -1973,6 +2005,7 @@ function hpHit(id){
   el.querySelector('[data-tot]').textContent=rp(d.tot);
   const t=$('#'+el.dataset.t);t.value=d.bag.length?d.tot:'';
   if(el.dataset.t==='k_tutup')renderTutupPrev();
+  if(el.dataset.t==='kb_tutup')renderSusulPrev();
 }
 function hpKosong(id){
   const el=$('#'+id);el.querySelectorAll('input[data-n],input[data-lain]').forEach(i=>i.value='');
