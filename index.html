@@ -147,8 +147,8 @@ button.ditekan{animation:tekan .35s ease-out}
 /* tombol tab "Cek stok" menyala merah: master = ada koreksi menunggu persetujuan; karyawan = ada barang terjual yang belum dicek */
 nav button.menyala,nav button.menyala.on,nav button.menyala.act{background:#d93025;border-color:#d93025;color:#fff;animation:nyala 1.6s ease-in-out infinite}
 @keyframes nyala{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}50%{box-shadow:0 0 0 6px rgba(217,48,37,0)}}
-#hist .hsep{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 2px 4px;padding-bottom:3px;border-bottom:2px solid var(--line);font-size:13px}
-#hist .hsep span{color:var(--mut)}
+#hist .hsep,#wbList .hsep{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 2px 4px;padding-bottom:3px;border-bottom:2px solid var(--line);font-size:13px}
+#hist .hsep span,#wbList .hsep span{color:var(--mut)}
 button.hbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:8px;text-align:left;font-size:14px}
 button.hbtn .hm{color:var(--mut);font-size:12px;white-space:nowrap}
 #hist .rb{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:13px}
@@ -941,7 +941,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='311226e';
+const VERSI='311226f';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -1150,7 +1150,7 @@ function viewObj(){
   if(tabAktif==='kas'){v.ks=$('#k_tgl').value||hariWIB()}
   if(tabAktif==='ultah'&&isU()){v.ub=1}
   if(tabAktif==='antri'){v.aq=1}
-  if(tabAktif==='web'){v.wb=1}
+  if(tabAktif==='web'){v.wb=1;const l=[...wbBuka2].filter(k=>k.length===7&&!(RES.wbm||{})[k]);if(l.length)v.wm=l.slice(0,3).join(',')}
   if(tabAktif==='riwayat'){v.mk=1}
   if(tabAktif==='lengkap'){v.lg=1}
   if(tabAktif==='laporan'&&isM()){v.lm=$('#l_bln').value||hariWIB().slice(0,7)}
@@ -1159,7 +1159,7 @@ function viewObj(){
   const ids=new Set(Object.keys(cart).map(k=>k.slice(0,k.indexOf('|'))));
   if(tabAktif==='voucher')[...vSel].slice(0,80).forEach(id=>ids.add(id));
   if(ids.size&&!LP.ada)v.pid=[...ids].join(',');
-  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.cp,v.ks,v.os,v.om,v.lm,v.rb,v.ub]);
+  v.vk=ps+'|'+cs+'|'+JSON.stringify([v.pq,v.pk,v.plim,v.cq,v.clim,v.cp,v.ks,v.os,v.om,v.lm,v.rb,v.ub,v.wm]);
   return v;
 }
 const qsOf=v=>Object.entries(v).map(([k,x])=>k+'='+encodeURIComponent(x)).join('&');
@@ -1191,6 +1191,7 @@ function applyData(j,vk){
   if(j.hasilUltah)RES.ult=j.hasilUltah;
   if(j.hasilAntri)RES.aq=j.hasilAntri;
   if(j.hasilWeb)RES.wb=j.hasilWeb;
+  if(j.hasilWebBln)RES.wbm=Object.assign(RES.wbm||{},j.hasilWebBln);
   if(j.hasilMoka)RES.moka=j.hasilMoka;
   if(j.hasilLengkap)RES.lg=j.hasilLengkap;
   if(j.hasilRiwayat)j.hasilRiwayat.forEach(r=>{if(histBln.has(r.bulan))RES.rb[r.bulan]=r.transaksi});
@@ -2937,7 +2938,7 @@ const wbOk={};      // ongkir yang sedang diketik
 const WB_JASA=['JNE','J&T','Pos Indonesia'],wbJs={};      // jasa kirim kurir reguler; wbJs = pilihan yang belum tersimpan
 const wbJasa=x=>wbJs[x.no]!==undefined?wbJs[x.no]:x.jasa||'';
 const wbOkN=x=>{const v=wbOk[x.no]!==undefined?wbOk[x.no]:x.ongkir;return v===''||v===undefined?null:Number(v)};
-const wbCari=no=>((RES.wb&&RES.wb.items)||[]).find(x=>x.no===no);
+const wbCari=no=>((RES.wb&&RES.wb.items)||[]).concat(...Object.values(RES.wbm||{})).find(x=>x.no===no);
 const wbKata=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w&&!/^(ibu|ib|bu|bapak|pak|bpk|mas|mbak|mba|kak|kakak|sdr|sdri|an|bin|binti)$/.test(w));
 const wbSama=(a,b)=>a===b||(Math.min(a.length,b.length)>=3&&(a.startsWith(b)||b.startsWith(a)));
 // Bandingkan nama di POS dan di web: 'sama' (yang di web tidak menambah apa-apa), 'lengkap' (web lebih lengkap), 'beda'
@@ -3051,12 +3052,39 @@ function renderWeb(paksa){
   const r=RES.wb,el=$('#wbList');$('#wbRek').classList.toggle('hide',!(isM()&&r&&r.rek));
   if(!paksa&&document.activeElement&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)&&el.contains(document.activeElement))return;      // ongkir sedang diketik
   if(!r){el.innerHTML='<p style="color:var(--mut)">Memuat…</p>';wbTanda='';return}
-  const t=JSON.stringify(r)+wbTab;if(!paksa&&t===wbTanda&&el.innerHTML)return;wbTanda=t;      // tidak digambar ulang kalau isinya sama, supaya pilihan yang sedang dibuka tidak tertutup
-  const n=s=>r.items.filter(x=>x.st===s).length;
-  $('#wbTab').innerHTML=['Baru','Diproses','Kedaluwarsa','Batal'].map(s=>`<button class="chip ${wbTab===s?'on':''}" onclick="wbTab='${s}';renderWeb(1)">${s} (${n(s)})</button>`).join('');
+  const t=JSON.stringify([r,RES.wbm,[...wbBuka2]])+wbTab;if(!paksa&&t===wbTanda&&el.innerHTML)return;wbTanda=t;      // tidak digambar ulang kalau isinya sama, supaya pilihan yang sedang dibuka tidak tertutup
+  const hk=x=>new Date(x.masuk+7*36e5).toISOString().slice(0,10),ini=hariWIB(),bi=ini.slice(0,7),bln=r.bln||{};
+  const jml=s=>s==='Baru'?r.items.filter(x=>x.st===s).length:Math.max(r.items.filter(x=>x.st===s).length,Object.values(bln).reduce((a,b)=>a+(b[s]||0),0));
+  $('#wbTab').innerHTML=['Baru','Diproses','Kedaluwarsa','Batal'].map(s=>`<button class="chip ${wbTab===s?'on':''}" onclick="wbTab='${s}';renderWeb(1)">${s} (${jml(s)})</button>`).join('');
   $('#wbPutus').classList.toggle('hide',!r.putus);
-  const l=r.items.filter(x=>x.st===wbTab);if(wbTab==='Baru')l.sort((a,b)=>a.masuk-b.masuk);
-  el.innerHTML=l.map(wbItem).join('')||`<p style="color:var(--mut)">${wbTab==='Baru'?'Belum ada pesanan baru dari website.':'Tidak ada pesanan di bagian ini (14 hari terakhir).'}</p>`;
+  const tgl=k=>new Date(k+'T12:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const l=r.items.filter(x=>x.st===wbTab),hr={};l.forEach(x=>{(hr[hk(x)]=hr[hk(x)]||[]).push(x)});
+  const blmPack=a=>{const n=wbTab==='Diproses'?a.filter(x=>x.cara!=='toko'&&!x.pack).length:0;return n?` · <span class="low">${n} belum dipacking</span>`:''};
+  const sep=(k,a)=>`<div class="hsep"><b>${tgl(k)}</b><span>${a.length} pesanan${blmPack(a)}</span></div>`;
+  const tmb=(k,j,ket)=>`<button class="hbtn" onclick="wbToggle('${k}')"><span>${wbBuka2.has(k)?'▲':'▼'} <b>${j}</b></span><span class="hm">${ket}</span></button>`;
+  let out='';
+  if(wbTab==='Baru'){      // yang masih harus dikerjakan tidak pernah disembunyikan; yang paling lama menunggu di atas
+    l.sort((a,b)=>a.masuk-b.masuk);out=Object.keys(hr).sort().map(k=>sep(k,hr[k])+hr[k].sort((a,b)=>a.masuk-b.masuk).map(wbItem).join('')).join('')||'<p style="color:var(--mut)">Belum ada pesanan baru dari website.</p>';
+  }else{
+    const adaLama=Object.keys(bln).some(m=>m<bi&&bln[m][wbTab]);
+    out=hr[ini]?sep(ini,hr[ini])+hr[ini].map(wbItem).join(''):`<p style="color:var(--mut)">Tidak ada pesanan hari ini di bagian ini.</p>`;
+    Object.keys(hr).filter(k=>k!==ini).sort().reverse().forEach(k=>{out+=tmb(k,tgl(k),hr[k].length+' pesanan'+blmPack(hr[k]))+(wbBuka2.has(k)?hr[k].map(wbItem).join(''):'')});
+    // bulan-bulan sebelumnya; hari yang sudah punya tombol sendiri di atas (7 hari terakhir) tidak diulang
+    if(adaLama)Object.keys(bln).filter(m=>m<bi).sort().reverse().forEach(m=>{
+      const sisa=(bln[m][wbTab]||0)-l.filter(x=>hk(x).startsWith(m)).length;if(sisa<=0)return;
+      out+=tmb(m,new Date(m+'-15T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}),sisa+' pesanan');
+      if(!wbBuka2.has(m))return;
+      const L=(RES.wbm||{})[m];if(!L){out+='<p style="color:var(--mut);margin:6px 2px">Memuat…</p>';return}
+      const h2={};L.forEach(x=>{const k=hk(x);if(x.st===wbTab&&!hr[k])(h2[k]=h2[k]||[]).push(x)});
+      out+=Object.keys(h2).sort().reverse().map(k=>sep(k,h2[k])+h2[k].map(wbItem).join('')).join('')||'<p style="color:var(--mut)">Tidak ada pesanan.</p>';
+    });
+  }
+  el.innerHTML=out;
+}
+const wbBuka2=new Set();      // hari (yyyy-mm-dd) dan bulan (yyyy-mm) yang sedang dibuka
+function wbToggle(k){
+  if(wbBuka2.has(k)){wbBuka2.delete(k);if(RES.wbm)delete RES.wbm[k];return renderWeb(1)}
+  wbBuka2.add(k);renderWeb(1);if(k.length===7)loadView();
 }
 const wbPeta=no=>{const x=wbCari(no);if(x&&x.lat!=='')window.open('https://www.google.com/maps?q='+x.lat+','+x.lng,'_blank')};
 function wbNota(no){const x=wbCari(no),t=x&&D.transaksi.find(z=>z.id===x.nota);if(t)showNota(t)}
@@ -3071,7 +3099,7 @@ async function wbFoto(no){
     box.insertAdjacentHTML('beforeend',j&&j.data?`<img src="${j.data}" alt="Foto packing ${n+1}" style="width:100%;border-radius:8px;margin-bottom:8px;display:block">`:'<small class="low" style="display:block;margin-bottom:8px">Foto '+(n+1)+' tidak bisa dibuka.</small>');
   }
 }
-async function wbSegar(j){if(j){svVer=null;await loadView(true);renderWeb(1)}}
+async function wbSegar(j){if(j){svVer=null;RES.wbm={};await loadView(true);renderWeb(1)}}
 async function wbAktifkan(no){wbSegar(await act({action:'webAktif',no}))}
 async function wbBatal(no){
   const a=prompt('Alasan membatalkan pesanan '+no+' (wajib diisi):');if(a===null)return;
