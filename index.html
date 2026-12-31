@@ -511,6 +511,10 @@ button.bz::after{content:'';position:absolute;right:8px;top:50%;width:14px;heigh
       <div id="wbTab" class="row" style="gap:6px;overflow-x:auto;margin-bottom:8px"></div>
       <div id="wbPutus" class="hide low" style="margin-bottom:8px">Data customer sedang tidak bisa dibuka. Coba lagi sebentar sebelum memproses pesanan.</div>
       <div id="wbList"></div>
+      <details id="wbRek" class="hide" style="margin-top:14px" ontoggle="if(this.open)wbRekIsi()"><summary style="cursor:pointer;padding:6px 0;font-weight:600">Pengaturan balasan WA (khusus master)</summary>
+        <small style="color:var(--mut);display:block">Nomor rekening dan alamat toko cabang ini, dipakai di balasan WA. Tidak dikirim ke website.</small>
+        <div id="wbRekIsi"></div>
+      </details>
     </section>
 
     <section id="p_laporan" class="hide">
@@ -937,7 +941,7 @@ let tabAktif='kasir',dbT=null;
 let SPD=[];try{SPD=JSON.parse(localStorage.getItem('posSpd')||'[]')}catch(e){}
 let spdT=null;
 // Ringkasan kecepatan perangkat ini, dikirim ke sheet "Catatan Kecepatan" kira-kira tiap 30 menit di sela waktu kosong. Berisi nama bagian dan lamanya saja.
-const VERSI='311226b';
+const VERSI='311226d';
 let TLM=null;try{TLM=JSON.parse(localStorage.getItem('posTlm')||'null')}catch(e){}
 if(!TLM||!TLM.m||!TLM.L)TLM={t:Date.now(),m:{},L:[]};
 let tlmCoba=0,tlmT=null;
@@ -2925,7 +2929,12 @@ function delCust(id){const c=findC(id);if(c&&confirm('Hapus customer "'+c.nama+'
 const wbOn=()=>RES.webN!==undefined;
 let wbTab='Baru',wbPakai=null,wbTanda='';      // wbPakai = pesanan yang sedang dibuka di kasir
 const wbPilih={};      // nomor pesanan -> customer yang dipilih kasir ('baru' = customer baru)
-const WB_CARA={toko:'Ambil di toko',instan:'Kurir instan',reguler:'Kurir reguler'};
+const WB_CARA={toko:'Ambil di toko',instan:'Kurir instan (dipesan customer)',reguler:'Kurir reguler'};
+// Catatan dari website diawali "Pembayaran: ...". Kalau metodenya sudah tampil sendiri, bagian itu dibuang.
+const wbCat=x=>x.bayar?String(x.catatan||'').replace(/(^|\.\s*)Pembayaran: [^.]*(\.\s*|$)/,'$1').trim():x.catatan||'';
+const wbReg=x=>x.cara==='reguler'&&x.ongkir!==undefined;      // kurir reguler: ongkirnya diisi toko
+const wbOk={};      // ongkir yang sedang diketik
+const wbOkN=x=>{const v=wbOk[x.no]!==undefined?wbOk[x.no]:x.ongkir;return v===''||v===undefined?null:Number(v)};
 const wbCari=no=>((RES.wb&&RES.wb.items)||[]).find(x=>x.no===no);
 const wbKata=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w&&!/^(ibu|ib|bu|bapak|pak|bpk|mas|mbak|mba|kak|kakak|sdr|sdri|an|bin|binti)$/.test(w));
 const wbSama=(a,b)=>a===b||(Math.min(a.length,b.length)>=3&&(a.startsWith(b)||b.startsWith(a)));
@@ -2962,11 +2971,14 @@ function wbItem(x){
   if(baru)tmb.push(`<button class="pri" onclick="wbBuka('${x.no}')">Buka di kasir</button>`);
   if(x.st==='Kedaluwarsa')tmb.push(`<button class="pri" onclick="wbAktifkan('${x.no}')">Aktifkan lagi</button>`);
   if(baru&&hb.length)tmb.push(`<button onclick="wbKabar('${x.no}','habis')">Kabari barang habis</button>`);
+  if(baru&&x.wa&&RES.wb.rek&&/^(QRIS|Transfer )/.test(x.bayar||''))tmb.push(`<button onclick="wbTagih('${x.no}')">${x.bayar==='QRIS'?'Balas WA: QRIS':'Balas WA: rekening '+esc(x.bayar.slice(9))}</button>`);
+  if(baru&&x.cara==='instan'&&x.wa&&RES.wb.rek)tmb.push(`<button onclick="wbSiap('${x.no}')">Barang siap diambil</button>`);
   if(x.wa)tmb.push(`<button onclick="bukaWA('${esc(x.wa)}','')">Chat WA</button>`);
   if(tbNama&&baru)tmb.push(tbNama);
   if(buka)tmb.push(`<button class="del" onclick="wbBatal('${x.no}')">Batalkan</button>`);
   if(x.st==='Diproses'){
     if(D.transaksi.some(t=>t.id===x.nota))tmb.push(`<button onclick="wbNota('${x.no}')">Lihat nota</button>`);
+    if(x.cara==='instan'&&x.wa&&RES.wb.rek)tmb.push(`<button onclick="wbSiap('${x.no}')">Barang siap diambil</button>`);
     if(!x.pack)tmb.push(`<button class="pri" onclick="wbPack('${x.no}')">📷 Packing</button>`);
     else if(isM()&&x.pack.foto&&x.pack.foto.length)tmb.push(`<button onclick="wbFoto('${x.no}')">Lihat foto packing</button>`);
   }
@@ -2974,16 +2986,62 @@ function wbItem(x){
     <div style="margin-top:4px;overflow-wrap:anywhere">${nm}</div>${tanda?`<div style="margin-top:3px">${tanda}</div>`:''}
     <small>${waTxt(x.wa)}${c?' · datang '+c.kunjungan+'×':''}</small>${c?blTxt(c):''}
     ${buka&&l.length>1?`<select onchange="wbPilih['${x.no}']=this.value;renderWeb(1)" aria-label="Pilih customer" style="margin-top:6px;width:100%"><option value="">Nomor ini dipakai ${l.length} customer, pilih…</option>${l.map(k=>`<option value="${esc(k.id)}"${c&&c.id===k.id?' selected':''}>${esc(k.nama)} (datang ${k.kunjungan}×)</option>`).join('')}<option value="baru"${wbPilih[x.no]==='baru'?' selected':''}>Customer baru</option></select>`:''}
-    ${x.catatan?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff3cd;color:#6b5200"><b>Catatan:</b> ${esc(x.catatan)}</div>`:''}
+    ${wbCat(x)?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff3cd;color:#6b5200"><b>Catatan:</b> ${esc(wbCat(x))}</div>`:''}
     <div style="margin-top:8px"><b>${WB_CARA[x.cara]||esc(x.cara)}</b>${x.alamat?`<div style="overflow-wrap:anywhere">${esc(x.alamat)}</div>`:''}${x.lat!==''?`<button onclick="wbPeta('${x.no}')" style="margin-top:6px">📍 Buka di Google Maps</button>`:''}</div>
+    ${x.bayar?`<div style="margin-top:6px">Pembayaran: <b>${esc(x.bayar)}</b></div>`:''}
     <div class="vlist" style="margin-top:8px">${brs}</div>
-    <div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px">${x.diskon||x.potongan?kv('Subtotal',rp(x.subtotal)):''}${x.diskon?kv('Diskon member '+x.persen+'%','−'+rp(x.diskon)):''}${x.potongan?kv('Voucher '+esc(x.voucher),'−'+rp(x.potongan)):''}${kv('Total di website',rp(x.total),1)}${x.cara!=='toko'&&buka?'<small>Belum termasuk ongkir.</small>':''}</div>
+    <div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px">${x.diskon||x.potongan?kv('Subtotal',rp(x.subtotal)):''}${x.diskon?kv('Diskon member '+x.persen+'%','−'+rp(x.diskon)):''}${x.potongan?kv('Voucher '+esc(x.voucher),'−'+rp(x.potongan)):''}${kv('Total di website',rp(x.total),1)}${wbReg(x)&&baru?`<label style="display:block;margin-top:8px"><small>Ongkir kurir reguler</small><input type="number" inputmode="numeric" min="0" placeholder="Isi ongkir (Rp)" value="${wbOkN(x)===null?'':wbOkN(x)}" oninput="wbOk['${x.no}']=this.value;wbOkTulis('${x.no}')" onchange="wbOkSimpan('${x.no}')"></label><div id="wbT_${x.no}" style="margin-top:4px">${wbOkTeks(x)}</div>`:x.cara==='instan'&&buka?'<small>Ongkir dibayar customer langsung ke kurir.</small>':x.cara!=='toko'&&buka?'<small>Belum termasuk ongkir.</small>':x.ongkir?kv('Ongkir',rp(x.ongkir)):''}</div>
     ${baru?'<small style="margin-top:6px">Pastikan chat datang dari nomor WA yang sama. Proses notanya segera setelah uang masuk, supaya barangnya tidak keburu terjual.</small>':''}
     ${x.st==='Diproses'?`<small style="margin-top:6px">Diproses ${esc(x.oleh)} ${wbJam(x.proses)}${x.pack?' · dipacking '+esc(x.pack.oleh)+' '+wbJam(x.pack.ms):''}</small>`:''}${x.st==='Batal'?`<small class="low" style="margin-top:6px">${esc(x.oleh?x.oleh+': ':'')}${esc(x.alasan)}</small>`:''}
     ${tmb.length?`<div class="row" style="flex-wrap:wrap;margin-top:10px">${tmb.join('')}</div>`:''}</div>`;
 }
+const wbOkTeks=x=>{const n=wbOkN(x);return n===null?'<small>Belum termasuk ongkir.</small>':`<div style="display:flex;justify-content:space-between;gap:10px;font-weight:700"><span>Total + ongkir</span><span>${rp(x.total+n)}</span></div>`};
+function wbOkTulis(no){const x=wbCari(no),e=document.getElementById('wbT_'+no);if(x&&e)e.innerHTML=wbOkTeks(x)}
+const wbOkSah=n=>n!==null&&Number.isInteger(n)&&n>=0&&n<=10000000;
+let wbOkA=Promise.resolve();
+// Ongkir disimpan di latar belakang, supaya perangkat lain dan kasir melihat angka yang sama dengan yang dikirim ke customer
+function wbOkSimpan(no){
+  const x=wbCari(no),n=x&&wbOkN(x);if(!x||n===x.ongkir||!wbOkSah(n))return;
+  x.ongkir=n;delete wbOk[no];
+  wbOkA=wbOkA.then(()=>api({action:'webOngkir',no,ongkir:n})).catch(e=>{x.ongkir='';wbOk[no]=n;alert('Ongkir '+no+' belum tersimpan: '+(e.srv?e.message:'koneksi terputus')+'. Isi lagi.')});
+}
+const wbSapa=x=>'Halo Kak '+x.nama.split(/\s+/)[0]+', ';
+// Balasan WA berisi total dan cara membayar
+function wbTagih(no){
+  const x=wbCari(no);if(!x)return;
+  if(wbHabis(x).length)return alert('Ada barang yang sudah habis di pesanan '+no+'. Kabari customernya dulu, jangan minta pembayaran.');
+  if(x.items.some(i=>i.kini!==undefined&&i.kini!==i.h)&&!confirm('Harga barang di pesanan ini sudah berubah sejak dipesan. Tetap kirim total lama '+rp(x.total)+'?'))return;
+  const b=(x.bayar||'').startsWith('Transfer ')?x.bayar.slice(9):'',k=b&&((RES.wb.rek||{}).bank||{})[b],n=wbReg(x)?wbOkN(x):0;
+  if(b&&!k)return alert('Nomor rekening '+b+' belum diisi. '+(isM()?'Isi di bagian Pengaturan balasan WA, di bawah daftar pesanan.':'Minta akun master mengisinya di tab Pesanan web.'));
+  if(wbReg(x)){if(!wbOkSah(n))return alert('Isi ongkirnya dulu (angka Rupiah bulat). Kalau gratis ongkir, isi 0.');if(n>200000&&!confirm('Ongkir '+rp(n)+'. Sudah benar?'))return;wbOkSimpan(no)}
+  const L=[wbSapa(x)+'terima kasih sudah memesan di '+(cfg.toko||'toko kami')+'.','','Nomor pesanan: '+no];
+  if(wbReg(x))L.push('Barang: '+rp(x.total),'Ongkir: '+rp(n));
+  L.push('*Total: '+rp(x.total+n)+'*','');
+  if(k)L.push('Silakan transfer ke:','*'+(b==='Jenius'?'SMBC Jenius':b)+' '+k.no+'*','a.n. '+k.nama,'','Setelah transfer, mohon kirim bukti transfernya di chat ini ya, Kak.');
+  else L.push('Pembayaran lewat QRIS. Gambar QRIS-nya kami kirim di chat ini.','Setelah membayar, mohon kirim bukti pembayarannya di chat ini ya, Kak.');
+  bukaWA(x.wa,L.join('\n'));
+}
+// Kurir instan dipesan customer: kabari kalau barangnya sudah bisa diambil driver
+function wbSiap(no){
+  const x=wbCari(no);if(!x)return;
+  if(x.st==='Baru'&&!confirm('Pesanan '+no+' belum dibuatkan nota. Pembayarannya sudah masuk dan barangnya sudah siap?'))return;
+  bukaWA(x.wa,[wbSapa(x)+'pesanan '+no+' sudah siap diambil kurir instan.','','Alamat pengambilan:','*'+(cfg.toko||'Toko')+'*',(RES.wb.rek||{}).alamat||'','','Mohon minta driver menyebutkan nomor pesanan *'+no+'* saat mengambil barang. Terima kasih, Kak.'].join('\n'));
+}
+// ---- Pengaturan balasan WA (khusus master) ----
+const WB_BANK=['BCA','Mandiri','BRI','Jenius'];
+function wbRekIsi(){
+  const r=(RES.wb&&RES.wb.rek)||{bank:{},alamat:''};
+  $('#wbRekIsi').innerHTML=WB_BANK.map(b=>{const k=r.bank[b]||{};return `<div style="margin-top:10px;font-weight:600">${b}</div><div class="row" style="gap:6px;flex-wrap:wrap"><input id="wr_n_${b}" inputmode="numeric" autocomplete="off" placeholder="Nomor rekening ${b}" aria-label="Nomor rekening ${b}" value="${esc(k.no||'')}" style="flex:1 1 150px;min-width:0"><input id="wr_a_${b}" autocomplete="off" placeholder="Nama pemilik" aria-label="Nama pemilik rekening ${b}" value="${esc(k.nama||'')}" style="flex:1 1 150px;min-width:0"></div>`}).join('')
+    +`<div style="margin-top:12px;font-weight:600">Alamat toko untuk kurir</div><textarea id="wr_alamat" rows="4" maxlength="300" style="width:100%">${esc(r.alamat||'')}</textarea><button class="pri" onclick="wbRekSimpan()" style="margin-top:8px">Simpan</button>`;
+}
+async function wbRekSimpan(){
+  const bank={};WB_BANK.forEach(b=>{bank[b]={no:$('#wr_n_'+b).value.trim(),nama:$('#wr_a_'+b).value.trim()}});
+  const j=await act({action:'webRek',bank,alamat:$('#wr_alamat').value.trim()});
+  if(j){await wbSegar(j);wbRekIsi();alert('Tersimpan. Nomor ini akan dipakai di balasan WA cabang ini.')}
+}
 function renderWeb(paksa){
-  const r=RES.wb,el=$('#wbList');
+  const r=RES.wb,el=$('#wbList');$('#wbRek').classList.toggle('hide',!(isM()&&r&&r.rek));
+  if(!paksa&&document.activeElement&&document.activeElement.tagName==='INPUT'&&el.contains(document.activeElement))return;      // ongkir sedang diketik
   if(!r){el.innerHTML='<p style="color:var(--mut)">Memuat…</p>';wbTanda='';return}
   const t=JSON.stringify(r)+wbTab;if(!paksa&&t===wbTanda&&el.innerHTML)return;wbTanda=t;      // tidak digambar ulang kalau isinya sama, supaya pilihan yang sedang dibuka tidak tertutup
   const n=s=>r.items.filter(x=>x.st===s).length;
@@ -3023,7 +3081,7 @@ function wbKabar(no,apa,sebab){
   const x=wbPakai&&wbPakai.no===no?wbPakai:wbCari(no);if(!x)return;
   const hb=wbHabis(wbCari(no)||x),aw='Halo Kak '+x.nama.split(/\s+/)[0]+', mohon maaf, ';
   bukaWA(x.wa,apa==='habis'?aw+(hb.map(wbBarang).join(' dan ')||'barang')+' di pesanan '+no+' baru saja habis karena ada pembayaran untuk produk yang sama. Apakah Kakak mau ganti dengan barang yang lain?'
-    :aw+'total pesanan '+no+' berubah dari '+rp(x.total)+' menjadi '+rp(dasarTotal())+(sebab?' karena '+sebab:'')+(x.cara!=='toko'?' (belum termasuk ongkir)':'')+'. Apakah Kakak mau melanjutkan pesanannya?');
+    :aw+'total pesanan '+no+' berubah dari '+rp(x.total)+' menjadi '+rp(dasarTotal())+(sebab?' karena '+sebab:'')+(x.cara==='reguler'?' (belum termasuk ongkir)':'')+'. Apakah Kakak mau melanjutkan pesanannya?');
 }
 // ---- Buka di kasir ----
 let wbSebab='';      // alasan kenapa totalnya berbeda dari yang dilihat customer
@@ -3047,8 +3105,15 @@ async function wbBuka(no){
   if(kr.length)alert('⚠ Stok tidak cukup untuk pesanan '+no+':\n\n'+kr.join('\n')+'\n\nBarang ini tidak dimasukkan sesuai jumlah pesanan. Kabari customernya, lalu ganti barangnya kalau setuju.');
   if(!cartItems().length){wbInfo();return}
   if($('#checkout').classList.contains('hide'))openCheckout();
+  if(wbReg(x)&&wbOkSah(wbOkN(x)))$('#ongkir').value=wbOkN(x)||'';
+  wbMetode(x.bayar);
   if(x.voucher)await wbVoucher(x.voucher);
   wbInfo();
+}
+// Metode bayar pilihan customer langsung terisi; kasir tetap bisa menggantinya. 'Bayar di toko' dibiarkan kosong.
+function wbMetode(b){
+  const tr=/^Transfer (.+)$/.exec(b||'');$('#metode').value=tr?'Transfer':b==='QRIS'?'QRIS':'';renderMetode();
+  if(tr)$('#rinci').value=tr[1];
 }
 async function wbVoucher(kode){
   $('#vkode').value=kode;
@@ -3059,7 +3124,7 @@ async function wbVoucher(kode){
 function wbLepas(tanya){
   if(tanya&&!confirm('Keluarkan pesanan '+wbPakai.no+' dari kasir? Draftnya tetap ada di tab Pesanan web.'))return;
   wbPakai=null;wbSebab='';$('#ongkir').value='';
-  if(tanya){cart={};cdisc={};customs=[];clearCust();lepasVoucher();closeCheckout()}
+  if(tanya){cart={};cdisc={};customs=[];clearCust();lepasVoucher();wbMetode('');closeCheckout()}
   wbInfo();
 }
 const wbBeda=()=>wbPakai&&cartItems().length&&!(selCust&&selCust._b)&&dasarTotal()!==wbPakai.total;
@@ -3068,7 +3133,7 @@ function wbInfo(){
   el.classList.toggle('hide',!on);e2.classList.toggle('hide',!on);if(!on)return;
   const h=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b>Pesanan web ${esc(x.no)}</b><small style="display:block">${esc(x.nama)} · ${WB_CARA[x.cara]||''}</small></div><button type="button" onclick="wbLepas(1)" style="flex:none">Lepas</button></div>`;
   el.innerHTML=h;
-  e2.innerHTML=h+(x.catatan?`<small style="margin-top:4px"><b>Catatan:</b> ${esc(x.catatan)}</small>`:'')
+  e2.innerHTML=h+(x.bayar?`<small style="display:block;margin-top:4px">Pembayaran: <b>${esc(x.bayar)}</b></small>`:'')+(wbCat(x)?`<small style="display:block;margin-top:4px"><b>Catatan:</b> ${esc(wbCat(x))}</small>`:'')
     +(b?`<div class="low" style="margin-top:6px">Total di website ${rp(x.total)}, sekarang <b>${rp(dasarTotal())}</b>${wbSebab?' ('+esc(wbSebab)+')':''}.</div><button type="button" onclick="wbKabar('${x.no}','total',wbSebab)" style="margin-top:6px">Kabari customer</button>`:'')
     +(!selCust?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="wbNamaOk"${wbNamaOk?' checked':''} onchange="wbNamaOk=this.checked"> Nama lengkap customer sudah ditanyakan</label>`:'');
 }
